@@ -69,6 +69,8 @@ final class CertificationRequestInfo
         }
         $subject = Name::fromASN1($seq->at(1)->asSequence());
         $pkinfo = PublicKeyInfo::fromASN1($seq->at(2)->asSequence());
+        // attributes is the last field: anything else past subjectPKInfo would be carried along unread
+        $seq->assertTaggedFields('CertificationRequestInfo', 3, 0);
         $obj = self::create($subject, $pkinfo);
         if ($seq->hasTagged(0)) {
             $obj = $obj->withAttributes(

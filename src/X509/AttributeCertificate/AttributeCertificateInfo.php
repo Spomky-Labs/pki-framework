@@ -12,6 +12,7 @@ use InvalidArgumentException;
 use LogicException;
 use function ord;
 use SpomkyLabs\Pki\ASN1\Element;
+use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
@@ -129,7 +130,13 @@ final class AttributeCertificateInfo
             $obj->issuerUniqueID = UniqueIdentifier::fromASN1($seq->at($idx++)->asBitString());
         }
         if ($seq->has($idx, Element::TYPE_SEQUENCE)) {
-            $obj->extensions = Extensions::fromASN1($seq->at($idx)->asSequence());
+            $obj->extensions = Extensions::fromASN1($seq->at($idx++)->asSequence());
+        }
+        // The optional fields are found by looking at the next index only, so an element the template does not
+        // define placed before them hides them: the extensions, and with them targeting and every critical
+        // extension, would be silently dropped.
+        if ($idx !== count($seq)) {
+            throw new DecodeException(sprintf('AttributeCertificateInfo has an unexpected element at index %d.', $idx));
         }
         return $obj;
     }

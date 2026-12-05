@@ -408,7 +408,8 @@ abstract class Element implements ElementBase
 
     public function expectTagged(?int $tag = null): TaggedType
     {
-        if (! $this->isTagged()) {
+        // an APPLICATION or PRIVATE element is tagged too, but it is not the context specific field asked for
+        if (! $this->isTagged() || $this->typeClass() !== Identifier::CLASS_CONTEXT_SPECIFIC) {
             throw new UnexpectedValueException(
                 sprintf('Context specific element expected, got %s.', Identifier::classToName($this->typeClass()))
             );

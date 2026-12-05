@@ -112,6 +112,7 @@ final class AuthorityKeyIdentifierExtension extends Extension
     protected static function fromDER(string $data, bool $critical): static
     {
         $seq = UnspecifiedType::fromDER($data)->asSequence();
+        $seq->assertTaggedFields('AuthorityKeyIdentifier', 0, 0, 1, 2);
         $keyIdentifier = null;
         $issuer = null;
         $serial = null;

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X509\AttributeCertificate;
 
+use function count;
 use LogicException;
 use SpomkyLabs\Pki\ASN1\Element;
+use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
@@ -13,6 +15,7 @@ use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\UniqueIdentifier;
 use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
+use function sprintf;
 
 /**
  * Implements *IssuerSerial* ASN.1 type.
@@ -41,8 +44,12 @@ final class IssuerSerial
         $issuer = GeneralNames::fromASN1($seq->at(0)->asSequence());
         $serial = TBSCertificate::serialNumberFromASN1($seq->at(1)->asInteger());
         $uid = null;
-        if ($seq->has(2, Element::TYPE_BIT_STRING)) {
-            $uid = UniqueIdentifier::fromASN1($seq->at(2)->asBitString());
+        $idx = 2;
+        if ($seq->has($idx, Element::TYPE_BIT_STRING)) {
+            $uid = UniqueIdentifier::fromASN1($seq->at($idx++)->asBitString());
+        }
+        if ($idx !== count($seq)) {
+            throw new DecodeException(sprintf('IssuerSerial has an unexpected element at index %d.', $idx));
         }
         return self::create($issuer, $serial, $uid);
     }

@@ -208,36 +208,11 @@ final class TBSCertificate
         if ($seq->hasTagged(3)) {
             $tbs_cert = $tbs_cert->withExtensions(Extensions::fromASN1($seq->getTagged(3)->asExplicit()->asSequence()));
         }
-        self::assertOptionalTrailingFields($seq, $idx);
+        // The fixed fields are read by position and the optional ones by tag, so nothing else looks at the elements
+        // in between or after: everything past subjectPublicKeyInfo must be at most one [1], one [2] and one [3], in
+        // that order.
+        $seq->assertTaggedFields('TBSCertificate', $idx, 1, 2, 3);
         return $tbs_cert;
-    }
-
-    /**
-     * Assert that everything past subjectPublicKeyInfo is at most one [1], one [2] and one [3], in that order.
-     *
-     * The fixed fields are read by position and the optional ones by tag, so nothing else looks at the elements in
-     * between or after. An element the template does not define is then carried along unnoticed, and the encoding
-     * no longer means what a conforming decoder reads from it.
-     *
-     * @param int $offset Index of the first element past subjectPublicKeyInfo
-     *
-     * @throws DecodeException If any other element is present.
-     */
-    private static function assertOptionalTrailingFields(Sequence $seq, int $offset): void
-    {
-        $previous = 0;
-        $count = count($seq);
-        for ($i = $offset; $i < $count; ++$i) {
-            $element = $seq->at($i)
-                ->asElement();
-            $tag = $element->isTagged() ? $element->tag() : -1;
-            if ($tag <= $previous || $tag > 3) {
-                throw new DecodeException(
-                    sprintf('TBSCertificate has an unexpected element at index %d.', $i)
-                );
-            }
-            $previous = $tag;
-        }
     }
 
     /**
