@@ -242,9 +242,7 @@ final class DNParser
             }
             // keep track of the first consecutive whitespace
             if ($c === ' ') {
-                if ($wsidx === null) {
-                    $wsidx = $idx;
-                }
+                $wsidx ??= $idx;
             } else {
                 $wsidx = null;
             }
