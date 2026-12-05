@@ -65,6 +65,22 @@ final class PathValidator
     private const ATTR_EMAIL_ADDRESS = 'emailAddress';
 
     /**
+     * Most comparisons between a name and a name constraint subtree that the validation of a path may take.
+     *
+     * Every name of a certificate is compared with every subtree of its form that the certificates above it laid
+     * down, and constraints only ever restrict, so a CA may add as many subtrees as it likes. Without a bound, a
+     * delegated sub-CA had a self-issued certificate of its own carry 500 subtrees and a leaf carry 500 names, and
+     * validating that 20 KB chain took seconds. A directoryName subtree counts once per RDN, since that is how many
+     * RDNs a comparison with it may take.
+     *
+     * The bound lets 256 names meet 256 subtrees, a fraction of a second of comparisons. Real paths stay far below it:
+     * a certificate carries a handful of names, rarely a few hundred, and a constrained CA a few dozen subtrees. Go
+     * stops at 250 000 comparisons and OpenSSL at 2^20 names times subtrees, but a comparison costs them a small part
+     * of what it costs here.
+     */
+    private const MAX_NAME_CONSTRAINT_COMPARISONS = 65536;
+
+    /**
      * Certification path.
      *
      * @var list<Certificate>
@@ -75,6 +91,11 @@ final class PathValidator
      * Certification path trust anchor.
      */
     private readonly Certificate $trustAnchor;
+
+    /**
+     * Comparisons between a name and a name constraint subtree that the validation has taken so far.
+     */
+    private int $nameConstraintComparisons = 0;
 
     /**
      * @param Crypto $crypto Crypto engine
@@ -135,6 +156,7 @@ final class PathValidator
      */
     private function process(): PathValidationResult
     {
+        $this->nameConstraintComparisons = 0;
         $n = count($this->certificates);
         $state = ValidatorState::initialize($this->config, $this->trustAnchor, $n);
         foreach ($this->certificates as $i => $iValue) {
@@ -174,6 +196,8 @@ final class PathValidator
         // (b)(c) if certificate is self-issued and it is not
         // the final certificate in the path, skip this step
         if (! ($cert->isSelfIssued() && ! $state->isFinal())) {
+            // bound the work of (b) and (c) before taking it
+            $this->countNameConstraintComparisons($state, $cert);
             // (b) check permitted subtrees
             $this->checkPermittedSubtrees($state, $cert);
             // (c) check excluded subtrees
@@ -371,6 +395,40 @@ final class PathValidator
     {
         if (! $cert->tbsCertificate()->issuer()->equals($state->workingIssuerName())) {
             throw new PathValidationException('Certification issuer mismatch.');
+        }
+    }
+
+    /**
+     * Count the comparisons that checking the names of the certificate takes, and refuse the path past the bound.
+     *
+     * @throws PathValidationException If the path takes more than MAX_NAME_CONSTRAINT_COMPARISONS comparisons.
+     */
+    private function countNameConstraintComparisons(ValidatorState $state, Certificate $cert): void
+    {
+        $sets = $state->permittedSubtrees();
+        $excluded = $state->excludedSubtrees();
+        if ($excluded !== null) {
+            $sets[] = $excluded;
+        }
+        // the comparisons that a name of each form takes
+        $costs = [];
+        foreach ($sets as $subtrees) {
+            foreach ($subtrees->all() as $subtree) {
+                $base = $subtree->base();
+                $cost = $base instanceof DirectoryName ? max(1, count($base->dn())) : 1;
+                $costs[$base->tag()] = ($costs[$base->tag()] ?? 0) + $cost;
+            }
+        }
+        if (count($costs) === 0) {
+            return;
+        }
+        foreach ($this->certificateNames($cert) as $name) {
+            $this->nameConstraintComparisons += $costs[$name->tag()] ?? 0;
+        }
+        if ($this->nameConstraintComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
+            throw new PathValidationException(
+                'Checking the names against the name constraints takes too many comparisons.'
+            );
         }
     }
 

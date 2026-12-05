@@ -9,12 +9,16 @@ use function in_array;
 use function mb_strlen;
 use function mb_strtolower;
 use function preg_match;
+use function sort;
+use const SORT_STRING;
+use SpomkyLabs\Pki\X501\ASN1\RDN;
 use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtree;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
 use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralName;
 use SpomkyLabs\Pki\X509\GeneralName\IPAddress;
 use function strpos;
+use WeakMap;
 
 /**
  * Matches general names against the subtrees of a 'Name Constraints' certificate extension.
@@ -39,6 +43,17 @@ final class NameConstraintsMatcher
         GeneralName::TAG_URI,
         GeneralName::TAG_IP_ADDRESS,
     ];
+
+    /**
+     * The comparison key of each RDN compared so far, or false for an RDN whose attributes do not all have one.
+     *
+     * A directoryName is compared with every directoryName subtree in force, and comparing two RDNs prepares the
+     * strings of both. Keeping the key of each RDN prepares an attribute once, rather than once per comparison. The
+     * map lets go of an RDN as soon as nothing else holds it.
+     *
+     * @var null|WeakMap<RDN, false|string>
+     */
+    private static ?WeakMap $rdnKeys = null;
 
     /**
      * Assert that every subtree of the set can be evaluated.
@@ -315,7 +330,9 @@ final class NameConstraintsMatcher
      */
     private static function assertHost(string $host, string $what): string
     {
-        if ($host === '' || preg_match(self::HOST_SYNTAX, $host) !== 1) {
+        // no DNS name is longer, and a host is compared once per subtree: its length must not multiply that cost
+        if ($host === '' || mb_strlen($host, '8bit') > GeneralName::MAX_DNS_NAME_LENGTH
+            || preg_match(self::HOST_SYNTAX, $host) !== 1) {
             throw new PathValidationException(
                 "{$what} '{$host}' is not a host name that can be matched against a name constraint."
             );
@@ -356,11 +373,58 @@ final class NameConstraintsMatcher
             return false;
         }
         foreach ($baseRDNs as $i => $rdn) {
-            if (! $rdn->equals($nameRDNs[$i])) {
+            if (! self::rdnEquals($rdn, $nameRDNs[$i])) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * Whether two RDNs are equal, as RDN::equals() tells, from keys prepared once per RDN.
+     */
+    private static function rdnEquals(RDN $base, RDN $name): bool
+    {
+        if (count($base) !== count($name)) {
+            return false;
+        }
+        $baseKey = self::rdnKey($base);
+        $nameKey = self::rdnKey($name);
+        if ($baseKey === false || $nameKey === false) {
+            return $base->equals($name);
+        }
+
+        return $baseKey === $nameKey;
+    }
+
+    /**
+     * Get a key that two RDNs share exactly when they are equal, or false if an attribute has no key.
+     *
+     * Two attributes are equal exactly when their comparison keys are identical. An RDN is a set, so the keys of its
+     * attributes are sorted before they are joined, each behind its length so that two sets never join into the same
+     * string.
+     */
+    private static function rdnKey(RDN $rdn): false|string
+    {
+        self::$rdnKeys ??= new WeakMap();
+        if (! isset(self::$rdnKeys[$rdn])) {
+            $keys = [];
+            foreach ($rdn->all() as $attribute) {
+                $key = $attribute->comparisonKey();
+                if ($key === null) {
+                    return self::$rdnKeys[$rdn] = false;
+                }
+                $keys[] = $key;
+            }
+            sort($keys, SORT_STRING);
+            $joined = '';
+            foreach ($keys as $key) {
+                $joined .= mb_strlen($key, '8bit') . ':' . $key;
+            }
+            self::$rdnKeys[$rdn] = $joined;
+        }
+
+        return self::$rdnKeys[$rdn];
     }
 
     /**
