@@ -85,7 +85,11 @@ final class CertificateTest extends TestCase
     #[Depends('decode')]
     public function recoded(Certificate $ref, Certificate $new)
     {
-        static::assertEquals($ref, $new);
+        // the decoded object also keeps the encoding it was decoded from, so compare what it holds
+        static::assertEquals($ref->tbsCertificate(), $new->tbsCertificate());
+        static::assertEquals($ref->signatureAlgorithm(), $new->signatureAlgorithm());
+        static::assertEquals($ref->signatureValue(), $new->signatureValue());
+        static::assertSame($ref->toDER(), $new->toDER());
     }
 
     #[Test]

@@ -32,8 +32,8 @@ final class PathValidationConfig
      *
      * RSASSA-PSS is left out because it is not implemented: a PSS signed certificate is refused when it is
      * parsed, so allowing the OID here advertised a capability that does not exist. When PSS is implemented the
-     * parameters have to be bound as well as the OID, since Certificate::fromASN1() only compares the OID of the
-     * outer and the signed algorithm identifiers, which would leave a hash, MGF and salt length downgrade open.
+     * hash, MGF and salt length have to be taken from the signed algorithm identifier, which
+     * Certificate::fromASN1() requires the outer one to repeat byte for byte.
      *
      * Whether Ed25519 and Ed448 can actually be checked depends on the runtime: the OpenSSL extension only grew
      * EdDSA recently, and ext-sodium covers Ed25519 alone. Validation fails closed where it cannot, and

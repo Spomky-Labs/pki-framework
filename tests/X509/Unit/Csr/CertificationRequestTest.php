@@ -82,7 +82,11 @@ final class CertificationRequestTest extends TestCase
     #[Depends('decode')]
     public function recoded(CertificationRequest $ref, CertificationRequest $new)
     {
-        static::assertEquals($ref, $new);
+        // the decoded object also keeps the encoding it was decoded from, so compare what it holds
+        static::assertEquals($ref->certificationRequestInfo(), $new->certificationRequestInfo());
+        static::assertEquals($ref->signatureAlgorithm(), $new->signatureAlgorithm());
+        static::assertEquals($ref->signature(), $new->signature());
+        static::assertSame($ref->toDER(), $new->toDER());
     }
 
     #[Test]
