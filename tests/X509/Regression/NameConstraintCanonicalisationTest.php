@@ -68,9 +68,6 @@ final class NameConstraintCanonicalisationTest extends TestCase
      */
     public static function uriHosts(): iterable
     {
-        // WHATWG ends the authority at the backslash, so the host is evil.example.com and the exclusion applies.
-        yield 'backslash ends the authority' => ['http://evil.example.com\\@good.tld/', true];
-        yield 'the mirror image' => ['http://good.tld\\@evil.example.com/', false];
         yield 'userinfo is not the host' => ['http://good.tld@evil.example.com/', true];
         yield 'a port is not part of the host' => ['http://evil.example.com:8443/', true];
         yield 'case is folded' => ['http://EVIL.EXAMPLE.COM/', true];
@@ -98,6 +95,10 @@ final class NameConstraintCanonicalisationTest extends TestCase
         yield 'trailing dot on the host' => ['http://evil.example.com./'];
         yield 'no authority at all' => ['mailto:bob@evil.example.com'];
         yield 'empty authority' => ['http:///path'];
+        // WHATWG ends the authority at the backslash for the special schemes, parse_url() does not, and neither does
+        // WHATWG for the other schemes: no single reading holds, so the name is refused
+        yield 'backslash in the authority' => ['http://evil.example.com\\@good.tld/'];
+        yield 'the mirror image' => ['http://good.tld\\@evil.example.com/'];
     }
 
     #[Test]

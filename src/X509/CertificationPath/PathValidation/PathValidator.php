@@ -431,7 +431,8 @@ final class PathValidator
                 if ($subtree->base()->tag() !== $name->tag()) {
                     continue;
                 }
-                if (NameConstraintsMatcher::matches($subtree, $name)) {
+                // a name is excluded as soon as it may stand for a name of the subtree, which a wildcard does
+                if (NameConstraintsMatcher::intersects($subtree, $name)) {
                     throw new PathValidationException(
                         "Name '{$name->string()}' is within an excluded subtree."
                     );
