@@ -141,9 +141,7 @@ final class CertificationRequestInfo
     public function withExtensionRequest(Extensions $extensions): self
     {
         $obj = clone $this;
-        if (! isset($obj->attributes)) {
-            $obj->attributes = Attributes::create();
-        }
+        $obj->attributes ??= Attributes::create();
         $obj->attributes = $obj->attributes->withUnique(
             Attribute::fromAttributeValues(ExtensionRequestValue::create($extensions))
         );

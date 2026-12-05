@@ -398,9 +398,7 @@ final class AttributeCertificateInfo
     ): AttributeCertificate {
         $crypto ??= Crypto::getDefault();
         $aci = clone $this;
-        if (! isset($aci->serialNumber)) {
-            $aci->serialNumber = self::generateSerialNumber(self::DEFAULT_RANDOM_SERIAL_SIZE);
-        }
+        $aci->serialNumber ??= self::generateSerialNumber(self::DEFAULT_RANDOM_SERIAL_SIZE);
         $aci->signature = $algo;
         $data = $aci->toASN1()
             ->toDER();

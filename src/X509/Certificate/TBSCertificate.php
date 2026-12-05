@@ -663,15 +663,11 @@ final class TBSCertificate
     ): Certificate {
         $crypto ??= Crypto::getDefault();
         $tbs_cert = clone $this;
-        if (! isset($tbs_cert->version)) {
-            $tbs_cert->version = $tbs_cert->_determineVersion();
-        }
-        if (! isset($tbs_cert->serialNumber)) {
-            // RFC 5280 section 4.1.2.2 requires a positive integer, and a constant serial number removes the
-            // unpredictability that protects issuance against collision attacks while breaking CRL revocation,
-            // which identifies certificates by the (issuer, serial number) pair. Draw one rather than use zero.
-            $tbs_cert->serialNumber = self::generateSerialNumber(self::DEFAULT_RANDOM_SERIAL_SIZE);
-        }
+        $tbs_cert->version ??= $tbs_cert->_determineVersion();
+        // RFC 5280 section 4.1.2.2 requires a positive integer, and a constant serial number removes the
+        // unpredictability that protects issuance against collision attacks while breaking CRL revocation,
+        // which identifies certificates by the (issuer, serial number) pair. Draw one rather than use zero.
+        $tbs_cert->serialNumber ??= self::generateSerialNumber(self::DEFAULT_RANDOM_SERIAL_SIZE);
         $tbs_cert->signature = $algo;
         $data = $tbs_cert->toASN1()
             ->toDER();
