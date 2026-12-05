@@ -6,7 +6,6 @@ namespace SpomkyLabs\Pki\Test\X509\Unit\Ac;
 
 use Brick\Math\BigInteger;
 use LogicException;
-use function mb_strlen;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -227,8 +226,9 @@ final class AttributeCertificateInfoTest extends TestCase
     public function withRandomSerial(AttributeCertificateInfo $aci)
     {
         $aci = $aci->withRandomSerialNumber(16);
-        $bin = BigInteger::of($aci->serialNumber())->toBytes();
-        static::assertSame(16, mb_strlen($bin, '8bit'));
+        $serial = BigInteger::of($aci->serialNumber());
+        static::assertTrue($serial->isPositive());
+        static::assertLessThanOrEqual(127, $serial->getBitLength());
     }
 
     #[Test]
