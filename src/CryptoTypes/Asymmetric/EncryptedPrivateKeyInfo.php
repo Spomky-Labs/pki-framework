@@ -48,9 +48,8 @@ final class EncryptedPrivateKeyInfo
     /**
      * PBKDF2 iteration count used by `encrypt()` by default.
      *
-     * Fifty times the 2048 of OpenSSL 3, and about a tenth of a second with HMAC-SHA-256 in PHP on current hardware.
-     * The key is decrypted whenever it is loaded, so this weighs on every load; a key that is loaded rarely can afford
-     * the 600 000 the OWASP Password Storage Cheat Sheet gives for PBKDF2-HMAC-SHA256.
+     * About fifty times the 2048 of OpenSSL 3, and about 0.2 s with HMAC-SHA-256 in PHP, paid on every load. A key
+     * that is loaded rarely can afford the 600 000 the OWASP Password Storage Cheat Sheet gives for PBKDF2-HMAC-SHA256.
      *
      * @var int
      */
