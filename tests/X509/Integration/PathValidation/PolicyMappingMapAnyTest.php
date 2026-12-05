@@ -23,7 +23,6 @@ use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Validity;
 use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
-use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\ValidatorState;
 use SpomkyLabs\Pki\X509\CertificationPath\Policy\PolicyNode;
 use SpomkyLabs\Pki\X509\CertificationPath\Policy\PolicyTree;
 
@@ -100,11 +99,14 @@ final class PolicyMappingMapAnyTest extends TestCase
     #[Test]
     public function coverLogicException()
     {
-        $tree = PolicyTree::create(PolicyNode::anyPolicyNode()->addChild(PolicyNode::anyPolicyNode()));
+        $parent = PolicyNode::anyPolicyNode();
+        $tree = PolicyTree::create(PolicyNode::anyPolicyNode()->addChild($parent));
         $refl = new ReflectionClass($tree);
         $mtd = $refl->getMethod('_applyAnyPolicyMapping');
-        $state = ValidatorState::initialize(PathValidationConfig::defaultConfig(), self::$_ca, 3);
-        $mtd->invoke($tree, self::$_cert, $state, '1.3.6.1.3', []);
-        static::assertTrue(true);
+        // the certificate has no anyPolicy to take the qualifiers from
+        $mtd->invoke($tree, self::$_cert, $parent, '1.3.6.1.3', []);
+        static::assertCount(1, $parent);
+        static::assertSame('1.3.6.1.3', $parent->children()[0]->validPolicy());
+        static::assertSame([], $parent->children()[0]->qualifiers());
     }
 }

@@ -14,15 +14,22 @@ use const PHP_INT_MAX;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionClassConstant;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Boolean;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\ObjectIdentifier;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\OctetString;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\UTF8String;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ExplicitlyTaggedType;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifierFactory;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\ECPublicKeyAlgorithmIdentifier;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
@@ -227,6 +234,181 @@ final class DecoderExceptionContractTest extends TestCase
         $csr = CertificationRequest::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-ecdsa.csr'));
 
         static::assertTrue($csr->verify());
+    }
+
+    #[Test]
+    public function everyRegisteredAlgorithmIdentifierStaysWithinTheContract(): void
+    {
+        // Every algorithm identifier the factory knows, with parameters of every common shape, where a peer puts
+        // one: the subjectPublicKeyInfo, and both signature algorithm fields of a certificate. A negative RC2
+        // version used to escape as a TypeError.
+        $oids = array_keys(
+            (new ReflectionClassConstant(AlgorithmIdentifierFactory::class, 'MAP_OID_TO_CLASS'))->getValue()
+        );
+        $certificate = Sequence::fromDER(
+            Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem'))->toDER()
+        );
+        $tbs = $certificate->at(0)
+            ->asSequence();
+
+        $offContract = [];
+        foreach ($oids as $oid) {
+            foreach (self::parameterShapes() as $shape => $params) {
+                $algo = $params === null
+                    ? Sequence::create(ObjectIdentifier::create($oid))
+                    : Sequence::create(ObjectIdentifier::create($oid), $params);
+                $inKey = $certificate->withReplaced(
+                    0,
+                    $tbs->withReplaced(6, Sequence::create($algo, BitString::create(str_repeat("\x04", 65))))
+                );
+                $inSignature = $certificate->withReplaced(0, $tbs->withReplaced(2, $algo))
+                    ->withReplaced(1, $algo);
+                foreach ([
+                    'subjectPublicKeyInfo' => $inKey,
+                    'signatureAlgorithm' => $inSignature,
+                ] as $field => $der) {
+                    $escaped = self::offContract(static fn () => Certificate::fromDER($der->toDER()));
+                    if ($escaped !== null) {
+                        $offContract[sprintf('%s %s in %s', $oid, $shape, $field)] = $escaped;
+                    }
+                }
+            }
+        }
+
+        static::assertSame([], $offContract, 'Off-contract exceptions: ' . json_encode($offContract));
+    }
+
+    #[Test]
+    public function signatureValuesAndPublicKeysStayWithinTheContract(): void
+    {
+        // A signature value of the wrong length and a public key that is not one used to raise the
+        // InvalidArgumentException their constructors use for a bad argument.
+        $certificate = Sequence::fromDER(
+            Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem'))->toDER()
+        );
+        $tbs = $certificate->at(0)
+            ->asSequence();
+        $values = [
+            'empty' => '',
+            'one octet' => "\x00",
+            '63 octets' => str_repeat("\x04", 63),
+            '65 octets' => str_repeat("\x04", 65),
+            '113 octets' => str_repeat("\x04", 113),
+            '115 octets' => str_repeat("\x30", 115),
+        ];
+
+        $offContract = [];
+        foreach ([
+            AlgorithmIdentifier::OID_SHA256_WITH_RSA_ENCRYPTION,
+            AlgorithmIdentifier::OID_ECDSA_WITH_SHA256,
+            AlgorithmIdentifier::OID_ED25519,
+            AlgorithmIdentifier::OID_ED448,
+        ] as $oid) {
+            $algo = AlgorithmIdentifier::fromASN1(Sequence::create(ObjectIdentifier::create($oid)))->toASN1();
+            foreach ($values as $name => $value) {
+                $der = $certificate->withReplaced(0, $tbs->withReplaced(2, $algo))
+                    ->withReplaced(1, $algo)
+                    ->withReplaced(2, BitString::create($value))
+                    ->toDER();
+                $escaped = self::offContract(static fn () => Certificate::fromDER($der));
+                if ($escaped !== null) {
+                    $offContract[sprintf('signature %s, %s', $oid, $name)] = $escaped;
+                }
+            }
+        }
+        foreach ([
+            Sequence::create(ObjectIdentifier::create(AlgorithmIdentifier::OID_RSA_ENCRYPTION), NullType::create()),
+            ECPublicKeyAlgorithmIdentifier::create(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1)->toASN1(),
+            Sequence::create(ObjectIdentifier::create(AlgorithmIdentifier::OID_ED25519)),
+            Sequence::create(ObjectIdentifier::create(AlgorithmIdentifier::OID_ED448)),
+            Sequence::create(ObjectIdentifier::create(AlgorithmIdentifier::OID_X25519)),
+            Sequence::create(ObjectIdentifier::create(AlgorithmIdentifier::OID_X448)),
+        ] as $algo) {
+            foreach ($values as $name => $value) {
+                $der = $certificate->withReplaced(
+                    0,
+                    $tbs->withReplaced(6, Sequence::create($algo, BitString::create($value)))
+                )->toDER();
+                $escaped = self::offContract(
+                    static fn () => Certificate::fromDER($der)->tbsCertificate()
+                        ->subjectPublicKeyInfo()
+                        ->publicKey()
+                );
+                if ($escaped !== null) {
+                    $offContract[sprintf('public key %s, %s', $algo->at(0)->asObjectIdentifier()->oid(), $name)]
+                        = $escaped;
+                }
+            }
+        }
+
+        static::assertSame([], $offContract, 'Off-contract exceptions: ' . json_encode($offContract));
+    }
+
+    /**
+     * Parameter shapes for an algorithm identifier, null meaning that the parameters are absent.
+     *
+     * @return iterable<string, null|Element>
+     */
+    private static function parameterShapes(): iterable
+    {
+        $eight = str_repeat("\0", 8);
+        yield 'absent' => null;
+        yield 'NULL' => NullType::create();
+        yield 'empty SEQUENCE' => Sequence::create();
+        yield 'SEQUENCE { NULL }' => Sequence::create(NullType::create());
+        yield 'SEQUENCE { INTEGER -1, OCTET STRING (8) }' => Sequence::create(
+            Integer::create(-1),
+            OctetString::create($eight)
+        );
+        yield 'SEQUENCE { INTEGER 0, OCTET STRING (8) }' => Sequence::create(
+            Integer::create(0),
+            OctetString::create($eight)
+        );
+        yield 'SEQUENCE { INTEGER 2^70, OCTET STRING (8) }' => Sequence::create(
+            Integer::create('1180591620717411303424'),
+            OctetString::create($eight)
+        );
+        yield 'SEQUENCE { INTEGER -1 }' => Sequence::create(Integer::create(-1));
+        yield 'SEQUENCE { OCTET STRING (8) }' => Sequence::create(OctetString::create($eight));
+        yield 'SEQUENCE { OCTET STRING (0) }' => Sequence::create(OctetString::create(''));
+        yield 'SEQUENCE { INTEGER -1, OCTET STRING (0) }' => Sequence::create(
+            Integer::create(-1),
+            OctetString::create('')
+        );
+        yield 'SEQUENCE { SEQUENCE {} }' => Sequence::create(Sequence::create());
+        yield 'SEQUENCE { OID }' => Sequence::create(
+            ObjectIdentifier::create(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1)
+        );
+        yield 'OCTET STRING (8)' => OctetString::create($eight);
+        yield 'OCTET STRING (16)' => OctetString::create(str_repeat("\0", 16));
+        yield 'OCTET STRING (0)' => OctetString::create('');
+        yield 'INTEGER -1' => Integer::create(-1);
+        yield 'INTEGER 0' => Integer::create(0);
+        yield 'INTEGER 2^70' => Integer::create('1180591620717411303424');
+        yield 'OID of a curve' => ObjectIdentifier::create(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1);
+        yield 'OID unknown' => ObjectIdentifier::create('1.3.6.1.4.1.99999');
+        yield 'BOOLEAN' => Boolean::create(true);
+        yield 'UTF8String' => UTF8String::create('x');
+        yield 'BIT STRING' => BitString::create('');
+        yield '[0] NULL' => ExplicitlyTaggedType::create(0, NullType::create());
+    }
+
+    /**
+     * Run a decoding and describe what it threw when that is outside the contract of Certificate::fromDER().
+     *
+     * @param callable(): mixed $decode
+     */
+    private static function offContract(callable $decode): ?string
+    {
+        try {
+            $decode();
+        } catch (DecodeException|UnexpectedValueException|OutOfBoundsException) {
+            return null;
+        } catch (Throwable $e) {
+            return $e::class . ': ' . $e->getMessage();
+        }
+
+        return null;
     }
 
     /**

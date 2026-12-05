@@ -97,7 +97,11 @@ final class AttributeCertificateTest extends TestCase
     #[Depends('decode')]
     public function recoded(AttributeCertificate $ref, AttributeCertificate $new): void
     {
-        static::assertEquals($ref, $new);
+        // the decoded object also keeps the encoding it was decoded from, so compare what it holds
+        static::assertEquals($ref->acinfo(), $new->acinfo());
+        static::assertEquals($ref->signatureAlgorithm(), $new->signatureAlgorithm());
+        static::assertEquals($ref->signatureValue(), $new->signatureValue());
+        static::assertSame($ref->toDER(), $new->toDER());
     }
 
     #[Test]

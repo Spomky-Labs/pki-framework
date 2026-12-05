@@ -55,12 +55,22 @@ final class PEM implements Stringable
      * expanded the payload across the whole remainder: repeated BEGIN lines with no matching END drove cubic
      * backtracking, and a few kilobytes of them cost more than parsing thousands of real certificates.
      *
-     * The second group is the encapsulated text, the third the optional RFC 1421 header block that precedes it,
-     * blank line included, so that group 2 of a block without headers is exactly the base64 payload it always was.
-     * Header lines are `Name: value`, with a name of letters, digits and dashes, a value of printable ASCII, and the
-     * block must end in an empty line. Every part of it is possessive or atomic: a header name cannot contain a
-     * colon, a value cannot contain a line break and a base64 line can contain neither a colon nor a dash, so there
-     * is never more than one way to read a line and nothing to backtrack into.
+     * The payload is read possessively, and the line breaks around it are checked with lookarounds instead of being
+     * consumed by quantifiers of their own. The separator after the header, a lazy payload and the separator before the
+     * trailer all used to accept a line break, so a run of N line breaks could be split between them in O(N^2) ways,
+     * each followed by a scan of the rest of the run: O(N^3) for each BEGIN line. PCRE counts its backtracking per
+     * start position, so blocks of a few hundred line breaks never reached its limit. The payload cannot contain a
+     * dash, so it always ends at the next `-----` and can be read in only one way.
+     *
+     * The second group is the encapsulated text, the third the optional RFC 1421 header block that starts it, blank
+     * line included. Without headers, group 2 also holds the line breaks around the payload, which are whitespace and
+     * removed before decoding. Header lines are `Name: value`, with a name of letters, digits and dashes, a value of
+     * printable ASCII, and the block must end in an empty line. Every part of it is possessive or atomic: a header name
+     * cannot contain a colon, a value cannot contain a line break and a base64 line can contain neither a colon nor a
+     * dash, so there is never more than one way to read a line and nothing to backtrack into.
+     *
+     * A block still needs a line break after its BEGIN line, one before its END line and a character in between,
+     * after the headers when there are some.
      *
      * @var string
      */
@@ -68,15 +78,16 @@ final class PEM implements Stringable
         /* line start */
         '(?:^|[\r\n])' .
         /* header, a label on a single line */
-        '-----BEGIN ([A-Za-z0-9][A-Za-z0-9 ]*)-----[\r\n]+' .
-        /* encapsulated text */
-        '(' .
-        /* optional RFC 1421 headers, terminated by an empty line */
-        '(' . self::HEADER_BLOCK_REGEX . ')?' .
-        /* payload, base64 and the whitespace that breaks it into lines */
-        '[A-Za-z0-9+\/=\r\n\t ]+?)' .
+        '-----BEGIN ([A-Za-z0-9][A-Za-z0-9 ]*)-----' .
+        /* encapsulated text, between two line breaks */
+        '(?=[\r\n])(?|' .
+        /* the line breaks that end the header, the RFC 1421 headers, terminated by an empty line, and the payload */
+        '[\r\n]++((' . self::HEADER_BLOCK_REGEX . ')[A-Za-z0-9+\/=\r\n\t ]{2,}+)' .
+        /* or the payload alone, base64 and the whitespace that breaks it into lines */
+        '|([A-Za-z0-9+\/=\r\n\t ]{3,}+)' .
+        ')(?<=[\r\n])' .
         /* trailer */
-        '[\r\n]+-----END \\1-----' .
+        '-----END \\1-----' .
         '/m';
 
     /**
