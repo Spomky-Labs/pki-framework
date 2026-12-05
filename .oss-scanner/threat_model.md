@@ -116,11 +116,11 @@ of private keys, `DNParser` and the string representations. Deprecated code path
 ## How to exercise it
 
 The image has PHP 8.3 with the gmp, bcmath, openssl, sodium, intl and mbstring extensions, and the dependencies
-installed in `vendor/`. Run the tests as the CI does:
+installed in `vendor/`. PHPUnit comes with the image, not with `vendor/`. Run the tests as the CI does:
 
-    vendor/bin/phpunit
-    vendor/bin/phpunit --testsuite X509
-    vendor/bin/phpunit --filter NameConstraintsEnforcementTest
+    composer exec -- phpunit-11 --configuration .ci-tools/phpunit.xml.dist
+    composer exec -- phpunit-11 --configuration .ci-tools/phpunit.xml.dist --testsuite X509
+    composer exec -- phpunit-11 --configuration .ci-tools/phpunit.xml.dist --filter NameConstraintsEnforcementTest
 
 Four tests are skipped in this image: the OpenSSL extension of PHP 8.3 has no EdDSA and ext-sodium covers Ed25519
 only, so Ed448 signatures cannot be verified and their verification fails closed, as documented.
@@ -179,8 +179,8 @@ For calibration, the published advisories were rated as follows:
 ## Anything to leave alone
 
 - Bugs in PHP, its extensions, OpenSSL, libsodium and `brick/math`: they are separate projects.
-- `tests/`, `.github/`, the QA configuration (`ecs.php`, `rector.php`, `phpstan.neon`, `infection.json.dist`) and the
-    development dependencies. Findings there are welcome as ordinary issues.
+- `tests/`, `.github/`, the QA configuration (`.ci-tools/`, `castor.php`) and the development dependencies. Findings
+    there are welcome as ordinary issues.
 - What the README and SECURITY.md leave to the application: revocation (no CRL or OCSP is ever fetched), the choice
     of the trust anchor, the signature of a certification request passed to `fromCSR()`
     (`CertificationRequest::verify()`), and RFC 5755 section 5 check 4 when no trusted attribute authority is
