@@ -8,6 +8,7 @@ use function array_key_exists;
 use function function_exists;
 use function is_string;
 use LogicException;
+use const OPENSSL_KEYTYPE_EC;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\OctetString;
@@ -94,11 +95,11 @@ final class PublicKeyDerivation
     /**
      * Derive the public key with ext-sodium.
      *
-     * @return null|string Null when the algorithm is not a Curve25519 one or ext-sodium is not available
+     * @return null|string Null when the algorithm is not a Curve25519 one, the key is not 32 bytes long (ext-sodium
+     *                     would throw) or ext-sodium is not available
      */
     public static function viaSodium(AlgorithmIdentifierType $algo, string $privateKey): ?string
     {
-        // both Curve25519 private keys are 32 bytes, and ext-sodium throws on anything else
         if (strlen($privateKey) !== 32) {
             return null;
         }
@@ -146,6 +147,9 @@ final class PublicKeyDerivation
 
     /**
      * Load the private key into OpenSSL as a minimal PKCS #8 structure and read the public key back.
+     *
+     * The OpenSSL error queue is emptied only when these calls leave errors in it: on failure, and when the key is read
+     * as an EC one, as PHP < 8.3 does, which leaves an error behind even on success.
      */
     private static function opensslDerive(AlgorithmIdentifierType $algo, string $privateKey): ?string
     {
@@ -156,8 +160,9 @@ final class PublicKeyDerivation
         )->toDER();
         $key = @openssl_pkey_get_private(PEM::create(PEM::TYPE_PRIVATE_KEY, $der)->string());
         $details = $key === false ? false : openssl_pkey_get_details($key);
-        // PHP < 8.3 reports these keys as EC and leaves a "param of incompatible type" error behind
-        while (openssl_error_string() !== false) {
+        if ($details === false || $details['type'] === OPENSSL_KEYTYPE_EC) {
+            while (openssl_error_string() !== false) {
+            }
         }
         $pem = $details === false ? null : $details['key'] ?? null;
         if (! is_string($pem)) {

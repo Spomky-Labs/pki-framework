@@ -9,12 +9,15 @@ use function extension_loaded;
 use function function_exists;
 use Iterator;
 use LogicException;
+use const OPENSSL_KEYTYPE_EC;
+use const OPENSSL_VERSION_NUMBER;
 use const OPENSSL_VERSION_TEXT;
 use const PHP_BINARY;
 use const PHP_VERSION;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\Ed25519AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\Ed448AlgorithmIdentifier;
@@ -24,6 +27,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\X448AlgorithmIdent
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\AlgorithmIdentifierType;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\OneAsymmetricKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\Curve25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\Ed25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\X25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\Ed448PrivateKey;
@@ -42,6 +46,20 @@ use function sprintf;
  */
 final class PublicKeyDerivationTest extends TestCase
 {
+    private mixed $probeResults = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->probeResults = self::probeResults()->getValue();
+    }
+
+    protected function tearDown(): void
+    {
+        self::probeResults()->setValue(null, $this->probeResults);
+        parent::tearDown();
+    }
+
     /**
      * Test vectors from RFC 8032 (Ed25519, Ed448) and RFC 7748 (X25519, X448): private key, public key.
      *
@@ -107,6 +125,28 @@ final class PublicKeyDerivationTest extends TestCase
     }
 
     /**
+     * @return Iterator<string, array{RFC8410PrivateKey, string}>
+     */
+    public static function curve448VectorProvider(): Iterator
+    {
+        foreach (self::vectorProvider() as $name => $vector) {
+            if (! $vector[0] instanceof Curve25519PrivateKey) {
+                yield $name => $vector;
+            }
+        }
+    }
+
+    /**
+     * @return Iterator<string, array{RFC8410PrivateKey}>
+     */
+    public static function curve448KeyProvider(): Iterator
+    {
+        foreach (self::curve448VectorProvider() as $name => $vector) {
+            yield $name => [$vector[0]];
+        }
+    }
+
+    /**
      * @return Iterator<string, array{string}>
      */
     public static function assetProvider(): Iterator
@@ -162,14 +202,7 @@ final class PublicKeyDerivationTest extends TestCase
     public function openSSLDerivesEveryAlgorithm(RFC8410PrivateKey $key, string $expected): void
     {
         // This is the path Ed25519 and X25519 fall back to without ext-sodium
-        if (! PublicKeyDerivation::opensslSupports($key->algorithmIdentifier())) {
-            static::markTestSkipped(sprintf(
-                'The OpenSSL extension of this runtime (%s) cannot derive %s public keys.',
-                OPENSSL_VERSION_TEXT,
-                $key->algorithmIdentifier()
-                    ->name()
-            ));
-        }
+        self::requireOpenSSL($key->algorithmIdentifier());
 
         static::assertSame(
             $expected,
@@ -201,6 +234,11 @@ final class PublicKeyDerivationTest extends TestCase
         static::assertFalse($key->hasPublicKey());
         static::assertSame($expected, $pki->publicKeyInfo()->toDER());
         static::assertSame($expected, $key->publicKey()->publicKeyInfo()->toDER());
+        static::assertFalse($pki->hasPublicKeyData());
+        static::assertSame(
+            PEM::fromFile(TEST_ASSETS_DIR . "/rfc8410/{$algorithm}_private_key.pem")->data(),
+            $pki->toDER()
+        );
     }
 
     #[Test]
@@ -316,13 +354,8 @@ final class PublicKeyDerivationTest extends TestCase
         }
         $key = PrivateKeyInfo::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . "/rfc8410/{$algorithm}_private_key.pem"))
             ->privateKey();
-        if ($engine === 'openssl' && ! PublicKeyDerivation::opensslSupports($key->algorithmIdentifier())) {
-            static::markTestSkipped(sprintf(
-                'The OpenSSL extension of this runtime (%s) cannot derive %s public keys.',
-                OPENSSL_VERSION_TEXT,
-                $key->algorithmIdentifier()
-                    ->name()
-            ));
+        if ($engine === 'openssl') {
+            self::requireOpenSSL($key->algorithmIdentifier());
         }
 
         $code = <<<'PHP'
@@ -371,6 +404,109 @@ final class PublicKeyDerivationTest extends TestCase
         );
     }
 
+    #[Test]
+    #[DataProvider('algorithmProvider')]
+    public function theOpenSSLSupportIsProbedOncePerAlgorithm(AlgorithmIdentifierType $algo): void
+    {
+        self::probeResults()->setValue(null, []);
+        $supported = PublicKeyDerivation::opensslSupports($algo);
+
+        static::assertSame([
+            $algo->oid() => $supported,
+        ], self::probeResults()->getValue());
+
+        self::probeResults()->setValue(null, [
+            $algo->oid() => ! $supported,
+        ]);
+
+        static::assertSame(! $supported, PublicKeyDerivation::opensslSupports($algo));
+    }
+
+    #[Test]
+    #[DataProvider('algorithmProvider')]
+    public function openSSL3DerivesEveryAlgorithm(AlgorithmIdentifierType $algo): void
+    {
+        if (OPENSSL_VERSION_NUMBER < 0x30000000) {
+            static::markTestSkipped(sprintf('%s is older than OpenSSL 3.', OPENSSL_VERSION_TEXT));
+        }
+
+        static::assertTrue(PublicKeyDerivation::opensslSupports($algo));
+    }
+
+    #[Test]
+    #[DataProvider('curve448KeyProvider')]
+    public function withoutABackendThePublicKeyIsNotSet(RFC8410PrivateKey $key): void
+    {
+        self::probeResults()->setValue(null, [
+            $key->algorithmIdentifier()
+                ->oid() => false,
+        ]);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(sprintf(
+            'Public key not set and this PHP runtime cannot derive it from the %s private key',
+            $key->algorithmIdentifier()
+                ->name()
+        ));
+
+        $key->publicKey();
+    }
+
+    #[Test]
+    #[DataProvider('curve448VectorProvider')]
+    public function theDerivedKeyIsKeptByTheObjectAndItsCopies(RFC8410PrivateKey $key, string $expected): void
+    {
+        self::requireDerivation($key->algorithmIdentifier());
+        $key->publicKey();
+        self::probeResults()->setValue(null, [
+            $key->algorithmIdentifier()
+                ->oid() => false,
+        ]);
+
+        static::assertSame($expected, bin2hex($key->publicKey()->subjectPublicKey()->string()));
+        static::assertSame(
+            $expected,
+            bin2hex($key->withVersion(OneAsymmetricKey::VERSION_1)->publicKey()->subjectPublicKey()->string())
+        );
+        static::assertSame(
+            $expected,
+            bin2hex($key->withAttributes(null)->publicKey()->subjectPublicKey()->string())
+        );
+        $this->expectException(LogicException::class);
+
+        PrivateKeyInfo::fromPEM($key->toPEM())->privateKey()->publicKey();
+    }
+
+    #[Test]
+    #[DataProvider('vectorProvider')]
+    public function openSSLLeavesNoErrorOfItsOwnBehind(RFC8410PrivateKey $key, string $expected): void
+    {
+        $algo = $key->algorithmIdentifier();
+        self::requireOpenSSL($algo);
+        self::openSSLErrors();
+
+        static::assertSame($expected, bin2hex((string) PublicKeyDerivation::viaOpenSSL($algo, $key->privateKeyData())));
+        static::assertSame([], self::openSSLErrors());
+        static::assertNull(PublicKeyDerivation::viaOpenSSL($algo, substr($key->privateKeyData(), 1)));
+        static::assertSame([], self::openSSLErrors());
+    }
+
+    #[Test]
+    #[DataProvider('vectorProvider')]
+    public function openSSLKeepsTheErrorsOfTheCaller(RFC8410PrivateKey $key, string $expected): void
+    {
+        $algo = $key->algorithmIdentifier();
+        self::requireOpenSSL($algo);
+        $readAsEC = self::isReadAsAnECKey($key);
+        @openssl_pkey_get_private('not a key');
+        $callerErrors = self::openSSLErrors();
+        static::assertNotSame([], $callerErrors);
+        @openssl_pkey_get_private('not a key');
+
+        static::assertSame($expected, bin2hex((string) PublicKeyDerivation::viaOpenSSL($algo, $key->privateKeyData())));
+        static::assertSame($readAsEC ? [] : $callerErrors, self::openSSLErrors());
+    }
+
     private static function requireDerivation(AlgorithmIdentifierType $algo): void
     {
         if (PublicKeyDerivation::viaSodium($algo, self::dummyKey($algo)) === null
@@ -382,6 +518,51 @@ final class PublicKeyDerivationTest extends TestCase
                 $algo->name()
             ));
         }
+    }
+
+    private static function requireOpenSSL(AlgorithmIdentifierType $algo): void
+    {
+        if (! PublicKeyDerivation::opensslSupports($algo)) {
+            static::markTestSkipped(sprintf(
+                'The OpenSSL extension of this runtime (%s) cannot derive %s public keys.',
+                OPENSSL_VERSION_TEXT,
+                $algo->name()
+            ));
+        }
+    }
+
+    /**
+     * Whether the OpenSSL extension reads the key as an EC one, as PHP < 8.3 does, leaving an error behind.
+     */
+    private static function isReadAsAnECKey(RFC8410PrivateKey $key): bool
+    {
+        $openssl = openssl_pkey_get_private($key->toPEM()->string());
+        static::assertNotFalse($openssl);
+        $details = openssl_pkey_get_details($openssl);
+        static::assertIsArray($details);
+        self::openSSLErrors();
+
+        return $details['type'] === OPENSSL_KEYTYPE_EC;
+    }
+
+    /**
+     * Empty the OpenSSL error queue.
+     *
+     * @return list<string> The errors it held
+     */
+    private static function openSSLErrors(): array
+    {
+        $errors = [];
+        while (($error = openssl_error_string()) !== false) {
+            $errors[] = $error;
+        }
+
+        return $errors;
+    }
+
+    private static function probeResults(): ReflectionProperty
+    {
+        return new ReflectionProperty(PublicKeyDerivation::class, 'opensslSupport');
     }
 
     private static function dummyKey(AlgorithmIdentifierType $algo): string
