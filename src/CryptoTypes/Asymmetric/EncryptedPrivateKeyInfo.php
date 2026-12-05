@@ -59,16 +59,14 @@ final class EncryptedPrivateKeyInfo
     /**
      * Highest PBKDF2 iteration count `decrypt()` computes by default.
      *
-     * The iteration count is read from the key, so without a limit a crafted key would make the caller compute as
-     * much as it says, up to 2^63 iterations. This is above every recommendation that has been made for PBKDF2,
-     * the highest being the 1 300 000 OWASP gives for HMAC-SHA-1, and about a thousand times the OpenSSL default,
-     * while it bounds the cost of a hostile key to a few seconds of CPU: roughly 2.5 s with HMAC-SHA-1 and 4 s
-     * with HMAC-SHA-512 in PHP on current hardware, where ten million would be 13 s and 20 s. A caller that trusts
-     * its keys can pass a higher limit.
+     * The count is read from the key, so a crafted key could otherwise demand any amount of work. Common tools write
+     * 2048 (OpenSSL 3, Python cryptography), 10 000 (Java keytool) or 600 000 (GnuTLS certtool). One million bounds a
+     * hostile key to about 4 s of CPU in PHP, the worst case being HMAC-SHA-224 with a 32 byte key. A caller that
+     * trusts its keys can pass a higher limit.
      *
      * @var int
      */
-    public const DEFAULT_MAX_ITERATION_COUNT = 2_000_000;
+    public const DEFAULT_MAX_ITERATION_COUNT = 1_000_000;
 
     /**
      * Names of the PBES1 (RFC 8018 sect. 6.1) and PKCS #12 (RFC 7292 appendix C) schemes, to name them in the

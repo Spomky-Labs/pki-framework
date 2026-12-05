@@ -249,7 +249,7 @@ final class EncryptedPrivateKeyInfoTest extends TestCase
             static::fail('Expected an exception.');
         } catch (UnexpectedValueException $e) {
             static::assertSame(
-                'PBKDF2 iteration count 2000001 exceeds the maximum of 2000000.',
+                'PBKDF2 iteration count 1000001 exceeds the maximum of 1000000.',
                 $e->getMessage()
             );
         }
