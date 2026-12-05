@@ -143,13 +143,15 @@ final class PBKDF2AlgorithmIdentifier extends SpecificAlgorithmIdentifier
         return $this->prf;
     }
 
+    /**
+     * The pseudorandom function is omitted when it is hmacWithSHA1, its DEFAULT value, as DER requires.
+     */
     protected function paramsASN1(): Sequence
     {
         $elements = [OctetString::create($this->salt), Integer::create($this->iterationCount)];
         if ($this->keyLength !== null) {
             $elements[] = Integer::create($this->keyLength);
         }
-        // DER omits a component that equals its DEFAULT value (X.690 sect. 11.5)
         if ($this->prf->oid() !== self::OID_HMAC_WITH_SHA1) {
             $elements[] = $this->prf->toASN1();
         }

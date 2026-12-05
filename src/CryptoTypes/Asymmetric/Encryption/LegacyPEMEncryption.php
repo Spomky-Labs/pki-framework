@@ -90,7 +90,6 @@ final class LegacyPEMEncryption
     private static function cipher(string $name, string $iv): BlockCipherAlgorithmIdentifier
     {
         $name = strtoupper($name);
-        // the IV size is checked by the algorithm identifier, but its error says nothing about where it came from
         $ivSize = $name === 'DES-CBC' || $name === 'DES-EDE3-CBC' ? 8 : 16;
         if (mb_strlen($iv, '8bit') !== $ivSize) {
             throw new UnexpectedValueException('Invalid IV in DEK-Info header.');

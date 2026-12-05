@@ -33,6 +33,7 @@ final class PKCS7Padding
      * Every byte of the last block is inspected whatever the padding length turns out to be, and the checks are
      * folded together with arithmetic rather than branches, so the time taken does not tell how much of the padding
      * was right. The length check comes first and may return early, since the length of a ciphertext is no secret.
+     * Each check is a difference that turns negative when it fails, read as 0 or 1 with `>> 31 & 1`.
      */
     public static function remove(string $data, int $blockSize): ?string
     {
@@ -41,10 +42,8 @@ final class PKCS7Padding
             return null;
         }
         $pad = ord($data[$length - 1]);
-        // a padding length of 0 or above the block size: either difference turns negative, setting bit 31
         $bad = (($pad - 1) | ($blockSize - $pad)) >> 31 & 1;
         for ($i = 1; $i <= $blockSize; ++$i) {
-            // 1 for the bytes that are part of the padding, that is when $i <= $pad
             $inPadding = ($i - $pad - 1) >> 31 & 1;
             $bad |= $inPadding * (ord($data[$length - $i]) ^ $pad);
         }

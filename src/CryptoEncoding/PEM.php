@@ -130,13 +130,14 @@ final class PEM implements Stringable
     }
 
     /**
+     * Headers are written verbatim, so a name or a value that could forge another line is refused.
+     *
      * @param array<string, string> $headers RFC 1421 headers, eg. `Proc-Type` and `DEK-Info` of a traditional
      * OpenSSL encrypted key, in the order they are to be written
      */
     public static function create(string $_type, string $_data, array $headers = []): self
     {
         foreach ($headers as $name => $value) {
-            // a header is written verbatim, so a line break in either part would forge another header or the payload
             if (preg_match('/\A[A-Za-z0-9][A-Za-z0-9-]*\z/', (string) $name) !== 1) {
                 throw new UnexpectedValueException('Invalid PEM header name.');
             }
