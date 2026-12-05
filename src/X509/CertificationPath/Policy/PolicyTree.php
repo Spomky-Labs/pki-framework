@@ -38,7 +38,7 @@ final class PolicyTree
     private function __construct(
         private ?PolicyNode $root
     ) {
-        $this->nodeCount = $root === null ? 0 : $root->nodeCount();
+        $this->nodeCount = $root?->nodeCount() ?? 0;
     }
 
     public static function create(?PolicyNode $root): self

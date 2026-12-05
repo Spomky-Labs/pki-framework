@@ -39,7 +39,6 @@ final class CertificationRequestInfo
     private ?Attributes $attributes = null;
 
     /**
-     * @param Name $subject Subject
      * @param PublicKeyInfo $subjectPKInfo Public key info
      */
     private function __construct(
@@ -142,9 +141,7 @@ final class CertificationRequestInfo
     public function withExtensionRequest(Extensions $extensions): self
     {
         $obj = clone $this;
-        if (! isset($obj->attributes)) {
-            $obj->attributes = Attributes::create();
-        }
+        $obj->attributes ??= Attributes::create();
         $obj->attributes = $obj->attributes->withUnique(
             Attribute::fromAttributeValues(ExtensionRequestValue::create($extensions))
         );
