@@ -558,18 +558,14 @@ abstract class Element implements ElementBase
      */
     private function isConcreteType(int $tag): bool
     {
-        // if tag doesn't match
-        if ($this->tag() !== $tag) {
+        // the tags of the TYPE_* constants are universal: a tag number alone names no type, and [APPLICATION 0] or
+        // [PRIVATE 0] is neither an end-of-contents nor anything else of the universal class
+        if ($this->typeClass() !== Identifier::CLASS_UNIVERSAL || $this->tag() !== $tag) {
             return false;
         }
-        // if type is universal check that instance is of a correct class
-        if ($this->typeClass() === Identifier::CLASS_UNIVERSAL) {
-            $cls = self::determineUniversalImplClass($tag);
-            if (! $this instanceof $cls) {
-                return false;
-            }
-        }
-        return true;
+        // check that instance is of a correct class
+        $cls = self::determineUniversalImplClass($tag);
+        return $this instanceof $cls;
     }
 
     /**
