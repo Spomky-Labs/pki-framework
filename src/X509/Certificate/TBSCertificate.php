@@ -13,9 +13,8 @@ use function implode;
 use function in_array;
 use InvalidArgumentException;
 use LogicException;
+use function mb_strlen;
 use function ord;
-use const PHP_INT_MAX;
-use const PHP_INT_MIN;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
@@ -132,6 +131,15 @@ final class TBSCertificate
      */
     public const DEFAULT_RANDOM_SERIAL_SIZE = 20;
 
+    /**
+     * Longest serial number that is decoded, in content octets.
+     *
+     * RFC 5280 section 4.1.2.2 caps serial numbers at 20 octets; the margin admits issuers that exceed it. The
+     * serial number is converted to a base 10 string before any signature is checked, at a cost that grows faster
+     * than its length.
+     */
+    private const MAX_SERIAL_NUMBER_SIZE = 64;
+
     public static function create(
         Name $subject,
         PublicKeyInfo $subjectPublicKeyInfo,
@@ -154,22 +162,22 @@ final class TBSCertificate
             ++$idx;
             $number = $seq->getTagged(0)
                 ->asExplicit()
-                ->asInteger()
-                ->getValue();
-            // calling intNumber() straight away would let brick/math's IntegerOverflowException escape the
-            // decoding contract; a version that does not fit in an int cannot be a supported version anyway
-            if ($number->isLessThan(PHP_INT_MIN) || $number->isGreaterThan(PHP_INT_MAX)) {
+                ->asInteger();
+            // a version that does not fit in an int cannot be a supported version, and intNumber() refuses it
+            // without converting it
+            try {
+                $version = $number->intNumber();
+            } catch (DecodeException $e) {
                 throw new UnexpectedValueException(
-                    sprintf('Unsupported certificate version %s.', $number->toBase(10))
+                    sprintf('Unsupported certificate version: %s', $e->getMessage()),
+                    0,
+                    $e
                 );
             }
-            $version = $number->toInt();
         } else {
             $version = self::VERSION_1;
         }
-        $serial = $seq->at($idx++)
-            ->asInteger()
-            ->number();
+        $serial = self::serialNumberFromASN1($seq->at($idx++)->asInteger());
         $algo = AlgorithmIdentifier::fromASN1($seq->at($idx++)->asSequence());
         if (! $algo instanceof SignatureAlgorithmIdentifier) {
             throw new UnexpectedValueException('Unsupported signature algorithm ' . $algo->name() . '.');
@@ -369,6 +377,23 @@ final class TBSCertificate
     public function withRandomSerialNumber(int $size = self::DEFAULT_RANDOM_SERIAL_SIZE): self
     {
         return $this->withSerialNumber(self::generateSerialNumber($size));
+    }
+
+    /**
+     * Read a CertificateSerialNumber.
+     *
+     * @internal
+     */
+    public static function serialNumberFromASN1(Integer $serial): string
+    {
+        // a decoded INTEGER is re-encoded as received, without conversion; the identifier and a short form length
+        // take two octets
+        if (mb_strlen($serial->toDER(), '8bit') > 2 + self::MAX_SERIAL_NUMBER_SIZE) {
+            throw new DecodeException(
+                sprintf('Serial number must not be longer than %d octets.', self::MAX_SERIAL_NUMBER_SIZE)
+            );
+        }
+        return $serial->number();
     }
 
     /**

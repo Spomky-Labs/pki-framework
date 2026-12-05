@@ -20,6 +20,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIde
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
 use SpomkyLabs\Pki\X509\Certificate\Extensions;
+use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\UniqueIdentifier;
 use function sprintf;
 use function strval;
@@ -118,9 +119,7 @@ final class AttributeCertificateInfo
         if (! $signature instanceof SignatureAlgorithmIdentifier) {
             throw new UnexpectedValueException('Unsupported signature algorithm ' . $signature->oid() . '.');
         }
-        $serial = $seq->at($idx++)
-            ->asInteger()
-            ->number();
+        $serial = TBSCertificate::serialNumberFromASN1($seq->at($idx++)->asInteger());
         $validity = AttCertValidityPeriod::fromASN1($seq->at($idx++)->asSequence());
         $attribs = Attributes::fromASN1($seq->at($idx++)->asSequence());
         $obj = self::create($holder, $issuer, $validity, $attribs);
