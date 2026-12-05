@@ -50,15 +50,36 @@ final class PBES2
     ];
 
     /**
-     * Names of key derivation functions known not to be supported, to name them in the error.
+     * The ciphers a key is encrypted with. DES and DES-EDE3 are only decrypted, for the keys that exist.
+     *
+     * @var string[]
+     */
+    private const ENCRYPTION_CIPHER_OIDS = [
+        AlgorithmIdentifier::OID_AES_128_CBC,
+        AlgorithmIdentifier::OID_AES_192_CBC,
+        AlgorithmIdentifier::OID_AES_256_CBC,
+    ];
+
+    /**
+     * Shortest PBKDF2 salt, in bytes, a key is encrypted with (RFC 8018 sect. 4.1).
+     *
+     * @var int
+     */
+    private const MIN_SALT_LENGTH = 8;
+
+    /**
+     * Names of key derivation functions known not to be supported, to name them in the error: scrypt (RFC 7914
+     * sect. 7) has no implementation in PHP itself.
      *
      * @var array<string, string>
      */
     private const MAP_UNSUPPORTED_KDF = [
-        // RFC 7914 sect. 7, there is no scrypt in PHP itself
         '1.3.6.1.4.1.11591.4.11' => 'scrypt',
     ];
 
+    /**
+     * Pad and encrypt, with AES-CBC and a salt of at least 8 bytes only.
+     */
     public static function encrypt(
         string $data,
         string $password,
@@ -66,6 +87,19 @@ final class PBES2
         Crypto $crypto
     ): string {
         $cipher = self::cipher($algo);
+        if (! in_array($cipher->oid(), self::ENCRYPTION_CIPHER_OIDS, true)) {
+            throw new UnexpectedValueException(sprintf(
+                'PBES2 encryption scheme %s is only supported for decryption.',
+                $cipher->name()
+            ));
+        }
+        $kdf = $algo->keyDerivationFunc();
+        if ($kdf instanceof PBKDF2AlgorithmIdentifier && mb_strlen($kdf->salt(), '8bit') < self::MIN_SALT_LENGTH) {
+            throw new UnexpectedValueException(sprintf(
+                'PBKDF2 salt must be at least %d bytes long.',
+                self::MIN_SALT_LENGTH
+            ));
+        }
         $key = self::deriveKey($algo, $cipher, $password, null);
         return $crypto->encrypt(PKCS7Padding::add($data, $cipher->blockSize()), $key, $cipher);
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\Test\CryptoTypes\Unit;
 
 use function in_array;
+use const OPENSSL_RAW_DATA;
 use OpenSSLAsymmetricKey;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -329,15 +330,15 @@ final class EncryptedPrivateKeyInfoTest extends TestCase
             'aes-256-cbc',
             AES256CBCAlgorithmIdentifier::class,
         ];
-        yield 'hmacWithSHA384 des-ede3-cbc' => [
+        yield 'hmacWithSHA384 aes-256-cbc' => [
             HMACWithSHA384AlgorithmIdentifier::create(NullType::create()),
-            'des-ede3-cbc',
-            DESEDE3CBCAlgorithmIdentifier::class,
+            'aes-256-cbc',
+            AES256CBCAlgorithmIdentifier::class,
         ];
-        yield 'hmacWithSHA512 without NULL des-cbc' => [
+        yield 'hmacWithSHA512 without NULL aes-128-cbc' => [
             HMACWithSHA512AlgorithmIdentifier::create(),
-            'des-cbc',
-            DESCBCAlgorithmIdentifier::class,
+            'aes-128-cbc',
+            AES128CBCAlgorithmIdentifier::class,
         ];
     }
 
@@ -349,9 +350,8 @@ final class EncryptedPrivateKeyInfoTest extends TestCase
     public function encryptOpensWithOpenSSL(AlgorithmIdentifierType $prf, string $cipher, string $cipherClass): void
     {
         self::requireCipher($cipher);
-        $ivSize = in_array($cipher, ['des-cbc', 'des-ede3-cbc'], true) ? 8 : 16;
         /** @var BlockCipherAlgorithmIdentifier $scheme */
-        $scheme = $cipherClass::create(random_bytes($ivSize));
+        $scheme = $cipherClass::create(random_bytes(16));
         $algo = PBES2AlgorithmIdentifier::create(
             PBKDF2AlgorithmIdentifier::create(random_bytes(16), self::ITERATIONS, null, $prf),
             $scheme
@@ -366,6 +366,72 @@ final class EncryptedPrivateKeyInfoTest extends TestCase
             );
             self::assertOpenSSLOpens($pem, $key);
         }
+    }
+
+    /**
+     * @return iterable<string, array{BlockCipherAlgorithmIdentifier, string}>
+     */
+    public static function decryptOnlyCiphers(): iterable
+    {
+        yield 'DES-EDE3-CBC' => [DESEDE3CBCAlgorithmIdentifier::create('01234567'), 'des-EDE3-CBC'];
+        yield 'DES-CBC' => [DESCBCAlgorithmIdentifier::create('01234567'), 'desCBC'];
+    }
+
+    #[Test]
+    #[DataProvider('decryptOnlyCiphers')]
+    public function desIsNotUsedToEncrypt(BlockCipherAlgorithmIdentifier $cipher, string $name): void
+    {
+        $key = PrivateKeyInfo::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ec/private_key.pem'));
+        $algo = PBES2AlgorithmIdentifier::create(
+            PBKDF2AlgorithmIdentifier::create(random_bytes(16), self::ITERATIONS),
+            $cipher
+        );
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage("PBES2 encryption scheme {$name} is only supported for decryption.");
+        EncryptedPrivateKeyInfo::encrypt($key, self::PASSWORD, $algo);
+    }
+
+    #[Test]
+    public function aSaltShorterThanEightBytesIsRefusedOnEncrypt(): void
+    {
+        $key = PrivateKeyInfo::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ec/private_key.pem'));
+        $algo = PBES2AlgorithmIdentifier::create(
+            PBKDF2AlgorithmIdentifier::create('1234567', self::ITERATIONS),
+            AES128CBCAlgorithmIdentifier::create(random_bytes(16))
+        );
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('PBKDF2 salt must be at least 8 bytes long.');
+        EncryptedPrivateKeyInfo::encrypt($key, self::PASSWORD, $algo);
+    }
+
+    #[Test]
+    public function aSaltOfEightBytesIsAcceptedOnEncrypt(): void
+    {
+        $key = PrivateKeyInfo::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ec/private_key.pem'));
+        $algo = PBES2AlgorithmIdentifier::create(
+            PBKDF2AlgorithmIdentifier::create('12345678', self::ITERATIONS),
+            AES128CBCAlgorithmIdentifier::create(random_bytes(16))
+        );
+        $epki = EncryptedPrivateKeyInfo::encrypt($key, self::PASSWORD, $algo);
+        static::assertSame($key->toDER(), $epki->decrypt(self::PASSWORD)->toDER());
+    }
+
+    #[Test]
+    public function aKeyWithAShortSaltIsStillDecrypted(): void
+    {
+        $key = PrivateKeyInfo::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ec/private_key.pem'));
+        $iv = random_bytes(16);
+        $derived = hash_pbkdf2('sha1', self::PASSWORD, 'salt', self::ITERATIONS, 16, true);
+        $encrypted = openssl_encrypt($key->toDER(), 'aes-128-cbc', $derived, OPENSSL_RAW_DATA, $iv);
+        static::assertIsString($encrypted);
+        $algo = PBES2AlgorithmIdentifier::create(
+            PBKDF2AlgorithmIdentifier::create('salt', self::ITERATIONS),
+            AES128CBCAlgorithmIdentifier::create($iv)
+        );
+        static::assertSame(
+            $key->toDER(),
+            EncryptedPrivateKeyInfo::create($algo, $encrypted)->decrypt(self::PASSWORD)->toDER()
+        );
     }
 
     #[Test]

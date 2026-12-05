@@ -37,8 +37,8 @@ use UnexpectedValueException;
  * Implements PKCS #8 EncryptedPrivateKeyInfo, the `ENCRYPTED PRIVATE KEY` PEM type.
  *
  * Decryption and encryption are supported with PBES2 (RFC 8018) using PBKDF2 with HMAC-SHA-1, -224, -256, -384 or -512
- * and AES-128/192/256-CBC, DES-EDE3-CBC or DES-CBC. PBES1, the PKCS #12 schemes and scrypt are recognised, so the
- * structure can still be read and written, but they cannot be decrypted.
+ * and AES-128/192/256-CBC. DES-EDE3-CBC and DES-CBC are decrypted, never used to encrypt. PBES1, the PKCS #12 schemes
+ * and scrypt are recognised, so the structure can still be read and written, but they cannot be decrypted.
  *
  * @see https://tools.ietf.org/html/rfc5958#section-3
  * @see https://tools.ietf.org/html/rfc5208#section-6
@@ -141,8 +141,8 @@ final class EncryptedPrivateKeyInfo
      * Encrypt a private key with a password.
      *
      * @param OneAsymmetricKey $key Private key, a `PrivateKeyInfo` or a `OneAsymmetricKey`
-     * @param null|PBES2AlgorithmIdentifier $algo Encryption parameters, `defaultEncryptionAlgorithm()` if null. The
-     * salt and the IV in them must not be reused for another encryption.
+     * @param null|PBES2AlgorithmIdentifier $algo Encryption parameters, `defaultEncryptionAlgorithm()` if null: AES-CBC
+     * and a salt of at least 8 bytes. The salt and the IV in them must not be reused for another encryption.
      */
     public static function encrypt(
         OneAsymmetricKey $key,
