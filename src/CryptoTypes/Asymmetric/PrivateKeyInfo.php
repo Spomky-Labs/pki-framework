@@ -43,7 +43,8 @@ final class PrivateKeyInfo extends OneAsymmetricKey
      * Two forms are accepted: PKCS #8 `ENCRYPTED PRIVATE KEY` (`EncryptedPrivateKeyInfo`), which is what `openssl
      * genpkey -aes256` and `openssl pkcs8 -topk8` write, and the traditional OpenSSL form of an RSA or EC key with a
      * `Proc-Type: 4,ENCRYPTED` header (`LegacyPEMEncryption`). A PEM that is not encrypted is refused, so that a
-     * password that is expected to protect a key is never silently ignored: use `fromPEM()` for those.
+     * password that is expected to protect a key is never silently ignored: use `fromPEM()` for those. A plaintext
+     * that is not a key of the stated type is reported as a wrong password, without the decoding error.
      *
      * @param int $maxIterationCount Highest PBKDF2 iteration count to compute, see
      * `EncryptedPrivateKeyInfo::DEFAULT_MAX_ITERATION_COUNT`
@@ -72,9 +73,8 @@ final class PrivateKeyInfo extends OneAsymmetricKey
             $decrypted = LegacyPEMEncryption::decrypt($pem, $password, $crypto);
             try {
                 return self::fromPrivateKey(PrivateKey::fromPEM($decrypted));
-            } catch (Throwable $e) {
-                // a DER SEQUENCE alone does not prove the password, it must also be a key of the stated type
-                throw new InvalidPasswordException('Invalid password or corrupted data.', 0, $e);
+            } catch (Throwable) {
+                throw new InvalidPasswordException('Invalid password or corrupted data.');
             }
         }
         throw new UnexpectedValueException('PEM is not encrypted.');

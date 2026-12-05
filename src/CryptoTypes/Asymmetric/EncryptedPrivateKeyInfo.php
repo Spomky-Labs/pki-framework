@@ -185,6 +185,9 @@ final class EncryptedPrivateKeyInfo
     /**
      * Decrypt the private key.
      *
+     * A plaintext that does not decode is reported as a wrong password, without the decoding error, which would
+     * describe the decrypted bytes.
+     *
      * @param int $maxIterationCount Highest PBKDF2 iteration count to compute, see `DEFAULT_MAX_ITERATION_COUNT`
      *
      * @throws InvalidPasswordException If the password is wrong, or the encrypted data was damaged
@@ -206,9 +209,8 @@ final class EncryptedPrivateKeyInfo
         $der = PBES2::decrypt($this->encryptedData, $password, $algo, $crypto, $maxIterationCount);
         try {
             return PrivateKeyInfo::fromDER($der);
-        } catch (Throwable $e) {
-            // padding that happens to look valid is not rare enough under a wrong key, about one in 256
-            throw new InvalidPasswordException('Invalid password or corrupted data.', 0, $e);
+        } catch (Throwable) {
+            throw new InvalidPasswordException('Invalid password or corrupted data.');
         }
     }
 

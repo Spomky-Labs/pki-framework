@@ -278,8 +278,8 @@ final class EncryptedPrivateKeyInfoTest extends TestCase
             static::fail('Expected an exception.');
         } catch (InvalidPasswordException $e) {
             static::assertSame('Invalid password or corrupted data.', $e->getMessage());
-            // the padding was intact, it is the structure that failed to decode
-            static::assertNotNull($e->getPrevious());
+            // the padding was intact, it is the structure that failed to decode, and its error is not passed on
+            static::assertNull($e->getPrevious());
         }
     }
 
@@ -622,7 +622,7 @@ final class EncryptedPrivateKeyInfoTest extends TestCase
             static::fail('Expected an exception.');
         } catch (InvalidPasswordException $e) {
             static::assertSame('Invalid password or corrupted data.', $e->getMessage());
-            static::assertNotNull($e->getPrevious());
+            static::assertNull($e->getPrevious());
         }
     }
 
