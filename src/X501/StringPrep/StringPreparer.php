@@ -85,6 +85,7 @@ final class StringPreparer
     {
         $obj = clone $this;
         $obj->_steps[self::STEP_MAP] = MapStep::create($fold);
+        $obj->_steps[self::STEP_NORMALIZE] = new NormalizeStep($fold);
         return $obj;
     }
 
