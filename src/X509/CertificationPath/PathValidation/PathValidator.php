@@ -306,7 +306,7 @@ final class PathValidator
         if (! SignaturePolicy::isAlgorithmAllowed($algo, $this->config->allowedSignatureAlgorithms())) {
             throw new PathValidationException(sprintf('Signature algorithm %s is not allowed.', $algo->name()));
         }
-        $this->checkIssuerKeySize($state->workingPublicKey());
+        $this->checkIssuerKey($state->workingPublicKey());
         try {
             $valid = $cert->verify($state->workingPublicKey(), $this->crypto);
         } catch (RuntimeException $e) {
@@ -318,20 +318,25 @@ final class PathValidator
     }
 
     /**
-     * Check that the key which signed the certificate is large enough to be worth verifying.
+     * Check that the key which signed the certificate is strong enough to be worth verifying.
      *
-     * Only RSA is covered: an EC key's strength is fixed by its named curve, and the curves this library knows
-     * are all above the line. A modulus below the floor makes the signature meaningless however well OpenSSL
-     * verifies it.
+     * A signature made with an RSA key whose public exponent is 1, an RSA modulus below the floor or a curve whose
+     * order is below the floor proves nothing however well OpenSSL verifies it. The key is decoded to be measured, and
+     * a key that does not decode fails the validation as a signature that cannot be verified does.
      */
-    private function checkIssuerKeySize(PublicKeyInfo $pubkey_info): void
+    private function checkIssuerKey(PublicKeyInfo $pubkey_info): void
     {
-        $minimum = $this->config->minimumRSAKeySize();
-        $bits = SignaturePolicy::rsaKeySizeBelowMinimum($pubkey_info, $minimum);
-        if ($bits !== null) {
-            throw new PathValidationException(
-                sprintf('RSA key size %d is below the minimum of %d bits.', $bits, $minimum)
+        try {
+            $refusal = SignaturePolicy::keyRefusal(
+                $pubkey_info,
+                $this->config->minimumRSAKeySize(),
+                $this->config->minimumECKeySize()
             );
+        } catch (RuntimeException $e) {
+            throw new PathValidationException('Failed to read the issuer public key: ' . $e->getMessage(), 0, $e);
+        }
+        if ($refusal !== null) {
+            throw new PathValidationException($refusal);
         }
     }
 
