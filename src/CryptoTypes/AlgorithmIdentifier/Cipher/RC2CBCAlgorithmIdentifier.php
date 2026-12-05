@@ -189,9 +189,7 @@ final class RC2CBCAlgorithmIdentifier extends BlockCipherAlgorithmIdentifier
         if ($version > 255) {
             return $version;
         }
-        if (! isset($lut)) {
-            $lut = array_flip(self::EKB_TABLE);
-        }
+        $lut ??= array_flip(self::EKB_TABLE);
         return $lut[$version];
     }
 }
