@@ -382,6 +382,9 @@ final class NameConstraintsMatcher
 
     /**
      * Whether two RDNs are equal, as RDN::equals() tells, from keys prepared once per RDN.
+     *
+     * Two RDNs with the same key are still handed to RDN::equals(), which raises a deprecation notice when 2.0.0
+     * will tell them apart.
      */
     private static function rdnEquals(RDN $base, RDN $name): bool
     {
@@ -390,11 +393,11 @@ final class NameConstraintsMatcher
         }
         $baseKey = self::rdnKey($base);
         $nameKey = self::rdnKey($name);
-        if ($baseKey === false || $nameKey === false) {
+        if ($baseKey === false || $nameKey === false || $baseKey === $nameKey) {
             return $base->equals($name);
         }
 
-        return $baseKey === $nameKey;
+        return false;
     }
 
     /**

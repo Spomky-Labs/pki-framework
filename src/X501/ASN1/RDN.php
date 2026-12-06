@@ -8,9 +8,11 @@ use ArrayIterator;
 use function count;
 use Countable;
 use IteratorAggregate;
+use const SORT_STRING;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
+use SpomkyLabs\Pki\X501\StringPrep\SpaceHandlingDeprecation;
 use Stringable;
 use UnexpectedValueException;
 
@@ -126,6 +128,9 @@ final class RDN implements Countable, IteratorAggregate, Stringable
                 }
                 --$counts[$key];
             }
+            if (self::strictKeys($this->_attribs) !== self::strictKeys($other->_attribs)) {
+                SpaceHandlingDeprecation::trigger();
+            }
 
             return true;
         }
@@ -165,6 +170,24 @@ final class RDN implements Countable, IteratorAggregate, Stringable
         }
 
         return $counts;
+    }
+
+    /**
+     * Get the keys the attributes will have in 2.0.0, sorted, so that two RDNs that will be equal get the same list.
+     *
+     * @param AttributeTypeAndValue[] $attributes
+     *
+     * @return array<null|string>
+     */
+    private static function strictKeys(array $attributes): array
+    {
+        $keys = array_map(
+            static fn (AttributeTypeAndValue $attribute): ?string => $attribute->strictComparisonKey(),
+            $attributes
+        );
+        sort($keys, SORT_STRING);
+
+        return $keys;
     }
 
     /**
