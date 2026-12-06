@@ -10,6 +10,9 @@ use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\ECPublicKeyAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\Ed25519AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\Ed448AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSA44AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSA65AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSA87AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\RSAEncryptionAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\X25519AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\X448AlgorithmIdentifier;
@@ -70,6 +73,9 @@ final class AlgorithmIdentifierFactory
         AlgorithmIdentifier::OID_X448 => X448AlgorithmIdentifier::class,
         AlgorithmIdentifier::OID_ED25519 => Ed25519AlgorithmIdentifier::class,
         AlgorithmIdentifier::OID_ED448 => Ed448AlgorithmIdentifier::class,
+        AlgorithmIdentifier::OID_ML_DSA_44 => MLDSA44AlgorithmIdentifier::class,
+        AlgorithmIdentifier::OID_ML_DSA_65 => MLDSA65AlgorithmIdentifier::class,
+        AlgorithmIdentifier::OID_ML_DSA_87 => MLDSA87AlgorithmIdentifier::class,
         AlgorithmIdentifier::OID_DES_CBC => DESCBCAlgorithmIdentifier::class,
         AlgorithmIdentifier::OID_DES_EDE3_CBC => DESEDE3CBCAlgorithmIdentifier::class,
         AlgorithmIdentifier::OID_RC2_CBC => RC2CBCAlgorithmIdentifier::class,
