@@ -57,7 +57,7 @@ final class InvalidBasicConstraintsTest extends TestCase
             Name::fromString('cn=AC CA'),
             $issuer_pk->publicKeyInfo(),
             Name::create(),
-            Validity::fromStrings('2025-01-01', '2025-01-01 + 1 hour')
+            Validity::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC')
         );
         $tbs = $tbs->withIssuerCertificate($issuer_ca);
         $tbs = $tbs->withAdditionalExtensions(
@@ -70,7 +70,7 @@ final class InvalidBasicConstraintsTest extends TestCase
         $aci = AttributeCertificateInfo::create(
             Holder::fromPKC($holder),
             AttCertIssuer::fromPKC($issuer),
-            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour'),
+            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC'),
             Attributes::create()
         );
         self::$_ac = $aci->sign(ECDSAWithSHA256AlgorithmIdentifier::create(), $issuer_pk);

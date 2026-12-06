@@ -53,7 +53,7 @@ final class InvalidHolderNameTest extends TestCase
         $aci = AttributeCertificateInfo::create(
             Holder::create(IssuerSerial::create(GeneralNames::create(DirectoryName::fromDNString('cn=Test')), '1')),
             AttCertIssuer::fromPKC($issuer),
-            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour'),
+            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC'),
             Attributes::create()
         );
         self::$_ac = $aci->sign(ECDSAWithSHA256AlgorithmIdentifier::create(), $issuer_pk);

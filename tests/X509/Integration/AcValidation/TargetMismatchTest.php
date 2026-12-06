@@ -53,7 +53,7 @@ final class TargetMismatchTest extends TestCase
         $aci = AttributeCertificateInfo::create(
             Holder::fromPKC($holder),
             AttCertIssuer::fromPKC($issuer),
-            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour'),
+            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC'),
             Attributes::create()
         );
         $aci = $aci->withAdditionalExtensions(

@@ -64,7 +64,7 @@ final class AttributeCertificateValidationTest extends TestCase
         self::$ac = AttributeCertificateInfo::create(
             Holder::fromPKC(self::$holder),
             AttCertIssuer::fromPKC(self::$issuer),
-            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour'),
+            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC'),
             Attributes::create()
         )->sign(ECDSAWithSHA256AlgorithmIdentifier::create(), $issuerKey);
     }
