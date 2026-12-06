@@ -297,6 +297,9 @@ final class PathValidationConfig
      *
      * Only enable this if the certificates in question have been vouched for by other means. Any end-entity
      * certificate a trusted CA ever issued in version 1 becomes usable as an intermediate CA for any identity.
+     *
+     * Trusting this way a certificate whose version is neither 1 nor 2, or one carrying extensions, is deprecated
+     * and will be refused in 2.0.0.
      */
     public function withLegacyV1IntermediatesTrusted(bool $flag): self
     {
