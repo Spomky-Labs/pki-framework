@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\X509\Regression;
 
+use Brick\Math\BigInteger;
+use Brick\Math\Exception\NegativeNumberException;
 use Closure;
 use const E_USER_DEPRECATED;
 use function in_array;
@@ -13,6 +15,7 @@ use const OPENSSL_KEYTYPE_EC;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use RangeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
@@ -30,6 +33,7 @@ use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use function sprintf;
 use function strlen;
+use Throwable;
 use UnexpectedValueException;
 
 /**
@@ -44,6 +48,32 @@ use UnexpectedValueException;
 final class ECPublicKeyPointLengthTest extends TestCase
 {
     private const P256 = ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1;
+
+    /**
+     * The curves fromCoordinates() padded on before 1.7.0.
+     */
+    private const CURVES_SIZED_BEFORE_1_7_0 = [
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME192V1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME192V2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME192V3,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME239V1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME239V2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME239V3,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP112R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP112R2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP128R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP128R2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP160K1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP160R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP160R2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP192K1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP224K1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP224R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP256K1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP384R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP521R1,
+    ];
 
     /**
      * @return Iterator<string, array{string, string, int}>
@@ -417,6 +447,181 @@ final class ECPublicKeyPointLengthTest extends TestCase
     }
 
     /**
+     * @return Iterator<string, array{string, string, int}>
+     */
+    public static function curveSizedSince170Provider(): Iterator
+    {
+        foreach (self::knownCurveProvider() as $name => [, $oid, $size]) {
+            if (! in_array($oid, self::CURVES_SIZED_BEFORE_1_7_0, true)) {
+                yield $name => [$name, $oid, $size];
+            }
+        }
+    }
+
+    /**
+     * Before 1.7.0, fromCoordinates() did not pad on these curves, so a coordinate larger than the field gave an
+     * unpadded point. It still does, and the point is deprecated.
+     */
+    #[Test]
+    #[DataProvider('curveSizedSince170Provider')]
+    public function fromCoordinatesStillKeepsALargerCoordinateUnpadded(string $name, string $oid, int $size): void
+    {
+        $large = "\x01" . str_repeat("\x00", $size);
+        $largeNumber = (string) BigInteger::of(2)->power(8 * $size);
+        foreach ([
+            [$largeNumber, 2, "\x04" . $large . "\x02"],
+            [1, $largeNumber, "\x04\x01" . $large],
+            [$largeNumber, $largeNumber, "\x04" . $large . $large],
+        ] as [$x, $y, $point]) {
+            [$key, $notices] = self::collect(static fn () => ECPublicKey::fromCoordinates($x, $y, $oid));
+
+            static::assertSame(bin2hex($point), bin2hex($key->ECPoint()), $name);
+            static::assertSame(
+                [self::lengthNotice(strlen($point), 'uncompressed', $oid, 1 + 2 * $size)],
+                $notices,
+                $name
+            );
+        }
+    }
+
+    /**
+     * When the other coordinate is as much shorter, the point has the length of the curve and only the coordinate
+     * is reported.
+     */
+    #[Test]
+    #[DataProvider('curveSizedSince170Provider')]
+    public function fromCoordinatesReportsALargerCoordinateInAPointOfTheRightLength(
+        string $name,
+        string $oid,
+        int $size
+    ): void {
+        $large = "\x01" . str_repeat("\x00", $size);
+        $short = str_repeat("\xFF", $size - 1);
+        [$key, $notices] = self::collect(static fn () => ECPublicKey::fromCoordinates(
+            (string) BigInteger::of(2)->power(8 * $size),
+            (string) BigInteger::of(2)->power(8 * ($size - 1))->minus(1),
+            $oid
+        ));
+
+        static::assertSame(bin2hex("\x04" . $large . $short), bin2hex($key->ECPoint()), $name);
+        static::assertSame([self::coordinateNotice($size + 1, $oid, $size)], $notices, $name);
+    }
+
+    /**
+     * @return Iterator<string, array{string, int|string, int|string, string, int}>
+     */
+    public static function largeCoordinateProvider(): Iterator
+    {
+        $tenToThe80 = '035f9dea3e1f6bdfef70cdd17b25efa418ca63a22764cec100000000000000000000';
+        $twoToThe256 = '01' . str_repeat('00', 32);
+        foreach ([
+            'brainpoolP256r1' => ['1.3.36.3.3.2.8.1.1.7', 65],
+            'sect163k1' => ['1.3.132.0.1', 43],
+            'SM2' => ['1.2.156.10197.1.301', 65],
+        ] as $name => [$oid, $expected]) {
+            yield $name . ', 10^80 and 2' => [
+                $oid,
+                '1' . str_repeat('0', 80),
+                2,
+                '04' . $tenToThe80 . '02',
+                $expected,
+            ];
+            yield $name . ', 2^256 and 1' => [
+                $oid,
+                (string) BigInteger::of(2)->power(256),
+                1,
+                '04' . $twoToThe256 . '01',
+                $expected,
+            ];
+        }
+    }
+
+    #[Test]
+    #[DataProvider('largeCoordinateProvider')]
+    public function fromCoordinatesGivesTheSamePointAsBeforeForALargerCoordinate(
+        string $oid,
+        int|string $x,
+        int|string $y,
+        string $point,
+        int $expected
+    ): void {
+        [$key, $notices] = self::collect(static fn () => ECPublicKey::fromCoordinates($x, $y, $oid));
+
+        static::assertSame($point, bin2hex($key->ECPoint()));
+        static::assertSame(
+            [self::lengthNotice(strlen($key->ECPoint()), 'uncompressed', $oid, $expected)],
+            $notices
+        );
+    }
+
+    /**
+     * The curves fromCoordinates() already padded on keep refusing a coordinate larger than their field.
+     */
+    #[Test]
+    public function fromCoordinatesStillRefusesALargerCoordinateOnTheCurvesSizedBefore170(): void
+    {
+        foreach (self::knownCurveProvider() as $name => [, $oid, $size]) {
+            if (! in_array($oid, self::CURVES_SIZED_BEFORE_1_7_0, true)) {
+                continue;
+            }
+            [$outcome, $notices] = self::collect(static function () use ($oid, $size): string {
+                try {
+                    ECPublicKey::fromCoordinates((string) BigInteger::of(2)->power(8 * $size), 2, $oid);
+                    return 'accepted';
+                } catch (RangeException $e) {
+                    return $e->getMessage();
+                }
+            });
+
+            static::assertSame('Number is too large.', $outcome, $name);
+            static::assertSame([], $notices, $name);
+        }
+    }
+
+    /**
+     * A coordinate that cannot be converted fails as before, even after a larger one.
+     *
+     * @return Iterator<string, array{int|string, int|string, class-string, class-string}>
+     */
+    public static function invalidCoordinateProvider(): Iterator
+    {
+        $large = (string) BigInteger::of(2)->power(256);
+        yield 'negative x' => [-1, $large, NegativeNumberException::class, NegativeNumberException::class];
+        yield 'larger x, negative y' => [$large, -1, NegativeNumberException::class, RangeException::class];
+        yield 'larger x, y not a number' => [$large, 'abc', InvalidArgumentException::class, RangeException::class];
+    }
+
+    /**
+     * @param class-string $sizedSince170 Exception on brainpoolP256r1
+     * @param class-string $sizedBefore170 Exception on P-256
+     */
+    #[Test]
+    #[DataProvider('invalidCoordinateProvider')]
+    public function fromCoordinatesStillFailsOnAnInvalidCoordinate(
+        int|string $x,
+        int|string $y,
+        string $sizedSince170,
+        string $sizedBefore170
+    ): void {
+        foreach ([
+            '1.3.36.3.3.2.8.1.1.7' => $sizedSince170,
+            self::P256 => $sizedBefore170,
+        ] as $oid => $exception) {
+            [$outcome, $notices] = self::collect(static function () use ($x, $y, $oid): string {
+                try {
+                    ECPublicKey::fromCoordinates($x, $y, (string) $oid);
+                    return 'accepted';
+                } catch (Throwable $e) {
+                    return $e::class;
+                }
+            });
+
+            static::assertSame($exception, $outcome, (string) $oid);
+            static::assertSame([], $notices, (string) $oid);
+        }
+    }
+
+    /**
      * @return array<string, Closure(string, string): PublicKey>
      */
     private static function paths(): array
@@ -479,6 +684,17 @@ final class ECPublicKeyPointLengthTest extends TestCase
             . 'takes %d bytes in that form.',
             $length,
             $form,
+            $curve,
+            $expected
+        );
+    }
+
+    private static function coordinateNotice(int $length, string $curve, int $expected): string
+    {
+        return sprintf(
+            'A coordinate of %d bytes on curve %s is deprecated and will be refused in 2.0.0. This curve takes %d '
+            . 'bytes per coordinate.',
+            $length,
             $curve,
             $expected
         );

@@ -32,6 +32,34 @@ use UnexpectedValueException;
 final class ECPublicKey extends PublicKey
 {
     /**
+     * Curves whose size fromCoordinates() used before 1.7.0: a coordinate larger than their field is refused.
+     *
+     * @var list<string>
+     */
+    private const CURVES_REFUSING_LARGE_COORDINATES = [
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME192V1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME192V2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME192V3,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME239V1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME239V2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME239V3,
+        ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP112R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP112R2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP128R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP128R2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP160K1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP160R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP160R2,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP192K1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP224K1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP224R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP256K1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP384R1,
+        ECPublicKeyAlgorithmIdentifier::CURVE_SECP521R1,
+    ];
+
+    /**
      * Elliptic curve public key.
      */
     private readonly string $ecPoint;
@@ -60,6 +88,10 @@ final class ECPublicKey extends PublicKey
     /**
      * Initialize from curve point coordinates.
      *
+     * Without `$bits`, the coordinates are padded to the field size of a known curve. On a curve sized since 1.7.0,
+     * a coordinate larger than the field is still kept unpadded, as before, with a deprecation notice, and will be
+     * refused in 2.0.0.
+     *
      * @param int|string $x X coordinate as a base10 number
      * @param int|string $y Y coordinate as a base10 number
      * @param null|string $named_curve Named curve OID
@@ -71,13 +103,11 @@ final class ECPublicKey extends PublicKey
         ?string $named_curve = null,
         ?int $bits = null
     ): self {
-        // if bitsize is not explicitly set, check from supported curves
-        if (! isset($bits) && isset($named_curve)) {
-            $bits = self::_curveSize($named_curve);
-        }
         $mlen = null;
         if (isset($bits)) {
             $mlen = (int) ceil($bits / 8);
+        } elseif (isset($named_curve)) {
+            $mlen = self::coordinateLength($named_curve, $x, $y);
         }
         $x_os = ECConversion::integerToOctetString(Integer::create($x), $mlen)->string();
         $y_os = ECConversion::integerToOctetString(Integer::create($y), $mlen)->string();
@@ -239,6 +269,37 @@ final class ECPublicKey extends PublicKey
                 $expected
             ), E_USER_DEPRECATED);
         }
+    }
+
+    /**
+     * Length fromCoordinates() pads the coordinates to on a named curve, null to keep them unpadded. The constructor
+     * reports an unpadded point of another length than the curve's; one of the same length is reported here.
+     */
+    private static function coordinateLength(string $namedCurve, int|string $x, int|string $y): ?int
+    {
+        $bits = self::_curveSize($namedCurve);
+        if ($bits === null) {
+            return null;
+        }
+        $mlen = (int) ceil($bits / 8);
+        if (in_array($namedCurve, self::CURVES_REFUSING_LARGE_COORDINATES, true)) {
+            return $mlen;
+        }
+        $xLength = mb_strlen(ECConversion::numberToOctets($x), '8bit');
+        $yLength = mb_strlen(ECConversion::numberToOctets($y), '8bit');
+        if (max($xLength, $yLength) <= $mlen) {
+            return $mlen;
+        }
+        if ($xLength + $yLength === 2 * $mlen) {
+            @trigger_error(sprintf(
+                'A coordinate of %d bytes on curve %s is deprecated and will be refused in 2.0.0. This curve takes '
+                . '%d bytes per coordinate.',
+                max($xLength, $yLength),
+                $namedCurve,
+                $mlen
+            ), E_USER_DEPRECATED);
+        }
+        return null;
     }
 
     /**
