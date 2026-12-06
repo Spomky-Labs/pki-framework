@@ -174,6 +174,9 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
         static::assertSame([$equal, []], self::collect(static fn () => self::dn($left)->equals(
             self::dn($right)
         )));
+        static::assertSame([$equal, []], self::collect(static fn () => RDN::create(
+            static::attribute($left)
+        )->equals(RDN::create(static::attribute($right)))));
         static::assertSame([$equal, []], self::collect(static fn () => static::attribute($left)->equals(
             static::attribute($right)
         )));
