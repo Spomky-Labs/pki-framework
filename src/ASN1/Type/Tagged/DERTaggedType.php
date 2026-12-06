@@ -70,10 +70,8 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         $identifier = $this->_identifier->withClass($class)
             ->withTag($tag);
         try {
-            $cls = self::determineImplClass($identifier);
             $idx = $this->_offset;
-            /** @var ElementBase $element */
-            $element = $cls::decodeFromDER($identifier, $this->_data, $idx);
+            $element = self::decodeWithIdentifier($identifier, $this->_data, $idx);
         } catch (DecodeException $e) {
             throw $e;
         } catch (Throwable $e) {

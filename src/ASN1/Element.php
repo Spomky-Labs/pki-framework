@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\ASN1;
 
 use function array_key_exists;
+use const E_USER_DEPRECATED;
 use function func_num_args;
 use function in_array;
 use InvalidArgumentException;
@@ -54,6 +55,12 @@ use UnexpectedValueException;
 
 /**
  * Base class for all ASN.1 type elements.
+ *
+ * Decoding builds the whole tree of elements before any template looks at it, and an element takes a few hundred
+ * bytes of memory, so the worst inputs cost a few hundred bytes per input byte. Callers that decode input received
+ * from others should cap its size first: a certificate is a few kilobytes. setMaxElements() bounds the number of
+ * elements one call may decode.
+ *
  * @see \SpomkyLabs\Pki\Test\ASN1\ElementTest
  */
 abstract class Element implements ElementBase
@@ -152,6 +159,16 @@ abstract class Element implements ElementBase
      * @var int
      */
     public const DEFAULT_MAX_NESTING_DEPTH = 64;
+
+    /**
+     * Number of elements beyond which a decoding call is deprecated when no limit has been chosen with
+     * setMaxElements(); 2.0.0 refuses it by default.
+     *
+     * A certificate holds a few hundred elements; a 10 MB CRL of 275,000 entries holds about a million.
+     *
+     * @var int
+     */
+    public const DEFAULT_MAX_ELEMENTS = 100000;
 
     /**
      * Universal types that X.690 only ever allows to be encoded as a primitive.
@@ -259,6 +276,21 @@ abstract class Element implements ElementBase
     private static int $nestingDepth = 0;
 
     /**
+     * Maximum number of elements one decoding call may decode, null when none has been chosen.
+     */
+    private static ?int $maxElements = null;
+
+    /**
+     * Number of elements decoded so far by the call in progress.
+     */
+    private static int $elementCount = 0;
+
+    /**
+     * Whether an element is being decoded outside of fromDER(), see decodeWithIdentifier().
+     */
+    private static bool $decodingWithIdentifier = false;
+
+    /**
      * @param bool $indefiniteLength Whether type shall be encoded with indefinite length.
      */
     protected function __construct(
@@ -287,6 +319,9 @@ abstract class Element implements ElementBase
      */
     public static function fromDER(string $data, ?int &$offset = null): static
     {
+        if (self::$nestingDepth === 0 && ! self::$decodingWithIdentifier) {
+            self::$elementCount = 0;
+        }
         // decoding of constructed types recurses into this method, hence the
         // nesting depth is guarded to prevent the stack from being exhausted
         ++self::$nestingDepth;
@@ -297,6 +332,7 @@ abstract class Element implements ElementBase
                     self::$maxNestingDepth
                 ));
             }
+            self::countElement();
             $idx = $offset ?? 0;
             try {
                 // decode identifier
@@ -354,6 +390,34 @@ abstract class Element implements ElementBase
     public static function maxNestingDepth(): int
     {
         return self::$maxNestingDepth;
+    }
+
+    /**
+     * Set the maximum number of elements one call of fromDER() may decode.
+     *
+     * Decoding stops with a `DecodeException` at the first element beyond the limit. Every decoded element counts,
+     * nested or not, including the end-of-contents marker of an indefinite length encoding. The content of a tagged
+     * element decoded later with `implicit()` or `explicit()`, or the value of an OCTET STRING decoded by the caller,
+     * is another call with a budget of its own.
+     *
+     * With null, no limit applies, and a call that goes beyond `DEFAULT_MAX_ELEMENTS` triggers a deprecation notice.
+     *
+     * @param null|int $count Maximum number of elements, at least 1, or null for none
+     */
+    public static function setMaxElements(?int $count): void
+    {
+        if ($count !== null && $count < 1) {
+            throw new InvalidArgumentException('Maximum number of elements must be at least 1.');
+        }
+        self::$maxElements = $count;
+    }
+
+    /**
+     * Get the maximum number of elements one call of fromDER() may decode, null when none has been chosen.
+     */
+    public static function maxElements(): ?int
+    {
+        return self::$maxElements;
     }
 
     public function toDER(): string
@@ -481,6 +545,36 @@ abstract class Element implements ElementBase
     abstract protected static function decodeFromDER(Identifier $identifier, string $data, int &$offset): ElementBase;
 
     /**
+     * Decode an element whose identifier is already known, such as the content of an implicitly tagged element.
+     *
+     * The element and those it contains count against the budget of the decoding call in progress, or against a
+     * budget of their own when no call is in progress.
+     *
+     * @param Identifier $identifier Identifier of the element
+     * @param string $data DER data
+     * @param int $offset Offset in data to the next byte after identifier
+     */
+    protected static function decodeWithIdentifier(Identifier $identifier, string $data, int &$offset): ElementBase
+    {
+        $cls = self::determineImplClass($identifier);
+        $ownBudget = self::$nestingDepth === 0 && ! self::$decodingWithIdentifier;
+        if ($ownBudget) {
+            self::$elementCount = 0;
+            self::$decodingWithIdentifier = true;
+        }
+        try {
+            self::countElement();
+            /** @var ElementBase $element */
+            $element = $cls::decodeFromDER($identifier, $data, $offset);
+            return $element;
+        } finally {
+            if ($ownBudget) {
+                self::$decodingWithIdentifier = false;
+            }
+        }
+    }
+
+    /**
      * Determine the class that implements the type.
      *
      * @return string Class name
@@ -552,6 +646,27 @@ abstract class Element implements ElementBase
             return self::tagToName($this->typeTag);
         }
         return sprintf('%s TAG %d', Identifier::classToName($this->typeClass()), $this->typeTag);
+    }
+
+    private static function countElement(): void
+    {
+        ++self::$elementCount;
+        if (self::$maxElements !== null) {
+            if (self::$elementCount > self::$maxElements) {
+                throw new DecodeException(sprintf(
+                    'Maximum allowed number of %d elements exceeded while decoding.',
+                    self::$maxElements
+                ));
+            }
+            return;
+        }
+        if (self::$elementCount === self::DEFAULT_MAX_ELEMENTS + 1) {
+            @trigger_error(sprintf(
+                'Decoding more than %d elements in one call is deprecated and will be refused by default in 2.0.0. '
+                . 'Cap the size of the input, or call Element::setMaxElements() to choose the limit.',
+                self::DEFAULT_MAX_ELEMENTS
+            ), E_USER_DEPRECATED);
+        }
     }
 
     /**
