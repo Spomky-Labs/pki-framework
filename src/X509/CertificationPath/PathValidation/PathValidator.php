@@ -26,7 +26,6 @@ use SpomkyLabs\Pki\X509\GeneralName\DNSName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralName;
 use SpomkyLabs\Pki\X509\GeneralName\RFC822Name;
 use function sprintf;
-use UnexpectedValueException;
 
 /**
  * Implements certification path validation.
@@ -130,16 +129,16 @@ final class PathValidator
     private readonly Certificate $trustAnchor;
 
     /**
-     * Comparisons between a name and a name constraint subtree that the validation has taken so far.
-     */
-    private int $nameConstraintComparisons = 0;
-
-    /**
      * Deprecation notices that the validation raises once the path is accepted.
      *
      * @var list<string>
      */
     private array $notices = [];
+
+    /**
+     * Comparisons between a name and a name constraint subtree that the validation has taken so far.
+     */
+    private int $nameConstraintComparisons = 0;
 
     /**
      * @param Crypto $crypto Crypto engine
@@ -767,7 +766,7 @@ final class PathValidator
     {
         try {
             return RFC822Name::create($attribute->value()->stringValue());
-        } catch (UnexpectedValueException $e) {
+        } catch (RuntimeException $e) {
             throw new PathValidationException(
                 'An emailAddress of the subject cannot be checked against the name constraints: ' . $e->getMessage(),
                 0,
