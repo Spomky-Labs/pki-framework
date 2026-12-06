@@ -56,13 +56,7 @@ final class HostNameMatcherTest extends TestCase
         yield 'a presented name in mixed case' => [[DNSName::create('ExAmPlE.CoM')], 'o=Test', 'example.com', true, true];
         yield 'a host below the name' => [[DNSName::create('example.com')], 'o=Test', 'www.example.com', false, false];
         yield 'a host above the name' => [[DNSName::create('www.example.com')], 'o=Test', 'example.com', false, false];
-        yield 'a sibling of the name' => [
-            [DNSName::create('www.example.com')],
-            'o=Test',
-            'mail.example.com',
-            false,
-            false,
-        ];
+        yield 'a sibling of the name' => [[DNSName::create('a.example.com')], 'o=Test', 'www.example.com', false, false];
         yield 'a host ending like the name' => [[DNSName::create('example.com')], 'o=Test', 'myexample.com', false, false];
         yield 'the second name' => [
             [DNSName::create('example.net'), DNSName::create('example.com')],
