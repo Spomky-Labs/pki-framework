@@ -82,7 +82,9 @@ final class ACIssuerKeyUsageTest extends TestCase
     public function anAuthorityThatMayNotSignIsRefused(): void
     {
         $this->expectException(ACValidationException::class);
-        $this->expectExceptionMessage("Issuer PKC's Key Usage extension doesn't permit");
+        $this->expectExceptionMessage(
+            "Issuer PKC's Key Usage extension doesn't permit verification of digital signatures."
+        );
         self::validate(KeyUsageExtension::KEY_ENCIPHERMENT);
     }
 

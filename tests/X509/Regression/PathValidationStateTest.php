@@ -312,6 +312,52 @@ final class PathValidationStateTest extends TestCase
         ]));
     }
 
+    /**
+     * RFC 5280 section 6.1.3 (b): a name is checked against the permitted subtrees of its own form, wherever they stand
+     * among the subtrees of other forms.
+     */
+    #[Test]
+    public function aNameOutsideThePermittedSubtreesOfItsFormIsRefusedBehindAnotherForm(): void
+    {
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage("Name 'cn=Other' is not within the permitted subtrees.");
+        self::validate([
+            ['Root', 0, self::ca()],
+            ['CA', 1, [...self::ca(), NameConstraintsExtension::create(true, self::subtreesOfTwoForms())]],
+            ['Other', 2, []],
+        ]);
+    }
+
+    /**
+     * RFC 5280 section 6.1.3 (c): a name is checked against the excluded subtrees of its own form, wherever they stand
+     * among the subtrees of other forms.
+     */
+    #[Test]
+    public function aNameWithinTheExcludedSubtreesOfItsFormIsRefusedBehindAnotherForm(): void
+    {
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage("Name 'cn=Leaf' is within an excluded subtree.");
+        self::validate([
+            ['Root', 0, self::ca()],
+            ['CA', 1, [...self::ca(), NameConstraintsExtension::create(true, null, self::subtreesOfTwoForms())]],
+            ['Leaf', 2, []],
+        ]);
+    }
+
+    /**
+     * RFC 5280 section 6.1.5 (g)(i): without a valid_policy_tree the intersection with the user-initial-policy-set is
+     * empty, and a path that requires no explicit policy still validates.
+     */
+    #[Test]
+    public function aPathWithoutPoliciesStillValidatesAgainstAnInitialPolicySet(): void
+    {
+        static::assertInstanceOf(PathValidationResult::class, self::validate(
+            [['Root', 0, self::ca()], ['CA', 1, self::ca()], ['Leaf', 2, []]],
+            false,
+            static fn (PathValidationConfig $config): PathValidationConfig => $config->withPolicySet(self::P1)
+        ));
+    }
+
     private function expectNoValidPolicies(): void
     {
         $this->expectException(PathValidationException::class);
@@ -377,6 +423,17 @@ final class PathValidationStateTest extends TestCase
     private static function mapping(string $issuerPolicy, string $subjectPolicy): PolicyMappingsExtension
     {
         return PolicyMappingsExtension::create(true, PolicyMapping::create($issuerPolicy, $subjectPolicy));
+    }
+
+    /**
+     * A dNSName subtree, then a directoryName one: a directory name meets a subtree of another form first.
+     */
+    private static function subtreesOfTwoForms(): GeneralSubtrees
+    {
+        return GeneralSubtrees::create(
+            GeneralSubtree::create(DNSName::create('example.com')),
+            GeneralSubtree::create(DirectoryName::create(Name::fromString('cn=Leaf')))
+        );
     }
 
     private static function key(string $name): PrivateKeyInfo
