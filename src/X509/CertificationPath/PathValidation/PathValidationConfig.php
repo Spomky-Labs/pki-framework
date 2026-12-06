@@ -30,10 +30,8 @@ final class PathValidationConfig
      * enterprise and device PKIs continue to rely on it, and cutting them off silently is not this library's
      * call to make. Use HARDENED_ALLOWED_SIGNATURE_ALGORITHMS to refuse it.
      *
-     * RSASSA-PSS is left out because it is not implemented: a PSS signed certificate is refused when it is
-     * parsed, so allowing the OID here advertised a capability that does not exist. When PSS is implemented the
-     * hash, MGF and salt length have to be taken from the signed algorithm identifier, which
-     * Certificate::fromASN1() requires the outer one to repeat byte for byte.
+     * RSASSA-PSS names its hash in its parameters. With SHA-1 as that hash, it is only accepted along with
+     * sha1WithRSAEncryption, so that a set that refuses SHA-1 refuses it under RSASSA-PSS too.
      *
      * Whether Ed25519 and Ed448 can actually be checked depends on the runtime: the OpenSSL extension only grew
      * EdDSA recently, and ext-sodium covers Ed25519 alone. Validation fails closed where it cannot, and
@@ -48,6 +46,7 @@ final class PathValidationConfig
         AlgorithmIdentifier::OID_SHA256_WITH_RSA_ENCRYPTION,
         AlgorithmIdentifier::OID_SHA384_WITH_RSA_ENCRYPTION,
         AlgorithmIdentifier::OID_SHA512_WITH_RSA_ENCRYPTION,
+        AlgorithmIdentifier::OID_RSASSA_PSS_ENCRYPTION,
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA1,
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA224,
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA256,
@@ -70,6 +69,7 @@ final class PathValidationConfig
         AlgorithmIdentifier::OID_SHA256_WITH_RSA_ENCRYPTION,
         AlgorithmIdentifier::OID_SHA384_WITH_RSA_ENCRYPTION,
         AlgorithmIdentifier::OID_SHA512_WITH_RSA_ENCRYPTION,
+        AlgorithmIdentifier::OID_RSASSA_PSS_ENCRYPTION,
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA224,
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA256,
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA384,
