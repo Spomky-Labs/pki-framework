@@ -535,6 +535,17 @@ final class TrustAnchorConstraintsTest extends TestCase
             [self::ca(), self::policies(self::POLICY_Y)]
         );
         $any = self::root([self::ca(), self::policies(PolicyInformation::OID_ANY_POLICY, self::POLICY_X)]);
+        $wide = self::root([self::ca(), self::policies(self::POLICY_X, self::POLICY_Y)]);
+        $inhibitingMappings = self::root([
+            self::ca(),
+            self::policies(PolicyInformation::OID_ANY_POLICY),
+            PolicyConstraintsExtension::create(true, null, 0),
+        ]);
+        $mapping = self::issued($requiring, self::$caKey, 'cn=Interm', self::$intermKey, [
+            self::ca(),
+            self::policies(self::POLICY_X),
+            PolicyMappingsExtension::create(true, PolicyMapping::create(self::POLICY_X, self::POLICY_Y)),
+        ]);
         $cases = [
             'policy set within the certificatePolicies' => [
                 $narrowing,
@@ -543,16 +554,30 @@ final class TrustAnchorConstraintsTest extends TestCase
                 [self::POLICY_X],
             ],
             'policy of the path within the certificatePolicies' => [
-                $narrowing,
-                [self::leaf($narrowing, [self::policies(self::POLICY_X)])],
+                $wide,
+                [self::leaf($wide, [self::policies(self::POLICY_Y)])],
                 $explicit,
-                [self::POLICY_X],
+                [self::POLICY_Y],
             ],
             'requireExplicitPolicy met' => [
                 $requiring,
                 [self::leaf($requiring, [self::policies(self::POLICY_X)])],
                 self::config(),
                 [self::POLICY_X],
+            ],
+            'requireExplicitPolicy without inhibitPolicyMapping' => [
+                $requiring,
+                [$mapping, self::issued($mapping, self::$intermKey, 'cn=leaf', self::$leafKey, [
+                    self::policies(self::POLICY_Y),
+                ])],
+                self::config()->withPolicySet(self::POLICY_X),
+                [self::POLICY_Y],
+            ],
+            'inhibitPolicyMapping without requireExplicitPolicy' => [
+                $inhibitingMappings,
+                [self::leaf($inhibitingMappings)],
+                self::config(),
+                [],
             ],
             'inhibitAnyPolicy met' => [
                 $inhibiting,
@@ -565,7 +590,7 @@ final class TrustAnchorConstraintsTest extends TestCase
             'certificatePolicies holding anyPolicy' => [
                 $any,
                 [self::leaf($any, [self::policies(self::POLICY_Y)])],
-                $explicit->withPolicySet(self::POLICY_Y),
+                $explicit->withPolicySet(self::POLICY_X, self::POLICY_Y),
                 [self::POLICY_Y],
             ],
         ];
@@ -602,6 +627,19 @@ final class TrustAnchorConstraintsTest extends TestCase
         static::assertSame([self::POLICY_Y], self::validPolicies($other, $config));
         static::assertSame([], self::validPolicies($other, $enforced));
         static::assertSame([null, []], self::outcome($other, $config));
+
+        $wide = self::root([self::ca(), self::policies(self::POLICY_X, self::POLICY_Y)]);
+        static::assertSame(
+            [self::NO_VALID_POLICIES, []],
+            self::outcome(
+                CertificationPath::create(self::leaf($wide, [self::policies(self::POLICY_X)])),
+                self::config()
+                    ->withTrustAnchor($wide)
+                    ->withExplicitPolicy(true)
+                    ->withPolicySet(self::POLICY_Y)
+                    ->withTrustAnchorConstraintsEnforced(true)
+            )
+        );
     }
 
     #[Test]

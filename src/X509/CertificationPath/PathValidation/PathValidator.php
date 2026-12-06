@@ -919,7 +919,7 @@ final class PathValidator
         if (in_array(PolicyInformation::OID_ANY_POLICY, $policySet, true)) {
             return $anchorSet;
         }
-        return array_values(array_intersect($policySet, $anchorSet));
+        return array_intersect($policySet, $anchorSet);
     }
 
     /**
