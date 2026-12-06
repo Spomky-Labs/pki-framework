@@ -24,7 +24,6 @@ use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralName;
 use SpomkyLabs\Pki\X509\GeneralName\RFC822Name;
 use function sprintf;
-use Throwable;
 
 /**
  * Implements certification path validation.
@@ -866,7 +865,7 @@ final class PathValidator
      * Tell why the constraints of the trust anchor refuse the path, or null when they do not.
      *
      * The path is validated a second time, with the constraints applied, only when the anchor carries constraints
-     * that its certificates must meet. That run reports no deprecation of its own, and whatever stops it is a refusal.
+     * that its certificates must meet. That run reports no deprecation of its own, and what stops it is a refusal.
      */
     private function trustAnchorConstraintsRefusal(): ?string
     {
@@ -882,7 +881,7 @@ final class PathValidator
                 (new self($this->crypto, $config, ...$this->certificates))->validate();
             }
             return null;
-        } catch (Throwable $e) {
+        } catch (PathValidationException $e) {
             return $e->getMessage();
         } finally {
             restore_error_handler();
