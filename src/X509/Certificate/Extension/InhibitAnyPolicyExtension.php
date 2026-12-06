@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X509\Certificate\Extension;
 
+use const E_USER_DEPRECATED;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
-use UnexpectedValueException;
 
 /**
  * Implements 'Inhibit anyPolicy' extension.
@@ -33,11 +33,18 @@ final class InhibitAnyPolicyExtension extends Extension
         return $this->skipCerts;
     }
 
+    /**
+     * SkipCerts counts certificates, so it cannot be negative. A negative value is still read as it is, with a
+     * deprecation notice, and will be refused in 2.0.0.
+     */
     protected static function fromDER(string $data, bool $critical): static
     {
         $skip_certs = UnspecifiedType::fromDER($data)->asInteger()->intNumber();
         if ($skip_certs < 0) {
-            throw new UnexpectedValueException('InhibitAnyPolicy SkipCerts must not be negative.');
+            @trigger_error(
+                'A negative SkipCerts in inhibitAnyPolicy is deprecated and will be refused in 2.0.0.',
+                E_USER_DEPRECATED
+            );
         }
         return self::create($critical, $skip_certs);
     }

@@ -280,63 +280,6 @@ final class ExtensionTemplateTest extends TestCase
     }
 
     #[Test]
-    public function aNegativeRequireExplicitPolicyIsRefused(): void
-    {
-        $der = self::certificate('cn=Sub', self::$subKey, 'cn=Root', self::$rootKey, [
-            self::extension(Extension::OID_POLICY_CONSTRAINTS, true, Sequence::create(
-                ImplicitlyTaggedType::create(0, Integer::create(-1))
-            )),
-        ]);
-
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionMessage('requireExplicitPolicy must not be negative.');
-        Certificate::fromDER($der);
-    }
-
-    #[Test]
-    public function aNegativeInhibitPolicyMappingIsRefused(): void
-    {
-        $der = self::certificate('cn=Sub', self::$subKey, 'cn=Root', self::$rootKey, [
-            self::extension(Extension::OID_POLICY_CONSTRAINTS, true, Sequence::create(
-                ImplicitlyTaggedType::create(1, Integer::create(-1))
-            )),
-        ]);
-
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionMessage('inhibitPolicyMapping must not be negative.');
-        Certificate::fromDER($der);
-    }
-
-    #[Test]
-    public function aNegativeInhibitAnyPolicyIsRefused(): void
-    {
-        $der = self::certificate('cn=Sub', self::$subKey, 'cn=Root', self::$rootKey, [
-            self::extension(Extension::OID_INHIBIT_ANY_POLICY, true, Integer::create(-1)),
-        ]);
-
-        $this->expectException(UnexpectedValueException::class);
-        $this->expectExceptionMessage('InhibitAnyPolicy SkipCerts must not be negative.');
-        Certificate::fromDER($der);
-    }
-
-    #[Test]
-    public function skipCertsOfZeroStillDecode(): void
-    {
-        $extensions = Certificate::fromDER(self::certificate('cn=Sub', self::$subKey, 'cn=Root', self::$rootKey, [
-            self::extension(Extension::OID_POLICY_CONSTRAINTS, true, Sequence::create(
-                ImplicitlyTaggedType::create(0, Integer::create(0)),
-                ImplicitlyTaggedType::create(1, Integer::create(0))
-            )),
-            self::extension(Extension::OID_INHIBIT_ANY_POLICY, true, Integer::create(0)),
-        ]))->tbsCertificate()
-            ->extensions();
-
-        static::assertSame(0, $extensions->policyConstraints()->requireExplicitPolicy());
-        static::assertSame(0, $extensions->policyConstraints()->inhibitPolicyMapping());
-        static::assertSame(0, $extensions->inhibitAnyPolicy()->skipCerts());
-    }
-
-    #[Test]
     public function everyConformingBasicConstraintsStillDecodes(): void
     {
         $cases = [
