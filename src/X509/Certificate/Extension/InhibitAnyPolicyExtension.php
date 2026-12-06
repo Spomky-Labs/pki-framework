@@ -7,6 +7,7 @@ namespace SpomkyLabs\Pki\X509\Certificate\Extension;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
+use UnexpectedValueException;
 
 /**
  * Implements 'Inhibit anyPolicy' extension.
@@ -34,7 +35,11 @@ final class InhibitAnyPolicyExtension extends Extension
 
     protected static function fromDER(string $data, bool $critical): static
     {
-        return self::create($critical, UnspecifiedType::fromDER($data)->asInteger()->intNumber());
+        $skip_certs = UnspecifiedType::fromDER($data)->asInteger()->intNumber();
+        if ($skip_certs < 0) {
+            throw new UnexpectedValueException('InhibitAnyPolicy SkipCerts must not be negative.');
+        }
+        return self::create($critical, $skip_certs);
     }
 
     protected function valueASN1(): Element

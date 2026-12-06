@@ -10,6 +10,7 @@ use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
+use UnexpectedValueException;
 
 /**
  * Implements 'Policy Constraints' certificate extensions.
@@ -76,10 +77,16 @@ final class PolicyConstraintsExtension extends Extension
         if ($seq->hasTagged(0)) {
             $require_explicit_policy = $seq->getTagged(0)
                 ->asImplicit(Element::TYPE_INTEGER)->asInteger()->intNumber();
+            if ($require_explicit_policy < 0) {
+                throw new UnexpectedValueException('requireExplicitPolicy must not be negative.');
+            }
         }
         if ($seq->hasTagged(1)) {
             $inhibit_policy_mapping = $seq->getTagged(1)
                 ->asImplicit(Element::TYPE_INTEGER)->asInteger()->intNumber();
+            if ($inhibit_policy_mapping < 0) {
+                throw new UnexpectedValueException('inhibitPolicyMapping must not be negative.');
+            }
         }
         return self::create($critical, $require_explicit_policy, $inhibit_policy_mapping);
     }
