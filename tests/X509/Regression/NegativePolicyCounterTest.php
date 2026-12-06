@@ -43,7 +43,8 @@ use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
  * policyConstraints carries counts of certificates, which a certificate may nevertheless encode as negative numbers.
  * The path validation copies such a value into its policy_mapping state variable, where it counts as 0: the mappings
  * of the following certificates are not applied, and the nodes of the policies they map are deleted, as with an
- * inhibitPolicyMapping of 0.
+ * inhibitPolicyMapping of 0. A negative requireExplicitPolicy in the end-entity certificate likewise requires an
+ * explicit policy, as 0 does.
  *
  * The paths are signed and validated through CertificationPath::validate(). The trust anchor asserts anyPolicy, CA1
  * carries the policyConstraints under test and asserts P, CA2 asserts P and maps P to Q, and the end entity asserts P
@@ -87,9 +88,9 @@ final class NegativePolicyCounterTest extends TestCase
      */
     public static function negativeProvider(): Iterator
     {
-        yield 'inhibitPolicyMapping -1' => [-1];
-        yield 'inhibitPolicyMapping -128' => [-128];
-        yield 'inhibitPolicyMapping PHP_INT_MIN' => [PHP_INT_MIN];
+        yield 'value -1' => [-1];
+        yield 'value -128' => [-128];
+        yield 'value PHP_INT_MIN' => [PHP_INT_MIN];
     }
 
     /**
@@ -140,6 +141,41 @@ final class NegativePolicyCounterTest extends TestCase
         $policies = self::validateMappingPath($inhibitPolicyMapping, $endEntityPolicy);
 
         static::assertSame([$expectedPolicy], $policies);
+    }
+
+    /**
+     * @return Iterator<string, array{null|int, bool}>
+     */
+    public static function endEntityProvider(): Iterator
+    {
+        yield 'absent' => [null, true];
+        yield 'requireExplicitPolicy 0' => [0, false];
+        yield 'requireExplicitPolicy 1' => [1, true];
+        yield 'requireExplicitPolicy PHP_INT_MAX' => [PHP_INT_MAX, true];
+    }
+
+    #[Test]
+    #[DataProvider('negativeProvider')]
+    public function aNegativeRequireExplicitPolicyInTheEndEntityRequiresAnExplicitPolicyAsZeroDoes(
+        int $requireExplicitPolicy
+    ): void {
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage('No valid policies.');
+        self::validateEndEntityPath($requireExplicitPolicy);
+    }
+
+    #[Test]
+    #[DataProvider('endEntityProvider')]
+    public function aConformingRequireExplicitPolicyInTheEndEntityKeepsItsMeaning(
+        ?int $requireExplicitPolicy,
+        bool $valid
+    ): void {
+        if (! $valid) {
+            $this->expectException(PathValidationException::class);
+            $this->expectExceptionMessage('No valid policies.');
+        }
+
+        static::assertSame([], self::validateEndEntityPath($requireExplicitPolicy));
     }
 
     #[Test]
@@ -234,6 +270,40 @@ final class NegativePolicyCounterTest extends TestCase
         return array_map(static fn (PolicyInformation $policy) => $policy->oid(), $result->policies());
     }
 
+    /**
+     * Validate anchor, CA1 and an end entity that asserts no policy and carries the given requireExplicitPolicy, with
+     * no explicit policy required by the configuration.
+     *
+     * @return list<string> The policies of the end entity
+     */
+    private static function validateEndEntityPath(?int $requireExplicitPolicy): array
+    {
+        $endEntityExtensions = [];
+        if ($requireExplicitPolicy !== null) {
+            $endEntityExtensions[] = self::extension(
+                Extension::OID_POLICY_CONSTRAINTS,
+                Sequence::create(ImplicitlyTaggedType::create(0, Integer::create($requireExplicitPolicy)))
+            );
+        }
+        $certificates = array_map(Certificate::fromDER(...), [
+            self::certificate('cn=Anchor', self::$anchorKey, 'cn=Anchor', self::$anchorKey, [
+                self::basicConstraints(),
+                self::policies(self::ANY_POLICY),
+            ]),
+            self::certificate('cn=CA1', self::$ca1Key, 'cn=Anchor', self::$anchorKey, [
+                self::basicConstraints(),
+                self::policies(self::P),
+            ]),
+            self::certificate('cn=EE', self::$ca2Key, 'cn=CA1', self::$ca1Key, $endEntityExtensions),
+        ]);
+        $config = PathValidationConfig::create(new DateTimeImmutable('2026-06-01'), 5)
+            ->withTrustAnchor($certificates[0]);
+
+        $result = CertificationPath::create(...$certificates)->validate($config);
+
+        return array_map(static fn (PolicyInformation $policy) => $policy->oid(), $result->policies());
+    }
+
     private static function config(Certificate $anchor): PathValidationConfig
     {
         return PathValidationConfig::create(new DateTimeImmutable('2026-06-01'), 5)
@@ -291,7 +361,9 @@ final class NegativePolicyCounterTest extends TestCase
         foreach ($tbs->toASN1()->elements() as $element) {
             $elements[] = $element->asElement();
         }
-        $elements[] = ExplicitlyTaggedType::create(3, Sequence::create(...$extensions));
+        if ($extensions !== []) {
+            $elements[] = ExplicitlyTaggedType::create(3, Sequence::create(...$extensions));
+        }
         $signed = Sequence::create(...$elements);
         $signature = Crypto::getDefault()->sign($signed->toDER(), $issuerKey, $algorithm);
 
