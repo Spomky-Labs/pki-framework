@@ -6,12 +6,15 @@ namespace SpomkyLabs\Pki\X509\CertificationPath\PathValidation;
 
 use function array_values;
 use function count;
+use const E_USER_DEPRECATED;
 use function in_array;
 use LogicException;
 use RuntimeException;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
+use SpomkyLabs\Pki\X501\ASN1\AttributeTypeAndValue;
 use SpomkyLabs\Pki\X501\StringPrep\Exception\StringPreparationException;
+use SpomkyLabs\Pki\X501\StringPrep\TranscodeStep;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
@@ -19,9 +22,11 @@ use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
 use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
+use SpomkyLabs\Pki\X509\GeneralName\DNSName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralName;
 use SpomkyLabs\Pki\X509\GeneralName\RFC822Name;
 use function sprintf;
+use UnexpectedValueException;
 
 /**
  * Implements certification path validation.
@@ -65,6 +70,38 @@ final class PathValidator
     private const ATTR_EMAIL_ADDRESS = 'emailAddress';
 
     /**
+     * Attribute holding the common name of a subject.
+     */
+    private const ATTR_COMMON_NAME = 'commonName';
+
+    /**
+     * A common name that has the syntax of a host name, as OpenSSL tells one: two labels or more, of letters, digits
+     * and underscores, with hyphens inside a label.
+     */
+    private const HOST_NAME = '/\A[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?'
+        . '(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?)+\z/';
+
+    /**
+     * Deprecation notice of a subject emailAddress that the name constraints would refuse, the reason taking the place
+     * of %s.
+     */
+    private const EMAIL_ADDRESS_NOTICE = 'The emailAddress attributes of the subject of a certificate that has a '
+        . 'subjectAltName are not checked against the name constraints, and that check would refuse the path: %s '
+        . 'Accepting such a path is deprecated, and it will be refused by default in 2.0.0. Call '
+        . 'PathValidationConfig::withSubjectEmailAddressesConstrained(true) to refuse it now, or '
+        . 'withSubjectEmailAddressesConstrained(false) to keep accepting it.';
+
+    /**
+     * Deprecation notice of a common name holding a host name that the name constraints would refuse, the reason
+     * taking the place of %s.
+     */
+    private const COMMON_NAME_NOTICE = 'The host names in the common name of the end-entity certificate are not '
+        . 'checked against the name constraints, and that check would refuse the path: %s Accepting such a path is '
+        . 'deprecated, and it will be refused by default in 2.0.0. Call '
+        . 'PathValidationConfig::withCommonNameHostsConstrained(true) to refuse it now, or '
+        . 'withCommonNameHostsConstrained(false) to keep accepting it.';
+
+    /**
      * Most comparisons between a name and a name constraint subtree that the validation of a path may take.
      *
      * Every name of a certificate is compared with every subtree of its form that the certificates above it laid
@@ -96,6 +133,13 @@ final class PathValidator
      * Comparisons between a name and a name constraint subtree that the validation has taken so far.
      */
     private int $nameConstraintComparisons = 0;
+
+    /**
+     * Deprecation notices that the validation raises once the path is accepted.
+     *
+     * @var list<string>
+     */
+    private array $notices = [];
 
     /**
      * @param Crypto $crypto Crypto engine
@@ -141,14 +185,21 @@ final class PathValidator
     public function validate(): PathValidationResult
     {
         try {
-            return $this->process();
+            $result = $this->process();
         } catch (StringPreparationException $e) {
             throw new PathValidationException(
                 'A name of the certification path cannot be prepared for comparison: ' . $e->getMessage(),
                 0,
                 $e
             );
+        } finally {
+            $notices = $this->notices;
+            $this->notices = [];
         }
+        foreach ($notices as $notice) {
+            @trigger_error($notice, E_USER_DEPRECATED);
+        }
+        return $result;
     }
 
     /**
@@ -202,6 +253,7 @@ final class PathValidator
             $this->checkPermittedSubtrees($state, $cert);
             // (c) check excluded subtrees
             $this->checkExcludedSubtrees($state, $cert);
+            $this->checkSubjectIdentities($state, $cert);
         }
         $extensions = $cert->tbsCertificate()
             ->extensions();
@@ -405,12 +457,25 @@ final class PathValidator
      */
     private function countNameConstraintComparisons(ValidatorState $state, Certificate $cert): void
     {
+        $costs = self::nameConstraintCosts($state);
+        if (count($costs) === 0) {
+            return;
+        }
+        $this->nameConstraintComparisons = $this->comparisonsWith($costs, $this->certificateNames($cert));
+    }
+
+    /**
+     * Get the comparisons that a name of each form takes against the subtrees in force, by tag.
+     *
+     * @return array<int, int>
+     */
+    private static function nameConstraintCosts(ValidatorState $state): array
+    {
         $sets = $state->permittedSubtrees();
         $excluded = $state->excludedSubtrees();
         if ($excluded !== null) {
             $sets[] = $excluded;
         }
-        // the comparisons that a name of each form takes
         $costs = [];
         foreach ($sets as $subtrees) {
             foreach ($subtrees->all() as $subtree) {
@@ -419,17 +484,29 @@ final class PathValidator
                 $costs[$base->tag()] = ($costs[$base->tag()] ?? 0) + $cost;
             }
         }
-        if (count($costs) === 0) {
-            return;
+        return $costs;
+    }
+
+    /**
+     * Get the comparisons taken so far once the given names are checked too.
+     *
+     * @param array<int, int> $costs
+     * @param list<GeneralName> $names
+     *
+     * @throws PathValidationException If they are more than MAX_NAME_CONSTRAINT_COMPARISONS.
+     */
+    private function comparisonsWith(array $costs, array $names): int
+    {
+        $comparisons = $this->nameConstraintComparisons;
+        foreach ($names as $name) {
+            $comparisons += $costs[$name->tag()] ?? 0;
         }
-        foreach ($this->certificateNames($cert) as $name) {
-            $this->nameConstraintComparisons += $costs[$name->tag()] ?? 0;
-        }
-        if ($this->nameConstraintComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
+        if ($comparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
             throw new PathValidationException(
                 'Checking the names against the name constraints takes too many comparisons.'
             );
         }
+        return $comparisons;
     }
 
     /**
@@ -485,18 +562,167 @@ final class PathValidator
             return;
         }
         foreach ($this->certificateNames($cert) as $name) {
-            foreach ($excluded->all() as $subtree) {
-                if ($subtree->base()->tag() !== $name->tag()) {
-                    continue;
+            $this->checkExcludedName($name, $excluded);
+        }
+    }
+
+    /**
+     * Check that a name falls within none of the excluded subtrees.
+     *
+     * A name is excluded as soon as it may stand for a name of a subtree, which a wildcard does.
+     */
+    private function checkExcludedName(GeneralName $name, GeneralSubtrees $excluded): void
+    {
+        foreach ($excluded->all() as $subtree) {
+            if ($subtree->base()->tag() !== $name->tag()) {
+                continue;
+            }
+            if (NameConstraintsMatcher::intersects($subtree, $name)) {
+                throw new PathValidationException("Name '{$name->string()}' is within an excluded subtree.");
+            }
+        }
+    }
+
+    /**
+     * Check the identities of the subject that RFC 5280 leaves out of the name constraints.
+     *
+     * The emailAddress attributes of the subject are names of the certificate only when it has no subjectAltName, and
+     * a common name never is, although an application may take the identity from either. OpenSSL checks every
+     * emailAddress, and the common names of the end-entity certificate that are host names when its subjectAltName
+     * holds no dNSName. Each check is an option: left unset, the path is accepted as before, with a deprecation notice
+     * when the check would refuse it.
+     */
+    private function checkSubjectIdentities(ValidatorState $state, Certificate $cert): void
+    {
+        if (count($state->permittedSubtrees()) === 0 && $state->excludedSubtrees() === null) {
+            return;
+        }
+        $this->checkSubjectIdentity(
+            $state,
+            $this->config->subjectEmailAddressesConstrained(),
+            fn (): array => $this->subjectEmailAddresses($cert),
+            self::EMAIL_ADDRESS_NOTICE
+        );
+        if ($state->isFinal()) {
+            $this->checkSubjectIdentity(
+                $state,
+                $this->config->commonNameHostsConstrained(),
+                fn (): array => $this->commonNameHosts($cert),
+                self::COMMON_NAME_NOTICE
+            );
+        }
+    }
+
+    /**
+     * Check names of the subject against the constraints in force, refusing the path or noting a deprecation.
+     *
+     * Unless the check is enforced, the names do not count towards the bound on comparisons, which would otherwise
+     * refuse a path that validates without them.
+     *
+     * @param null|bool $enforced Whether a failure refuses the path, null for a deprecation notice instead
+     * @param callable(): list<GeneralName> $names
+     */
+    private function checkSubjectIdentity(ValidatorState $state, ?bool $enforced, callable $names, string $notice): void
+    {
+        if ($enforced === false) {
+            return;
+        }
+        try {
+            $identities = $names();
+            $comparisons = $this->comparisonsWith(self::nameConstraintCosts($state), $identities);
+            if ($enforced === true) {
+                $this->nameConstraintComparisons = $comparisons;
+            }
+            $excluded = $state->excludedSubtrees();
+            foreach ($identities as $name) {
+                foreach ($state->permittedSubtrees() as $subtrees) {
+                    $this->checkPermittedName($name, $subtrees);
                 }
-                // a name is excluded as soon as it may stand for a name of the subtree, which a wildcard does
-                if (NameConstraintsMatcher::intersects($subtree, $name)) {
-                    throw new PathValidationException(
-                        "Name '{$name->string()}' is within an excluded subtree."
-                    );
+                if ($excluded !== null) {
+                    $this->checkExcludedName($name, $excluded);
+                }
+            }
+        } catch (PathValidationException $e) {
+            if ($enforced === true) {
+                throw $e;
+            }
+            $this->notices[] = sprintf($notice, $e->getMessage());
+        }
+    }
+
+    /**
+     * Get the emailAddress attributes of the subject when the subjectAltName keeps them from the names of the
+     * certificate.
+     *
+     * @return list<GeneralName>
+     */
+    private function subjectEmailAddresses(Certificate $cert): array
+    {
+        $tbsCert = $cert->tbsCertificate();
+        if (! $tbsCert->extensions()->hasSubjectAlternativeName()) {
+            return [];
+        }
+        $names = [];
+        foreach ($tbsCert->subject()->all() as $rdn) {
+            foreach ($rdn->allOf(self::ATTR_EMAIL_ADDRESS) as $attribute) {
+                $names[] = self::emailAddressName($attribute);
+            }
+        }
+        return $names;
+    }
+
+    /**
+     * Get the common names of the subject that are host names, when the subjectAltName holds no dNSName.
+     *
+     * @return list<GeneralName>
+     */
+    private function commonNameHosts(Certificate $cert): array
+    {
+        $tbsCert = $cert->tbsCertificate();
+        $extensions = $tbsCert->extensions();
+        if ($extensions->hasSubjectAlternativeName()
+            && count($extensions->subjectAlternativeName()->names()->allOf(GeneralName::TAG_DNS_NAME)) !== 0) {
+            return [];
+        }
+        $names = [];
+        foreach ($tbsCert->subject()->all() as $rdn) {
+            foreach ($rdn->allOf(self::ATTR_COMMON_NAME) as $attribute) {
+                $host = self::commonNameText($attribute);
+                if ($host !== null && mb_strlen($host, '8bit') <= GeneralName::MAX_DNS_NAME_LENGTH
+                    && preg_match(self::HOST_NAME, $host) === 1) {
+                    $names[] = DNSName::create($host);
                 }
             }
         }
+        return $names;
+    }
+
+    /**
+     * Read a common name as text, whatever its string type, without its trailing NUL characters.
+     *
+     * A value that is no character string, or none that reads as text, cannot be a host name.
+     *
+     * @throws PathValidationException If a NUL character remains, which a client might read as the end of the name.
+     */
+    private static function commonNameText(AttributeTypeAndValue $attribute): ?string
+    {
+        $value = $attribute->value();
+        $tag = $value->toASN1()
+            ->tag();
+        if (! TranscodeStep::isTypeSupported($tag)) {
+            return null;
+        }
+        try {
+            $text = rtrim(TranscodeStep::create($tag)->apply($value->stringValue()), "\0");
+        } catch (StringPreparationException) {
+            return null;
+        }
+        if (str_contains($text, "\0")) {
+            throw new PathValidationException(
+                'A common name of the subject holds a NUL character and cannot be checked against the name constraints.'
+            );
+        }
+        return $text;
     }
 
     /**
@@ -530,6 +756,24 @@ final class PathValidator
             }
         }
         return $names;
+    }
+
+    /**
+     * Read an emailAddress attribute of the subject as an rfc822Name.
+     *
+     * @throws PathValidationException If the address cannot be an rfc822Name.
+     */
+    private static function emailAddressName(AttributeTypeAndValue $attribute): RFC822Name
+    {
+        try {
+            return RFC822Name::create($attribute->value()->stringValue());
+        } catch (UnexpectedValueException $e) {
+            throw new PathValidationException(
+                'An emailAddress of the subject cannot be checked against the name constraints: ' . $e->getMessage(),
+                0,
+                $e
+            );
+        }
     }
 
     /**
