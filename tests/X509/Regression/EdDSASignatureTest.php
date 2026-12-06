@@ -87,7 +87,7 @@ final class EdDSASignatureTest extends TestCase
     #[Test]
     public function ed25519IsSupportedOnEverySupportedRuntime(): void
     {
-        // The OpenSSL extension only grew EdDSA in PHP 8.5; ext-sodium, bundled since PHP 7.2, covers Ed25519 on
+        // The OpenSSL extension only grew EdDSA in PHP 8.4; ext-sodium, bundled since PHP 7.2, covers Ed25519 on
         // everything older.
         static::assertTrue(
             (new OpenSSLCrypto())->supportsSignatureAlgorithm(Ed25519AlgorithmIdentifier::create())
