@@ -183,6 +183,17 @@ final class RSASSAPSSAITest extends TestCase
     }
 
     #[Test]
+    public function aMaskGenerationFunctionWithoutParametersIsRead(): void
+    {
+        $hex = '301606092a864886f70d01010a3009a107300506032a0304';
+        $algo = self::decode($hex);
+
+        static::assertSame('1.2.3.4', $algo->maskGenAlgorithm()->oid());
+        static::assertNull($algo->maskGenHashAlgorithm());
+        static::assertSame($hex, bin2hex($algo->toASN1()->toDER()));
+    }
+
+    #[Test]
     public function aTrailerFieldOtherThanOneIsRead(): void
     {
         static::assertSame(2, self::decode('301206092a864886f70d01010a3005a303020102')->trailerField());

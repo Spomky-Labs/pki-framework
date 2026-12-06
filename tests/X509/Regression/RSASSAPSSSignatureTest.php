@@ -417,6 +417,7 @@ PEM;
         yield 'longer salt' => [['sha256', 64, 'sha256'], true];
         yield 'shorter salt' => [['sha256', 20, 'sha256'], false];
         yield 'other hash' => [['sha384', 32, 'sha384'], false];
+        yield 'other hash, same MGF1 hash' => [['sha384', 32, 'sha256'], false];
         yield 'other MGF1 hash' => [['sha256', 32, 'sha1'], false];
     }
 
