@@ -44,6 +44,7 @@ use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
 use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
+use SpomkyLabs\Pki\X509\GeneralName\RFC822Name;
 
 /**
  * The validator identified the holder of an attribute certificate by its baseCertificateID and entityName and never
@@ -327,6 +328,23 @@ final class ACHolderObjectDigestInfoTest extends TestCase
 
         static::assertSame('Validity period has not started.', $outcome);
         static::assertSame([], $notices);
+    }
+
+    /**
+     * A holder name that cannot be compared with the certificate is a validation failure when the digest is checked,
+     * as it is otherwise.
+     */
+    #[Test]
+    public function aHolderNameThatCannotBeComparedIsAValidationFailureWhenTheDigestIsChecked(): void
+    {
+        $holder = Holder::create()->withEntityName(GeneralNames::create(RFC822Name::create('holder@example.com')));
+
+        foreach ([null, true, false] as $checked) {
+            [$outcome] = self::validate($holder, $checked);
+
+            static::assertIsString($outcome);
+            static::assertStringStartsWith("Failed to match AC's holder PKC: ", $outcome);
+        }
     }
 
     #[Test]

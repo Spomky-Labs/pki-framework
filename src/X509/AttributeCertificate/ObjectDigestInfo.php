@@ -107,7 +107,7 @@ final class ObjectDigestInfo
      *
      * The public key is digested as the DER encoding of its SubjectPublicKeyInfo, the certificate as its encoding,
      * signature included. Only these two object types, digested with SHA-1 or SHA-2, can be checked: any other
-     * digest identifies no certificate.
+     * digest identifies no certificate, nor does one that carries an otherObjectTypeID, which must be absent for them.
      *
      * @see https://tools.ietf.org/html/rfc5755#section-7.3
      */
@@ -121,7 +121,7 @@ final class ObjectDigestInfo
             self::TYPE_PUBLIC_KEY_CERT => $cert->toDER(),
             default => null,
         };
-        if ($algorithm === null || $data === null || $this->objectDigest->unusedBits() !== 0) {
+        if ($algorithm === null || $data === null || $this->otherObjectTypeID !== null || $this->objectDigest->unusedBits() !== 0) {
             return false;
         }
         return hash_equals(hash($algorithm, $data, true), $this->objectDigest->string());

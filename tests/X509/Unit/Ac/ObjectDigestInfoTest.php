@@ -120,6 +120,27 @@ final class ObjectDigestInfoTest extends TestCase
     }
 
     #[Test]
+    public function aDigestCarryingAnOtherObjectTypeIDIdentifiesNoCertificate(): void
+    {
+        $cert = Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem'));
+        $key = ObjectDigestInfo::create(
+            ObjectDigestInfo::TYPE_PUBLIC_KEY,
+            SHA256AlgorithmIdentifier::create(),
+            BitString::create(hash('sha256', $cert->tbsCertificate()->subjectPublicKeyInfo()->toDER(), true)),
+            '1.3.6.1.3'
+        );
+        $certificate = ObjectDigestInfo::create(
+            ObjectDigestInfo::TYPE_PUBLIC_KEY_CERT,
+            SHA256AlgorithmIdentifier::create(),
+            BitString::create(hash('sha256', $cert->toDER(), true)),
+            '1.3.6.1.3'
+        );
+
+        static::assertFalse($key->identifiesPKC($cert));
+        static::assertFalse($certificate->identifiesPKC($cert));
+    }
+
+    #[Test]
     public function anotherObjectTypeIdentifiesNoCertificate(): void
     {
         $cert = Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem'));
