@@ -148,6 +148,9 @@ final class Real extends Element implements Stringable
     private ?bool $_special = null;
 
     /**
+     * A number given as a string that ends with a newline is refused with every brick/math version, as 0.18 and
+     * later do.
+     *
      * @param BigInteger|int|string $mantissa Integer mantissa
      * @param BigInteger|int|string $exponent Integer exponent
      * @param int $base Base, 2 or 10
@@ -161,8 +164,6 @@ final class Real extends Element implements Stringable
         $this->_strictDer = true;
         $this->_mantissa = BigInt::create($mantissa);
         $this->_exponent = BigInt::create($exponent);
-        // brick/math 0.17 and older end their number pattern with $, which also matches before a final newline:
-        // they read "5\n" as 5 where the later versions refuse it
         foreach ([$mantissa, $exponent] as $number) {
             if (is_string($number) && str_ends_with($number, "\n")) {
                 throw new InvalidArgumentException('Unable to convert to integer.');
