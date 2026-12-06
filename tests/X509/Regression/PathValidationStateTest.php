@@ -33,6 +33,7 @@ use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationResult;
+use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
 use SpomkyLabs\Pki\X509\GeneralName\DNSName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
 
@@ -250,6 +251,65 @@ final class PathValidationStateTest extends TestCase
         $this->expectException(PathValidationException::class);
         $this->expectExceptionMessage('Certification issuer mismatch.');
         self::validate([['Root', 0, self::ca()], ['CA', 1, self::ca()], ['Leaf', 2, [], 'Other', 1]]);
+    }
+
+    /**
+     * @return iterable<string, array{list<array{0: string, 1: int, 2: list<Extension>, 3?: string, 4?: int}>, bool}>
+     */
+    public static function countersASelfIssuedCertificateLeavesAlone(): iterable
+    {
+        yield 'requireExplicitPolicy' => [[
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), PolicyConstraintsExtension::create(true, 2)]],
+            ['CA1', 3, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['Leaf', 2, []],
+        ], false];
+        yield 'inhibitPolicyMapping' => [[
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::P1), PolicyConstraintsExtension::create(true, null, 1)]],
+            ['CA1', 3, [...self::ca(), self::policies(self::P1)]],
+            ['CA2', 1, [...self::ca(), self::policies(self::P1), self::mapping(self::P1, self::P2)]],
+            ['Leaf', 2, [self::policies(self::P2)]],
+        ], true];
+        yield 'inhibitAnyPolicy' => [[
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), InhibitAnyPolicyExtension::create(true, 1)]],
+            ['CA1', 3, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA2', 1, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['Leaf', 2, [self::policies(self::P1)]],
+        ], true];
+    }
+
+    /**
+     * RFC 5280 section 6.1.4 (h): only a certificate that is not self-issued counts down explicit_policy,
+     * policy_mapping and inhibit_anyPolicy, so a CA that renews its key does not use up what the CA above it allowed.
+     * Each path runs out if the self-issued certificate is counted.
+     *
+     * @param list<array{0: string, 1: int, 2: list<Extension>, 3?: string, 4?: int}> $chain
+     */
+    #[Test]
+    #[DataProvider('countersASelfIssuedCertificateLeavesAlone')]
+    public function aSelfIssuedCertificateDoesNotCountDownThePolicyCounters(array $chain, bool $explicitPolicy): void
+    {
+        static::assertInstanceOf(PathValidationResult::class, self::validate($chain, $explicitPolicy));
+    }
+
+    /**
+     * RFC 5280 section 6.1.3 (b) and (c): a self-issued certificate that is not the last one is not checked against
+     * the name constraints, so a constrained CA that renews its key keeps its own name.
+     */
+    #[Test]
+    public function nameConstraintsSkipASelfIssuedIntermediate(): void
+    {
+        static::assertInstanceOf(PathValidationResult::class, self::validate([
+            ['Root', 0, self::ca()],
+            ['CA', 1, [...self::ca(), NameConstraintsExtension::create(
+                true,
+                GeneralSubtrees::create(GeneralSubtree::create(DirectoryName::create(Name::fromString('cn=Leaf'))))
+            )]],
+            ['CA', 3, self::ca()],
+            ['Leaf', 2, []],
+        ]));
     }
 
     private function expectNoValidPolicies(): void
