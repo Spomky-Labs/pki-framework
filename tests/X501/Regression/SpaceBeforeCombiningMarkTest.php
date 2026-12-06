@@ -70,7 +70,11 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
         static::assertSame($default, $preparer->prepare($value));
         static::assertSame($default, $preparer->withStrictSpaceHandling(false)->prepare($value));
         static::assertSame($strict, $preparer->withStrictSpaceHandling(true)->prepare($value));
-        static::assertSame($strict, CaseIgnoreMatch::create(Element::TYPE_UTF8_STRING)->prepareStrictly($value));
+        static::assertSame($default, $preparer->prepare($value));
+
+        $rule = CaseIgnoreMatch::create(Element::TYPE_UTF8_STRING);
+        static::assertSame($strict, $rule->prepareStrictly($value));
+        static::assertSame($default, $rule->prepare($value));
     }
 
     #[Test]
@@ -182,8 +186,11 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
         $left = static::attribute("Victim \u{0301}Bank");
         $right = static::attribute("Victim  \u{0301}Bank");
 
-        static::assertSame($left->comparisonKey(), $right->comparisonKey());
-        static::assertNotSame($left->strictComparisonKey(), $right->strictComparisonKey());
+        $prefix = AttributeType::OID_ORGANIZATION_NAME . "\0" . CaseIgnoreMatch::class . "\0";
+        static::assertSame($prefix . " victim  \u{0301}bank ", $left->comparisonKey());
+        static::assertSame($prefix . " victim  \u{0301}bank ", $right->comparisonKey());
+        static::assertSame($prefix . " victim \u{0301}bank ", $left->strictComparisonKey());
+        static::assertSame($prefix . " victim   \u{0301}bank ", $right->strictComparisonKey());
         static::assertSame(
             static::attribute('Victim Bank')->comparisonKey(),
             static::attribute('Victim Bank')->strictComparisonKey()
