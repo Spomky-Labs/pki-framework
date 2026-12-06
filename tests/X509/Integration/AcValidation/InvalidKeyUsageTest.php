@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\X509\Integration\AcValidation;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
@@ -54,7 +56,7 @@ final class InvalidKeyUsageTest extends TestCase
             Name::fromString('cn=AC CA'),
             $issuer_pk->publicKeyInfo(),
             Name::create(),
-            Validity::fromStrings('now', 'now + 1 hour')
+            Validity::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC')
         );
         $tbs = $tbs->withIssuerCertificate($issuer_ca);
         $tbs = $tbs->withAdditionalExtensions(KeyUsageExtension::create(true, 0));
@@ -64,7 +66,7 @@ final class InvalidKeyUsageTest extends TestCase
         $aci = AttributeCertificateInfo::create(
             Holder::fromPKC($holder),
             AttCertIssuer::fromPKC($issuer),
-            AttCertValidityPeriod::fromStrings('now', 'now + 1 hour'),
+            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC'),
             Attributes::create()
         );
         self::$_ac = $aci->sign(ECDSAWithSHA256AlgorithmIdentifier::create(), $issuer_pk);
@@ -80,9 +82,11 @@ final class InvalidKeyUsageTest extends TestCase
     #[Test]
     public function validate()
     {
-        $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath);
+        $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath)
+            ->withEvaluationTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')));
         $validator = ACValidator::create(self::$_ac, $config);
         $this->expectException(X509ValidationException::class);
+        $this->expectExceptionMessage('Issuer PKC\'s Key Usage extension doesn\'t permit verification of digital signatures.');
         $validator->validate();
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\Test\X509\Integration\AcValidation;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
@@ -49,7 +50,7 @@ final class ValidityTest extends TestCase
         $aci = AttributeCertificateInfo::create(
             Holder::fromPKC($holder),
             AttCertIssuer::fromPKC($issuer),
-            AttCertValidityPeriod::fromStrings('now', 'now + 1 hour'),
+            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC'),
             Attributes::create()
         );
         self::$_ac = $aci->sign(ECDSAWithSHA256AlgorithmIdentifier::create(), $issuer_pk);
@@ -66,9 +67,10 @@ final class ValidityTest extends TestCase
     public function validateBefore()
     {
         $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath);
-        $config = $config->withEvaluationTime(new DateTimeImmutable('now - 1 hour'));
+        $config = $config->withEvaluationTime(new DateTimeImmutable('2025-01-01 - 1 hour', new DateTimeZone('UTC')));
         $validator = ACValidator::create(self::$_ac, $config);
         $this->expectException(X509ValidationException::class);
+        $this->expectExceptionMessage('Validity period has not started.');
         $validator->validate();
     }
 
@@ -76,9 +78,10 @@ final class ValidityTest extends TestCase
     public function validateAfter()
     {
         $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath);
-        $config = $config->withEvaluationTime(new DateTimeImmutable('now + 2 hours'));
+        $config = $config->withEvaluationTime(new DateTimeImmutable('2025-01-01 + 2 hours', new DateTimeZone('UTC')));
         $validator = ACValidator::create(self::$_ac, $config);
         $this->expectException(X509ValidationException::class);
+        $this->expectExceptionMessage('Attribute certificate has expired.');
         $validator->validate();
     }
 }

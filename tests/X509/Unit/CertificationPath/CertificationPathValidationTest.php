@@ -78,8 +78,11 @@ final class CertificationPathValidationTest extends TestCase
     #[Test]
     public function validatePathLengthFail()
     {
-        $config = PathValidationConfig::defaultConfig()->withMaxLength(0);
+        $config = PathValidationConfig::defaultConfig()
+            ->withDateTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')))
+            ->withMaxLength(0);
         $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage('Certification path length exceeded.');
         self::$_path->validate($config);
     }
 
