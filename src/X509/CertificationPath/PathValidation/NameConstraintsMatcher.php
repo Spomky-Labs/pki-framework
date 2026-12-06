@@ -12,6 +12,7 @@ use function preg_match;
 use function sort;
 use const SORT_STRING;
 use SpomkyLabs\Pki\X501\ASN1\RDN;
+use SpomkyLabs\Pki\X501\StringPrep\SpaceHandlingDeprecation;
 use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtree;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
 use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
@@ -382,9 +383,6 @@ final class NameConstraintsMatcher
 
     /**
      * Whether two RDNs are equal, as RDN::equals() tells, from keys prepared once per RDN.
-     *
-     * Two RDNs with the same key are still handed to RDN::equals(), which raises a deprecation notice when 2.0.0
-     * will tell them apart.
      */
     private static function rdnEquals(RDN $base, RDN $name): bool
     {
@@ -393,11 +391,18 @@ final class NameConstraintsMatcher
         }
         $baseKey = self::rdnKey($base);
         $nameKey = self::rdnKey($name);
-        if ($baseKey === false || $nameKey === false || $baseKey === $nameKey) {
+        if ($baseKey === false || $nameKey === false) {
             return $base->equals($name);
         }
+        if ($baseKey !== $nameKey) {
+            return false;
+        }
+        $strictKey = $base->strictComparisonKey();
+        if ($strictKey !== null && $strictKey !== $name->strictComparisonKey()) {
+            SpaceHandlingDeprecation::trigger();
+        }
 
-        return false;
+        return true;
     }
 
     /**

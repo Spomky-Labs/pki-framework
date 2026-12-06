@@ -33,6 +33,13 @@ final class AttributeTypeAndValue implements Stringable
     private static ?WeakMap $comparisonKeys = null;
 
     /**
+     * Key of each attribute found equal to another, as 2.0.0 will compute it.
+     *
+     * @var null|WeakMap<self, array{null|string}>
+     */
+    private static ?WeakMap $strictComparisonKeys = null;
+
+    /**
      * @param AttributeType $type Attribute type
      * @param AttributeValue $value Attribute value
      */
@@ -127,8 +134,7 @@ final class AttributeTypeAndValue implements Stringable
                 return false;
             }
             if (SpaceHandlingDeprecation::concerns($prepared)
-                && $matcher->prepareStrictly($this->value->stringValue())
-                !== $otherMatcher->prepareStrictly($other->value->stringValue())) {
+                && $this->strictComparisonKey() !== $other->strictComparisonKey()) {
                 SpaceHandlingDeprecation::trigger();
             }
 
@@ -171,6 +177,14 @@ final class AttributeTypeAndValue implements Stringable
      * @internal
      */
     public function strictComparisonKey(): ?string
+    {
+        self::$strictComparisonKeys ??= new WeakMap();
+        self::$strictComparisonKeys[$this] ??= [$this->computeStrictComparisonKey()];
+
+        return self::$strictComparisonKeys[$this][0];
+    }
+
+    private function computeStrictComparisonKey(): ?string
     {
         $key = $this->comparisonKey();
         if ($key === null || ! SpaceHandlingDeprecation::concerns($key)) {

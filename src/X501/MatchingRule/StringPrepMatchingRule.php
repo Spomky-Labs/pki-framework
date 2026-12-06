@@ -50,6 +50,8 @@ abstract class StringPrepMatchingRule extends MatchingRule
      * Prepare a string as prepare() does, but keep a space followed by a combining mark as it is, as RFC 4518
      * requires. prepare() will do the same in 2.0.0.
      *
+     * @internal
+     *
      * @see https://tools.ietf.org/html/rfc4518#section-2.6.1
      */
     public function prepareStrictly(string $value): string

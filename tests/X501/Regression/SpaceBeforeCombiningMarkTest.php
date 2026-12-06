@@ -181,6 +181,39 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
     }
 
     #[Test]
+    public function aValueIsPreparedStrictlyOnceHoweverOftenItIsCompared(): void
+    {
+        CountingCaseIgnoreMatch::$preparedStrictly = 0;
+        $left = self::countedRdn(' ');
+        $right = self::countedRdn('  ');
+        $leftName = Name::create($left);
+        $rightName = Name::create($right);
+
+        [, $notices] = self::collect(static function () use ($left, $right, $leftName, $rightName): void {
+            for ($i = 0; $i < 50; ++$i) {
+                static::assertTrue($left->equals($right));
+                static::assertTrue($leftName->equals($rightName));
+            }
+        });
+
+        static::assertCount(100, $notices);
+        static::assertSame(20, CountingCaseIgnoreMatch::$preparedStrictly);
+    }
+
+    #[Test]
+    public function aValueWithNoSpaceBeforeAMarkIsNotPreparedStrictly(): void
+    {
+        CountingCaseIgnoreMatch::$preparedStrictly = 0;
+        $left = self::countedRdn(' ', '');
+        $right = self::countedRdn('  ', '');
+
+        static::assertSame([true, []], self::collect(
+            static fn () => $left->equals($right) && Name::create($left)->equals(Name::create($right))
+        ));
+        static::assertSame(0, CountingCaseIgnoreMatch::$preparedStrictly);
+    }
+
+    #[Test]
     public function theComparisonKeysDoNotChange(): void
     {
         $left = static::attribute("Victim \u{0301}Bank");
@@ -211,6 +244,24 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
                 )
             )
         );
+    }
+
+    /**
+     * An RDN of ten values under a rule that counts its preparations, each with the given spaces and then the given
+     * mark.
+     */
+    private static function countedRdn(string $spaces, string $mark = "\u{0301}"): RDN
+    {
+        $oid = '1.3.6.1.4.1.99999.4';
+        $attributes = [];
+        for ($i = 0; $i < 10; ++$i) {
+            $attributes[] = AttributeTypeAndValue::create(
+                AttributeType::create($oid),
+                RuleBoundAttributeValue::create($oid, "x{$spaces}{$mark}y{$i}", CountingCaseIgnoreMatch::create())
+            );
+        }
+
+        return RDN::create(...$attributes);
     }
 
     private static function attribute(string|Element $value): AttributeTypeAndValue

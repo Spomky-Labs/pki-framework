@@ -14,7 +14,9 @@ use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
 use SpomkyLabs\Pki\X501\StringPrep\SpaceHandlingDeprecation;
 use Stringable;
+use function strlen;
 use UnexpectedValueException;
+use WeakMap;
 
 /**
  * Implements *RelativeDistinguishedName* ASN.1 type.
@@ -29,6 +31,13 @@ final class RDN implements Countable, IteratorAggregate, Stringable
      * @var AttributeTypeAndValue[]
      */
     private readonly array $_attribs;
+
+    /**
+     * Key of each RDN found equal to another, as 2.0.0 will compute it.
+     *
+     * @var null|WeakMap<self, array{null|string}>
+     */
+    private static ?WeakMap $strictComparisonKeys = null;
 
     /**
      * @param AttributeTypeAndValue ...$attribs One or more attributes
@@ -128,7 +137,8 @@ final class RDN implements Countable, IteratorAggregate, Stringable
                 }
                 --$counts[$key];
             }
-            if (self::strictKeys($this->_attribs) !== self::strictKeys($other->_attribs)) {
+            $strictKey = $this->strictComparisonKey();
+            if ($strictKey !== null && $strictKey !== $other->strictComparisonKey()) {
                 SpaceHandlingDeprecation::trigger();
             }
 
@@ -152,6 +162,23 @@ final class RDN implements Countable, IteratorAggregate, Stringable
     }
 
     /**
+     * Get the key two RDNs share when 2.0.0 will find them equal, where a space followed by a combining mark is kept
+     * as it is, or null when no attribute carries one and the key of today decides.
+     *
+     * Whether an attribute carries one is read from its key of today: two RDNs whose attributes have the same keys
+     * both get null or both get a key. Meant for an RDN whose attributes all have a key.
+     *
+     * @internal
+     */
+    public function strictComparisonKey(): ?string
+    {
+        self::$strictComparisonKeys ??= new WeakMap();
+        self::$strictComparisonKeys[$this] ??= [$this->computeStrictComparisonKey()];
+
+        return self::$strictComparisonKeys[$this][0];
+    }
+
+    /**
      * Count the attributes by the key their own matching rule gives them, or null if any of them has none.
      *
      * @param AttributeTypeAndValue[] $attributes
@@ -172,22 +199,21 @@ final class RDN implements Countable, IteratorAggregate, Stringable
         return $counts;
     }
 
-    /**
-     * Get the keys the attributes will have in 2.0.0, sorted, so that two RDNs that will be equal get the same list.
-     *
-     * @param AttributeTypeAndValue[] $attributes
-     *
-     * @return array<null|string>
-     */
-    private static function strictKeys(array $attributes): array
+    private function computeStrictComparisonKey(): ?string
     {
-        $keys = array_map(
-            static fn (AttributeTypeAndValue $attribute): ?string => $attribute->strictComparisonKey(),
-            $attributes
-        );
-        sort($keys, SORT_STRING);
+        foreach ($this->_attribs as $attribute) {
+            if (SpaceHandlingDeprecation::concerns((string) $attribute->comparisonKey())) {
+                $keys = array_map(
+                    static fn (AttributeTypeAndValue $tv): string => (string) $tv->strictComparisonKey(),
+                    $this->_attribs
+                );
+                sort($keys, SORT_STRING);
 
-        return $keys;
+                return implode('', array_map(static fn (string $key): string => pack('N', strlen($key)) . $key, $keys));
+            }
+        }
+
+        return null;
     }
 
     /**

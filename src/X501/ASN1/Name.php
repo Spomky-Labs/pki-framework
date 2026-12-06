@@ -153,11 +153,15 @@ final class Name implements Countable, IteratorAggregate, Stringable
         if ($key !== null) {
             $otherKey = $other->comparisonKey();
             if ($otherKey !== null) {
-                if ($key === $otherKey && $this->strictComparisonKey() !== $other->strictComparisonKey()) {
+                if ($key !== $otherKey) {
+                    return false;
+                }
+                $strictKey = $this->strictComparisonKey();
+                if ($strictKey !== null && $strictKey !== $other->strictComparisonKey()) {
                     SpaceHandlingDeprecation::trigger();
                 }
 
-                return $key === $otherKey;
+                return true;
             }
         }
         for ($i = count($this) - 1; $i >= 0; --$i) {
@@ -255,20 +259,21 @@ final class Name implements Countable, IteratorAggregate, Stringable
     }
 
     /**
-     * Get the key comparisonKey() will return in 2.0.0, where a space followed by a combining mark is kept as it is.
+     * Get the key comparisonKey() will return in 2.0.0, where a space followed by a combining mark is kept as it is,
+     * or null when the key of today has no space followed by an octet outside ASCII, a combining mark never being
+     * ASCII: that key then decides.
      *
-     * Called once comparisonKey() has given a key, so that every value prepares. A combining mark is never ASCII: a
-     * key with no space followed by an octet outside ASCII stays as it is.
+     * Called once comparisonKey() has given a key, so that every value prepares. Two names with the same key of
+     * today both get null or both get a key.
      */
     private function strictComparisonKey(): ?string
     {
         self::$strictComparisonKeys ??= new WeakMap();
-        if (! isset(self::$strictComparisonKeys[$this])) {
-            $key = $this->comparisonKey();
-            self::$strictComparisonKeys[$this] = [
-                preg_match('/ [\x80-\xFF]/', (string) $key) === 1 ? $this->computeComparisonKey(true) : $key,
-            ];
-        }
+        self::$strictComparisonKeys[$this] ??= [
+            preg_match('/ [\x80-\xFF]/', (string) $this->comparisonKey()) === 1
+                ? $this->computeComparisonKey(true)
+                : null,
+        ];
 
         return self::$strictComparisonKeys[$this][0];
     }
