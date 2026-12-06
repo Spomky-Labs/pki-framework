@@ -39,8 +39,12 @@ use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
 /**
  * The state that RFC 5280 section 6.1 carries from one certificate to the next: the policy counters that
  * policyConstraints and inhibitAnyPolicy set and every non-self-issued certificate counts down, the initial policy
- * inputs, the remaining path length, the issuer name and the name constraints. OpenSSL 3.6.5 gives the same verdict
- * for every path here.
+ * inputs, the remaining path length, the issuer name and the name constraints.
+ *
+ * OpenSSL gives the same verdict for every path here, under two conditions. It must be given the initial policy set
+ * of the validator, anyPolicy (`-policy 2.5.29.32.0`), since `-explicit_policy` refuses every path without it. The
+ * certificates must carry key identifiers, since without them OpenSSL reads a self-issued end entity as self-signed
+ * and picks the wrong issuer for a self-issued CA.
  *
  * @internal
  */
@@ -69,10 +73,12 @@ final class PathValidationStateTest extends TestCase
         self::$keys = [];
     }
 
+    /**
+     * RFC 5280 section 6.1.5 (a): the counter reaches 0 at the end entity, which asserts no policy.
+     */
     #[Test]
     public function requireExplicitPolicyOfOneAppliesToTheNextCertificate(): void
     {
-        // 6.1.5 (a): the counter reaches 0 at the end entity, which asserts no policy
         $this->expectNoValidPolicies();
         self::validate([
             ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
@@ -81,10 +87,12 @@ final class PathValidationStateTest extends TestCase
         ]);
     }
 
+    /**
+     * RFC 5280 section 6.1.4 (h)(1): skipCerts 2 lets CA2 through and applies to the end entity.
+     */
     #[Test]
     public function requireExplicitPolicyIsCountedDownByEachCertificate(): void
     {
-        // 6.1.4 (h)(1): skipCerts 2 lets CA2 through and applies to the end entity
         $this->expectNoValidPolicies();
         self::validate([
             ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
@@ -105,10 +113,13 @@ final class PathValidationStateTest extends TestCase
         ]));
     }
 
+    /**
+     * RFC 5280 section 6.1.4 (h)(2): the mapping of CA2 is honoured, the one of CA3 deletes P2 and the end entity's P3
+     * is unknown.
+     */
     #[Test]
     public function inhibitPolicyMappingIsCountedDownByEachCertificate(): void
     {
-        // 6.1.4 (h)(2): the mapping of CA2 is honoured, the one of CA3 deletes P2 and the end entity's P3 is unknown
         $this->expectNoValidPolicies();
         self::validate([
             ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
@@ -119,10 +130,12 @@ final class PathValidationStateTest extends TestCase
         ], true);
     }
 
+    /**
+     * RFC 5280 section 6.1.4 (h)(3): skipCerts 1 lets CA2 assert anyPolicy, but not the end entity.
+     */
     #[Test]
     public function inhibitAnyPolicyIsCountedDownByEachCertificate(): void
     {
-        // 6.1.4 (h)(3): skipCerts 1 lets CA2 assert anyPolicy, but not the end entity
         $this->expectNoValidPolicies();
         self::validate([
             ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
@@ -143,10 +156,13 @@ final class PathValidationStateTest extends TestCase
         );
     }
 
+    /**
+     * RFC 5280 section 6.1.3 (d)(2): only a self-issued certificate that is not the last one may still assert
+     * anyPolicy.
+     */
     #[Test]
     public function aSelfIssuedEndEntityMayNotAssertAnInhibitedAnyPolicy(): void
     {
-        // 6.1.3 (d)(2): only a self-issued certificate that is not the last one may still assert anyPolicy
         $this->expectNoValidPolicies();
         self::validate([
             ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
@@ -155,10 +171,12 @@ final class PathValidationStateTest extends TestCase
         ], true);
     }
 
+    /**
+     * RFC 5280 section 6.1.4 (a).
+     */
     #[Test]
     public function aMappingOfAnyPolicyIsRefused(): void
     {
-        // 6.1.4 (a)
         $this->expectException(PathValidationException::class);
         $this->expectExceptionMessage('anyPolicy mapping found.');
         self::validate([
@@ -202,10 +220,12 @@ final class PathValidationStateTest extends TestCase
         static::assertInstanceOf(PathValidationResult::class, self::validate($chain));
     }
 
+    /**
+     * RFC 5280 section 6.1.3 (b) and (c) skip only self-issued certificates that are not the last one.
+     */
     #[Test]
     public function nameConstraintsStillApplyToASelfIssuedEndEntity(): void
     {
-        // 6.1.3 (b) and (c) skip only self-issued certificates that are not the last one
         $this->expectException(PathValidationException::class);
         $this->expectExceptionMessage("Name 'evil.test' is not within the permitted subtrees.");
         self::validate([
@@ -221,10 +241,12 @@ final class PathValidationStateTest extends TestCase
         ]);
     }
 
+    /**
+     * RFC 5280 section 6.1.3 (a)(4), even though the signature verifies with the key of the CA.
+     */
     #[Test]
     public function anIssuerNameThatIsNotTheSubjectOfTheCAIsRefused(): void
     {
-        // 6.1.3 (a)(4), even though the signature verifies with the key of the CA
         $this->expectException(PathValidationException::class);
         $this->expectExceptionMessage('Certification issuer mismatch.');
         self::validate([['Root', 0, self::ca()], ['CA', 1, self::ca()], ['Leaf', 2, [], 'Other', 1]]);

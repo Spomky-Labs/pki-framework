@@ -125,7 +125,7 @@ final class NameConstraintHostReadingTest extends TestCase
     {
         // RFC 5280 4.2.1.10: such a URI is rejected whenever a uniformResourceIdentifier constraint applies
         $this->expectException(PathValidationException::class);
-        $this->expectExceptionMessage('cannot be matched against a name constraint');
+        $this->expectExceptionMessage('names its host by an IP address');
         NameConstraintsMatcher::matches(
             GeneralSubtree::create(UniformResourceIdentifier::create('.good.tld')),
             UniformResourceIdentifier::create($uri)

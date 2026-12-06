@@ -82,7 +82,7 @@ final class ACCriticalExtensionTest extends TestCase
     public function anUnsupportedCriticalExtensionAfterANonCriticalOneIsRejected(): void
     {
         $this->expectException(ACValidationException::class);
-        $this->expectExceptionMessage('unhandled critical extension');
+        $this->expectExceptionMessage('unhandled critical extension: ' . self::UNKNOWN_OID . '.');
         self::validate(self::attributeCertificate(true, true));
     }
 
