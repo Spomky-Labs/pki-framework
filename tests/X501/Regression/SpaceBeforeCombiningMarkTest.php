@@ -18,6 +18,8 @@ use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
 use SpomkyLabs\Pki\X501\ASN1\Name;
 use SpomkyLabs\Pki\X501\ASN1\RDN;
 use SpomkyLabs\Pki\X501\MatchingRule\CaseIgnoreMatch;
+use SpomkyLabs\Pki\X501\MatchingRule\MatchingRule;
+use SpomkyLabs\Pki\X501\StringPrep\Exception\StringPreparationException;
 use SpomkyLabs\Pki\X501\StringPrep\InsignificantNonSubstringSpaceStep;
 use SpomkyLabs\Pki\X501\StringPrep\StringPreparer;
 
@@ -181,6 +183,75 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
     }
 
     #[Test]
+    public function aNameThatDiffersInAnotherRdnIsSilent(): void
+    {
+        static::assertSame([false, []], self::collect(
+            static fn () => self::dn("Victim \u{0301}Bank")->equals(self::dn("Victim  \u{0301}Bank", 'Other CA'))
+        ));
+    }
+
+    #[Test]
+    public function aNameComparedRdnByRdnRaisesTheNoticeOnlyWhenItEndsEqual(): void
+    {
+        $name = static fn (string $organization, string $other): Name => Name::create(
+            RDN::create(self::keyless($other)),
+            RDN::create(static::attribute($organization))
+        );
+
+        static::assertSame([false, []], self::collect(
+            static fn () => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim  \u{0301}Bank", 'y'))
+        ));
+        static::assertSame([true, [self::NOTICE]], self::collect(
+            static fn () => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim  \u{0301}Bank", 'X'))
+        ));
+        static::assertSame([true, []], self::collect(
+            static fn () => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim \u{0301}Bank", 'X'))
+        ));
+    }
+
+    #[Test]
+    public function anRdnComparedPairByPairRaisesTheNoticeOnlyWhenItEndsEqual(): void
+    {
+        $rdn = static fn (string $organization, string $other): RDN => RDN::create(
+            static::attribute($organization),
+            self::keyless($other)
+        );
+
+        static::assertSame([false, []], self::collect(
+            static fn () => $rdn("Victim \u{0301}Bank", 'x')->equals($rdn("Victim  \u{0301}Bank", 'y'))
+        ));
+        static::assertSame([true, [self::NOTICE]], self::collect(
+            static fn () => $rdn("Victim \u{0301}Bank", 'x')->equals($rdn("Victim  \u{0301}Bank", 'X'))
+        ));
+        static::assertSame([true, [self::NOTICE]], self::collect(
+            static fn () => Name::create($rdn("Victim \u{0301}Bank", 'x'))->equals(
+                Name::create($rdn("Victim  \u{0301}Bank", 'X'))
+            )
+        ));
+    }
+
+    #[Test]
+    public function aComparisonThatThrowsStopsDeferringTheNotice(): void
+    {
+        $unprepared = 'a' . str_repeat("\u{0301}\u{0316}", 16);
+        $name = static fn (string $organization): Name => Name::create(
+            RDN::create(static::attribute($unprepared)),
+            RDN::create(static::attribute($organization))
+        );
+
+        static::assertSame([StringPreparationException::class, []], self::collect(static function () use ($name) {
+            try {
+                return $name("Victim \u{0301}Bank")->equals($name("Victim  \u{0301}Bank"));
+            } catch (StringPreparationException $e) {
+                return $e::class;
+            }
+        }));
+        static::assertSame([true, [self::NOTICE]], self::collect(
+            static fn () => self::dn("Victim \u{0301}Bank")->equals(self::dn("Victim  \u{0301}Bank"))
+        ));
+    }
+
+    #[Test]
     public function aValueIsPreparedStrictlyOnceHoweverOftenItIsCompared(): void
     {
         CountingCaseIgnoreMatch::$preparedStrictly = 0;
@@ -230,7 +301,7 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
         );
     }
 
-    private static function dn(string $organization): Name
+    private static function dn(string $organization, string $commonName = 'Issuing CA'): Name
     {
         return Name::create(
             RDN::create(static::attribute($organization)),
@@ -239,10 +310,29 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
                     AttributeType::create(AttributeType::OID_COMMON_NAME),
                     AttributeValue::fromASN1ByOID(
                         AttributeType::OID_COMMON_NAME,
-                        UTF8String::create('Issuing CA')->asUnspecified()
+                        UTF8String::create($commonName)->asUnspecified()
                     )
                 )
             )
+        );
+    }
+
+    /**
+     * An attribute compared under a rule that gives no comparison key, so that its RDN and its name are compared
+     * pair by pair.
+     */
+    private static function keyless(string $value): AttributeTypeAndValue
+    {
+        $oid = '1.3.6.1.4.1.99999.3';
+
+        return AttributeTypeAndValue::create(
+            AttributeType::create($oid),
+            RuleBoundAttributeValue::create($oid, $value, new class() extends MatchingRule {
+                public function compare(string $assertion, string $value): bool
+                {
+                    return strcasecmp($assertion, $value) === 0;
+                }
+            })
         );
     }
 

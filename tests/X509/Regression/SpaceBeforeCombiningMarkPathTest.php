@@ -28,6 +28,7 @@ use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Validity;
 use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
+use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\NameConstraintsMatcher;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationResult;
 use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
@@ -148,6 +149,48 @@ final class SpaceBeforeCombiningMarkPathTest extends TestCase
         static::assertSame([], $notices);
     }
 
+    #[Test]
+    public function aDirectoryNameThatDiffersInAnotherRdnIsSilent(): void
+    {
+        $subtree = GeneralSubtree::create(DirectoryName::create(self::ou(self::SPELLING, 'A')));
+        $within = DirectoryName::create(self::ou(self::OTHER_SPELLING, 'A', 'x'));
+        $outside = DirectoryName::create(self::ou(self::OTHER_SPELLING, 'B', 'x'));
+
+        static::assertSame(
+            [true, [self::NOTICE]],
+            self::collect(static fn () => NameConstraintsMatcher::matches($subtree, $within))
+        );
+        static::assertSame(
+            [false, []],
+            self::collect(static fn () => NameConstraintsMatcher::matches($subtree, $outside))
+        );
+    }
+
+    #[Test]
+    public function aPermittedSubtreeThatDiffersInAnotherRdnRefusesTheNameSilently(): void
+    {
+        [$result, $notices] = self::collect(fn () => $this->validate(
+            NameConstraintsExtension::create(true, self::subtrees(self::ou(self::SPELLING, 'A'))),
+            self::ou(self::OTHER_SPELLING, 'B', 'leaf')
+        ));
+
+        static::assertInstanceOf(PathValidationException::class, $result);
+        static::assertStringContainsString('is not within the permitted subtrees', $result->getMessage());
+        static::assertSame([], $notices);
+    }
+
+    #[Test]
+    public function anExcludedSubtreeThatDiffersInAnotherRdnAcceptsTheNameSilently(): void
+    {
+        [$result, $notices] = self::collect(fn () => $this->validate(
+            NameConstraintsExtension::create(true, null, self::subtrees(self::ou(self::SPELLING, 'A'))),
+            self::ou(self::OTHER_SPELLING, 'B', 'leaf')
+        ));
+
+        static::assertInstanceOf(PathValidationResult::class, $result);
+        static::assertSame([], $notices);
+    }
+
     private function validate(NameConstraintsExtension $constraints, Name $subject): PathValidationResult
     {
         $validity = Validity::fromStrings('now - 1 hour', 'now + 1 hour');
@@ -197,6 +240,27 @@ final class SpaceBeforeCombiningMarkPathTest extends TestCase
     private static function dn(string ...$values): Name
     {
         $types = [AttributeType::OID_ORGANIZATION_NAME, AttributeType::OID_COMMON_NAME];
+        $rdns = [];
+        foreach ($values as $i => $value) {
+            $rdns[] = RDN::create(AttributeTypeAndValue::create(
+                AttributeType::create($types[$i]),
+                AttributeValue::fromASN1ByOID($types[$i], UTF8String::create($value)->asUnspecified())
+            ));
+        }
+
+        return Name::create(...$rdns);
+    }
+
+    /**
+     * @param string ...$values The organization, the organizational unit, then a common name if any
+     */
+    private static function ou(string ...$values): Name
+    {
+        $types = [
+            AttributeType::OID_ORGANIZATION_NAME,
+            AttributeType::OID_ORGANIZATIONAL_UNIT_NAME,
+            AttributeType::OID_COMMON_NAME,
+        ];
         $rdns = [];
         foreach ($values as $i => $value) {
             $rdns[] = RDN::create(AttributeTypeAndValue::create(

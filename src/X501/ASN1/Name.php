@@ -164,14 +164,8 @@ final class Name implements Countable, IteratorAggregate, Stringable
                 return true;
             }
         }
-        for ($i = count($this) - 1; $i >= 0; --$i) {
-            $rdn1 = $this->rdns[$i];
-            $rdn2 = $other->rdns[$i];
-            if (! $rdn1->equals($rdn2)) {
-                return false;
-            }
-        }
-        return true;
+
+        return SpaceHandlingDeprecation::deferUntilEqual(fn (): bool => $this->rdnsEqual($other));
     }
 
     /**
@@ -256,6 +250,21 @@ final class Name implements Countable, IteratorAggregate, Stringable
         }
 
         return self::$comparisonKeys[$this][0];
+    }
+
+    /**
+     * Whether each RDN equals the RDN of the other name at the same position.
+     */
+    private function rdnsEqual(self $other): bool
+    {
+        for ($i = count($this) - 1; $i >= 0; --$i) {
+            $rdn1 = $this->rdns[$i];
+            $rdn2 = $other->rdns[$i];
+            if (! $rdn1->equals($rdn2)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

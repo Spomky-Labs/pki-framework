@@ -373,12 +373,15 @@ final class NameConstraintsMatcher
         if (count($baseRDNs) > count($nameRDNs)) {
             return false;
         }
-        foreach ($baseRDNs as $i => $rdn) {
-            if (! self::rdnEquals($rdn, $nameRDNs[$i])) {
-                return false;
+
+        return SpaceHandlingDeprecation::deferUntilEqual(static function () use ($baseRDNs, $nameRDNs): bool {
+            foreach ($baseRDNs as $i => $rdn) {
+                if (! self::rdnEquals($rdn, $nameRDNs[$i])) {
+                    return false;
+                }
             }
-        }
-        return true;
+            return true;
+        });
     }
 
     /**

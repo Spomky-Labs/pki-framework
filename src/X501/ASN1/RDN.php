@@ -144,21 +144,8 @@ final class RDN implements Countable, IteratorAggregate, Stringable
 
             return true;
         }
-        $unmatched = $other->_attribs;
-        foreach ($this->_attribs as $tv1) {
-            $matched = false;
-            foreach ($unmatched as $idx => $tv2) {
-                if ($tv1->equals($tv2)) {
-                    unset($unmatched[$idx]);
-                    $matched = true;
-                    break;
-                }
-            }
-            if (! $matched) {
-                return false;
-            }
-        }
-        return true;
+
+        return SpaceHandlingDeprecation::deferUntilEqual(fn (): bool => $this->pairsOff($other));
     }
 
     /**
@@ -197,6 +184,28 @@ final class RDN implements Countable, IteratorAggregate, Stringable
         }
 
         return $counts;
+    }
+
+    /**
+     * Whether each attribute pairs off with an attribute of the other RDN that equals it.
+     */
+    private function pairsOff(self $other): bool
+    {
+        $unmatched = $other->_attribs;
+        foreach ($this->_attribs as $tv1) {
+            $matched = false;
+            foreach ($unmatched as $idx => $tv2) {
+                if ($tv1->equals($tv2)) {
+                    unset($unmatched[$idx]);
+                    $matched = true;
+                    break;
+                }
+            }
+            if (! $matched) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function computeStrictComparisonKey(): ?string
