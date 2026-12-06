@@ -136,7 +136,8 @@ final class OpenSSLCrypto extends Crypto
                 $algo->name()
             ));
         }
-        $result = openssl_sign($data, $signature, (string) $privkey_info->toPEM(), $this->_algoToDigest($algo));
+        $digest = $this->_algoToDigest($algo);
+        $result = @openssl_sign($data, $signature, $this->loadPrivateKey($privkey_info), $digest);
         if ($result === false) {
             throw new RuntimeException('openssl_sign() failed: ' . $this->_getLastError());
         }
@@ -230,6 +231,22 @@ final class OpenSSLCrypto extends Crypto
             $msg = $err;
         }
         return $msg;
+    }
+
+    /**
+     * Load a private key for openssl_sign().
+     *
+     * openssl_sign() raises a warning for a key OpenSSL cannot load, which an application error handler may turn
+     * into an ErrorException instead of the RuntimeException sign() reports an engine failure with. Loading the
+     * key first, with the warning suppressed, reports that case as that RuntimeException.
+     */
+    private function loadPrivateKey(PrivateKeyInfo $privkey_info): OpenSSLAsymmetricKey
+    {
+        $key = @openssl_pkey_get_private((string) $privkey_info->toPEM());
+        if ($key === false) {
+            throw new RuntimeException('Failed to load the private key: ' . $this->_getLastError());
+        }
+        return $key;
     }
 
     /**
