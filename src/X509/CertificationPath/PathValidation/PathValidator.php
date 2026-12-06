@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\X509\CertificationPath\PathValidation;
 
 use function array_values;
 use function count;
+use DateTimeImmutable;
 use function in_array;
 use LogicException;
 use RuntimeException;
@@ -157,13 +158,14 @@ final class PathValidator
     private function process(): PathValidationResult
     {
         $this->nameConstraintComparisons = 0;
+        $validationTime = $this->config->dateTime();
         $n = count($this->certificates);
         $state = ValidatorState::initialize($this->config, $this->trustAnchor, $n);
         foreach ($this->certificates as $i => $iValue) {
             $state = $state->withIndex($i + 1);
             $cert = $iValue;
             // process certificate (section 6.1.3.)
-            $state = $this->processCertificate($state, $cert);
+            $state = $this->processCertificate($state, $cert, $validationTime);
             if (! $state->isFinal()) {
                 // prepare next certificate (section 6.1.4.)
                 $state = $this->prepareNext($state, $cert);
@@ -183,12 +185,15 @@ final class PathValidator
      *
      * @see https://tools.ietf.org/html/rfc5280#section-6.1.3
      */
-    private function processCertificate(ValidatorState $state, Certificate $cert): ValidatorState
-    {
+    private function processCertificate(
+        ValidatorState $state,
+        Certificate $cert,
+        DateTimeImmutable $validationTime
+    ): ValidatorState {
         // (a.1) verify signature
         $this->verifySignature($state, $cert);
         // (a.2) check validity period
-        $this->checkValidity($cert);
+        $this->checkValidity($cert, $validationTime);
         // (a.3) check that certificate is not revoked
         $this->checkRevocation();
         // (a.4) check issuer
@@ -367,9 +372,8 @@ final class PathValidator
     /**
      * Check certificate validity.
      */
-    private function checkValidity(Certificate $cert): void
+    private function checkValidity(Certificate $cert, DateTimeImmutable $refdt): void
     {
-        $refdt = $this->config->dateTime();
         $validity = $cert->tbsCertificate()
             ->validity();
         if ($validity->notBefore()->dateTime()->diff($refdt)->invert !== 0) {
