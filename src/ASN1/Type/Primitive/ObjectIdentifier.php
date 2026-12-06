@@ -142,6 +142,11 @@ final class ObjectIdentifier extends Element
                 } catch (Throwable $e) {
                     throw new UnexpectedValueException(sprintf('"%s" is not a number.', $subid), 0, $e);
                 }
+                // brick/math 0.17 and older end their number pattern with $, which also matches before a final
+                // newline: they read "3\n" as 3 where the later versions refuse it
+                if (str_ends_with($subid, "\n")) {
+                    throw new UnexpectedValueException(sprintf('"%s" is not a number.', $subid));
+                }
             }
         }
         return $subids;
