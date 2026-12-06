@@ -11,8 +11,13 @@ use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Enumerated;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\ObjectIdentifier;
+use SpomkyLabs\Pki\CryptoEncoding\PEM;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Hash\SHA256AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Hash\SHA384AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA1WithRSAEncryptionAlgorithmIdentifier;
 use SpomkyLabs\Pki\X509\AttributeCertificate\ObjectDigestInfo;
+use SpomkyLabs\Pki\X509\Certificate\Certificate;
 
 /**
  * @internal
@@ -81,5 +86,50 @@ final class ObjectDigestInfoTest extends TestCase
     {
         $seq = $odi->toASN1();
         static::assertInstanceOf(Sequence::class, $seq);
+    }
+
+    #[Test]
+    #[Depends('decode')]
+    public function fields(ObjectDigestInfo $odi): void
+    {
+        static::assertSame(ObjectDigestInfo::TYPE_PUBLIC_KEY, $odi->digestedObjectType());
+        static::assertSame(AlgorithmIdentifier::OID_SHA1_WITH_RSA_ENCRYPTION, $odi->digestAlgorithm()->oid());
+        static::assertSame(hex2bin('ff'), $odi->objectDigest()->string());
+    }
+
+    #[Test]
+    public function identifiesTheCertificateOrItsPublicKey(): void
+    {
+        $cert = Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem'));
+        $other = Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-ecdsa.pem'));
+        $key = ObjectDigestInfo::create(
+            ObjectDigestInfo::TYPE_PUBLIC_KEY,
+            SHA256AlgorithmIdentifier::create(),
+            BitString::create(hash('sha256', $cert->tbsCertificate()->subjectPublicKeyInfo()->toDER(), true))
+        );
+        $certificate = ObjectDigestInfo::create(
+            ObjectDigestInfo::TYPE_PUBLIC_KEY_CERT,
+            SHA384AlgorithmIdentifier::create(),
+            BitString::create(hash('sha384', $cert->toDER(), true))
+        );
+
+        static::assertTrue($key->identifiesPKC($cert));
+        static::assertFalse($key->identifiesPKC($other));
+        static::assertTrue($certificate->identifiesPKC($cert));
+        static::assertFalse($certificate->identifiesPKC($other));
+    }
+
+    #[Test]
+    public function anotherObjectTypeIdentifiesNoCertificate(): void
+    {
+        $cert = Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem'));
+        $odi = ObjectDigestInfo::create(
+            ObjectDigestInfo::TYPE_OTHER_OBJECT_TYPES,
+            SHA256AlgorithmIdentifier::create(),
+            BitString::create(hash('sha256', $cert->toDER(), true)),
+            '1.3.6.1.3'
+        );
+
+        static::assertFalse($odi->identifiesPKC($cert));
     }
 }
