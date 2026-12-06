@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X509\CertificationPath\PathValidation;
 
+use function array_slice;
 use function array_values;
 use function count;
+use const E_USER_DEPRECATED;
 use function in_array;
 use LogicException;
 use RuntimeException;
@@ -22,6 +24,7 @@ use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralName;
 use SpomkyLabs\Pki\X509\GeneralName\RFC822Name;
 use function sprintf;
+use Throwable;
 
 /**
  * Implements certification path validation.
@@ -157,9 +160,13 @@ final class PathValidator
     private function process(): PathValidationResult
     {
         $this->nameConstraintComparisons = 0;
-        $n = count($this->certificates);
+        $certificates = $this->pathCertificates();
+        $n = count($certificates);
         $state = ValidatorState::initialize($this->config, $this->trustAnchor, $n);
-        foreach ($this->certificates as $i => $iValue) {
+        if ($this->appliesTrustAnchorConstraints()) {
+            $state = $this->processTrustAnchor($state);
+        }
+        foreach ($certificates as $i => $iValue) {
             $state = $state->withIndex($i + 1);
             $cert = $iValue;
             // process certificate (section 6.1.3.)
@@ -174,8 +181,9 @@ final class PathValidator
         }
         // wrap-up (section 6.1.5.)
         $state = $this->wrapUp($state, $cert);
+        $this->announceIgnoredTrustAnchorConstraints();
         // return outputs
-        return $state->getResult($this->certificates);
+        return $state->getResult($certificates);
     }
 
     /**
@@ -779,5 +787,105 @@ final class PathValidator
         // user-initial-policy-set as follows
         return $state->validPolicyTree()
             ->calculateIntersection($state, $initial_policies);
+    }
+
+    /**
+     * Get the certificates to process as the certification path.
+     *
+     * Once the application has chosen how the constraints of the trust anchor apply, the anchor is no longer a
+     * certificate of the path: a path that starts with it is processed from the next certificate. A path made of the
+     * anchor alone still validates the anchor as its target.
+     *
+     * @return list<Certificate>
+     */
+    private function pathCertificates(): array
+    {
+        if ($this->config->trustAnchorConstraintsEnforced() === null
+            || count($this->certificates) === 1
+            || ! $this->trustAnchorHeadsPath()) {
+            return $this->certificates;
+        }
+        return array_slice($this->certificates, 1);
+    }
+
+    private function appliesTrustAnchorConstraints(): bool
+    {
+        return $this->config->trustAnchorConstraintsEnforced() === true
+            && (count($this->certificates) > 1 || ! $this->trustAnchorHeadsPath());
+    }
+
+    private function trustAnchorHeadsPath(): bool
+    {
+        return $this->certificates[0]->equals($this->trustAnchor);
+    }
+
+    /**
+     * Apply the restrictions that the trust anchor certificate places on the paths it anchors.
+     *
+     * OpenSSL and Go apply the same ones, and leave the policy extensions of the anchor out as well.
+     *
+     * @see https://tools.ietf.org/html/rfc5937#section-3.2
+     */
+    private function processTrustAnchor(ValidatorState $state): ValidatorState
+    {
+        $anchor = $this->trustAnchor;
+        $this->checkValidity($anchor);
+        $extensions = $anchor->tbsCertificate()
+            ->extensions();
+        if ($extensions->hasBasicConstraints() && ! $extensions->basicConstraints()->isCA()) {
+            throw new PathValidationException('Certificate is not a CA certificate.');
+        }
+        $this->checkKeyUsage($anchor);
+        $state = $this->prepareNameConstraints($state, $anchor);
+        $state = $this->processPathLengthContraint($state, $anchor);
+        return $this->processExtensions($state, $anchor);
+    }
+
+    /**
+     * Announce a path that validates only because the constraints of its trust anchor did not apply to it.
+     */
+    private function announceIgnoredTrustAnchorConstraints(): void
+    {
+        if ($this->config->trustAnchorConstraintsEnforced() !== null || $this->trustAnchorHeadsPath()) {
+            return;
+        }
+        $refusal = $this->trustAnchorConstraintsRefusal();
+        if ($refusal === null) {
+            return;
+        }
+        @trigger_error(sprintf(
+            'The constraints of the trust anchor certificate refuse this path: %s They were not applied because the '
+            . 'path does not start with that certificate. Accepting the path is deprecated and it will be refused by '
+            . 'default in 2.0.0. Call PathValidationConfig::withTrustAnchorConstraintsEnforced() with true to apply '
+            . 'them to every path, or with false to ignore them for every path.',
+            $refusal
+        ), E_USER_DEPRECATED);
+    }
+
+    /**
+     * Tell why the constraints of the trust anchor refuse the path, or null when they do not.
+     *
+     * The path is validated a second time, with the constraints applied, only when the anchor carries constraints
+     * that its certificates must meet. That run reports no deprecation of its own, and whatever stops it is a refusal.
+     */
+    private function trustAnchorConstraintsRefusal(): ?string
+    {
+        set_error_handler(static fn (): bool => true, E_USER_DEPRECATED);
+        try {
+            $state = $this->processTrustAnchor(
+                ValidatorState::initialize($this->config, $this->trustAnchor, count($this->certificates))
+            );
+            if (count($state->permittedSubtrees()) !== 0
+                || $state->excludedSubtrees() !== null
+                || $state->maxPathLength() < $this->config->maxLength()) {
+                $config = $this->config->withTrustAnchorConstraintsEnforced(true);
+                (new self($this->crypto, $config, ...$this->certificates))->validate();
+            }
+            return null;
+        } catch (Throwable $e) {
+            return $e->getMessage();
+        } finally {
+            restore_error_handler();
+        }
     }
 }
