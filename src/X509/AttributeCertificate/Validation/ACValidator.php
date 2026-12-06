@@ -20,6 +20,7 @@ use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\SignaturePolicy;
 use function sprintf;
+use UnexpectedValueException;
 
 /**
  * Implements attribute certificate validation conforming to RFC 5755.
@@ -132,7 +133,7 @@ final class ACValidator
         }
         if ($this->config->objectDigestInfoChecked() === true) {
             $this->validateHolderWithObjectDigest($holder);
-        } elseif (! $this->ac->isHeldBy($holder)) {
+        } elseif (! $this->isHeldBy($holder)) {
             throw new ACValidationException("Name mismatch of AC's holder PKC.");
         }
         return $holder;
@@ -148,7 +149,7 @@ final class ACValidator
         $info = $this->ac->acinfo()
             ->holder();
         $named = $info->hasBaseCertificateID() || $info->hasEntityName();
-        if (($named || ! $info->hasObjectDigestInfo()) && ! $this->ac->isHeldBy($holder)) {
+        if (($named || ! $info->hasObjectDigestInfo()) && ! $this->isHeldBy($holder)) {
             throw new ACValidationException("Name mismatch of AC's holder PKC.");
         }
         if ($info->hasObjectDigestInfo() && ! $info->objectDigestInfo()->identifiesPKC($holder)) {
@@ -195,7 +196,7 @@ final class ACValidator
         } catch (PathValidationException $e) {
             throw new ACValidationException("Failed to validate issuer PKC's certification path.", 0, $e);
         }
-        if (! $this->ac->isIssuedBy($issuer)) {
+        if (! $this->isIssuedBy($issuer)) {
             throw new ACValidationException("Name mismatch of AC's issuer PKC.");
         }
         $pubkey_info = $issuer->tbsCertificate()
@@ -247,6 +248,34 @@ final class ACValidator
             $config = $config->withMaxLength(count($path));
         }
         return $config;
+    }
+
+    /**
+     * Check whether the holder of the attribute certificate identifies the given certificate.
+     *
+     * @throws ACValidationException If a name of the holder cannot be matched with the certificate.
+     */
+    private function isHeldBy(Certificate $holder): bool
+    {
+        try {
+            return $this->ac->isHeldBy($holder);
+        } catch (UnexpectedValueException $e) {
+            throw new ACValidationException("Failed to match AC's holder PKC: " . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Check whether the issuer of the attribute certificate identifies the given certificate.
+     *
+     * @throws ACValidationException If a name of the issuer cannot be matched with the certificate.
+     */
+    private function isIssuedBy(Certificate $issuer): bool
+    {
+        try {
+            return $this->ac->isIssuedBy($issuer);
+        } catch (UnexpectedValueException $e) {
+            throw new ACValidationException("Failed to match AC's issuer PKC: " . $e->getMessage(), 0, $e);
+        }
     }
 
     /**
