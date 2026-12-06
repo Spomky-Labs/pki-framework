@@ -738,6 +738,7 @@ final class PathValidator
                     'Certificate is not a v3 certificate and cannot be verified as a CA certificate.'
                 );
             }
+            $this->deprecateLegacyCATrust($cert);
             return;
         }
         $extensions = $cert->tbsCertificate()
@@ -749,6 +750,27 @@ final class PathValidator
         if (! $extensions->basicConstraints()->isCA()) {
             throw new PathValidationException('Certificate is not a CA certificate.');
         }
+    }
+
+    /**
+     * The legacy trust is the out-of-band confirmation RFC 5280 section 6.1.4 (k) asks for a version 1 or 2
+     * certificate, which cannot carry basicConstraints. It does not extend to other certificates.
+     */
+    private function deprecateLegacyCATrust(Certificate $cert): void
+    {
+        $version = $cert->tbsCertificate()
+            ->version();
+        $legacy = in_array($version, [TBSCertificate::VERSION_1, TBSCertificate::VERSION_2], true);
+        if ($legacy && count($cert->tbsCertificate()->extensions()) === 0) {
+            return;
+        }
+        @trigger_error(sprintf(
+            'Trusting %s as a legacy version 1 CA certificate is deprecated and will be refused in 2.0.0. Only '
+            . 'version 1 and 2 certificates without extensions can be trusted that way.',
+            $legacy
+                ? sprintf('a version %d certificate carrying extensions', $version + 1)
+                : sprintf('a certificate with version field %d', $version)
+        ), E_USER_DEPRECATED);
     }
 
     /**
