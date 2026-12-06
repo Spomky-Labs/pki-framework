@@ -14,6 +14,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\ObjectIdentifier;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\OctetString;
 use function sprintf;
 use Stringable;
+use function strlen;
 
 /**
  * Base class for certificate extensions.
@@ -272,6 +273,13 @@ abstract class Extension implements Stringable
             ->asOctetString()
             ->string();
         if (array_key_exists($extnID, self::MAP_OID_TO_CLASS)) {
+            // extnValue holds the DER encoding of exactly one value: octets after it would be ignored by the
+            // decoder of the extension, which reads the first value only
+            $end = 0;
+            Element::fromDER($data, $end);
+            if ($end !== strlen($data)) {
+                throw new DecodeException(sprintf('Extension %s has trailing data after its value.', $extnID));
+            }
             $cls = self::MAP_OID_TO_CLASS[$extnID];
             return $cls::fromDER($data, $critical);
         }
