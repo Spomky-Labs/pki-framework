@@ -7,6 +7,7 @@ namespace SpomkyLabs\Pki\Test\X509\Regression;
 use const E_USER_DEPRECATED;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA256WithRSAEncryptionAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKey;
@@ -19,6 +20,7 @@ use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Validity;
 use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
+use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidator;
 
 /**
  * validate() refuses to run without an explicit trust anchor only when the path came from fromCertificateChain().
@@ -27,6 +29,9 @@ use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
  * built with create() on peer material still fell back to using that material's own first certificate as the
  * anchor. Nothing in the result told a chain anchored in the caller's trust store from one anchored in the
  * attacker's. The fallback is now announced, so an application can find the call sites before it is removed.
+ *
+ * PathValidator::create() is public and fell back the same way without a word: its validate() now raises the same
+ * notice, once per call, and CertificationPath::validate() still raises a single one.
  *
  * @internal
  */
@@ -94,6 +99,69 @@ final class TrustAnchorFallbackTest extends TestCase
         $deprecations = self::collectDeprecations(
             static fn () => CertificationPath::toTarget($leaf, CertificateBundle::create($root))
                 ->validate(PathValidationConfig::defaultConfig())
+        );
+
+        static::assertSame([], $deprecations);
+    }
+
+    #[Test]
+    public function thePathValidatorFallingBackToItsOwnHeadIsAnnounced(): void
+    {
+        [$root, $leaf] = self::path();
+
+        $deprecations = self::collectDeprecations(
+            static fn () => PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig(), $root, $leaf)
+                ->validate()
+        );
+
+        static::assertCount(1, $deprecations);
+        static::assertSame(
+            self::collectDeprecations(
+                static fn () => CertificationPath::create($root, $leaf)
+                    ->validate(PathValidationConfig::defaultConfig())
+            ),
+            $deprecations
+        );
+    }
+
+    #[Test]
+    public function thePathValidatorAnnouncesTheFallbackOnEveryValidation(): void
+    {
+        [$root] = self::path();
+        $validator = PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig(), $root);
+
+        $deprecations = self::collectDeprecations(static function () use ($validator): void {
+            $validator->validate();
+            $validator->validate();
+        });
+
+        static::assertCount(2, $deprecations);
+    }
+
+    #[Test]
+    public function creatingThePathValidatorIsSilent(): void
+    {
+        [$root, $leaf] = self::path();
+
+        $deprecations = self::collectDeprecations(
+            static fn () => PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig(), $root, $leaf)
+        );
+
+        static::assertSame([], $deprecations);
+    }
+
+    #[Test]
+    public function thePathValidatorGivenAnAnchorIsSilent(): void
+    {
+        [$root, $leaf] = self::path();
+
+        $deprecations = self::collectDeprecations(
+            static fn () => PathValidator::create(
+                Crypto::getDefault(),
+                PathValidationConfig::defaultConfig()->withTrustAnchor($root),
+                $root,
+                $leaf
+            )->validate()
         );
 
         static::assertSame([], $deprecations);

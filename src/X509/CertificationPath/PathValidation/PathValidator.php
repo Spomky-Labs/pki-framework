@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\X509\CertificationPath\PathValidation;
 
 use function array_values;
 use function count;
+use const E_USER_DEPRECATED;
 use function in_array;
 use LogicException;
 use RuntimeException;
@@ -98,6 +99,12 @@ final class PathValidator
     private int $nameConstraintComparisons = 0;
 
     /**
+     * Whether validate() announces the fallback to the first certificate when the configuration names no trust
+     * anchor.
+     */
+    private bool $trustAnchorFallbackAnnounced = true;
+
+    /**
      * @param Crypto $crypto Crypto engine
      * @param PathValidationConfig $config Validation config
      * @param Certificate ...$certificates Certificates from the trust anchor to
@@ -120,12 +127,29 @@ final class PathValidator
         }
     }
 
+    /**
+     * When the configuration names no trust anchor, the first certificate serves as the anchor. That fallback is
+     * deprecated: validate() announces it, as CertificationPath::validate() does.
+     */
     public static function create(
         Crypto $crypto,
         PathValidationConfig $config,
         Certificate ...$certificates
     ): self {
         return new self($crypto, $config, ...$certificates);
+    }
+
+    /**
+     * Get self without the deprecation notice of the trust anchor fallback.
+     *
+     * @internal Used by CertificationPath::validate(), which announces the fallback itself, and not at all for a
+     * path headed by a certificate out of the application's trust list.
+     */
+    public function withoutTrustAnchorFallbackNotice(): self
+    {
+        $obj = clone $this;
+        $obj->trustAnchorFallbackAnnounced = false;
+        return $obj;
     }
 
     /**
@@ -140,6 +164,15 @@ final class PathValidator
      */
     public function validate(): PathValidationResult
     {
+        if ($this->trustAnchorFallbackAnnounced && ! $this->config->hasTrustAnchor()) {
+            @trigger_error(
+                'Validating a certification path without an explicit trust anchor is deprecated and will throw in '
+                . 'the next major release. The first certificate of the path is being used as the trust anchor. '
+                . 'Name the anchor with PathValidationConfig::withTrustAnchor(), or build the path with '
+                . 'CertificationPath::toTarget() from a bundle of trusted certificates.',
+                E_USER_DEPRECATED
+            );
+        }
         try {
             return $this->process();
         } catch (StringPreparationException $e) {
