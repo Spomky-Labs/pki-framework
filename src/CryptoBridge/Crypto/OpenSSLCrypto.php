@@ -16,6 +16,7 @@ use const OPENSSL_ALGO_SHA384;
 use const OPENSSL_ALGO_SHA512;
 use const OPENSSL_RAW_DATA;
 use const OPENSSL_ZERO_PADDING;
+use OpenSSLAsymmetricKey;
 use RuntimeException;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
@@ -150,14 +151,14 @@ final class OpenSSLCrypto extends Crypto
         if (array_key_exists($algo->oid(), self::MAP_EDDSA)) {
             return $this->verifyEdDSA($data, $signature, $pubkey_info, $algo);
         }
-        $result = openssl_verify(
+        $result = @openssl_verify(
             $data,
             $signature->bitString()
                 ->string(),
-            (string) $pubkey_info->toPEM(),
+            $this->loadPublicKey($pubkey_info),
             $this->_algoToDigest($algo)
         );
-        if ($result === -1) {
+        if ($result !== 1 && $result !== 0) {
             throw new RuntimeException('openssl_verify() failed: ' . $this->_getLastError());
         }
         return $result === 1;
@@ -230,6 +231,22 @@ final class OpenSSLCrypto extends Crypto
     }
 
     /**
+     * Load a public key for openssl_verify().
+     *
+     * openssl_verify() raises a warning for a key OpenSSL cannot load, which an application error handler may turn
+     * into an ErrorException that escapes the verify() predicates. Loading the key first, with the warning
+     * suppressed, reports that case as the RuntimeException those predicates expect.
+     */
+    private function loadPublicKey(PublicKeyInfo $pubkey_info): OpenSSLAsymmetricKey
+    {
+        $key = @openssl_pkey_get_public((string) $pubkey_info->toPEM());
+        if ($key === false) {
+            throw new RuntimeException('Failed to load the public key: ' . $this->_getLastError());
+        }
+        return $key;
+    }
+
+    /**
      * Whether this engine can check a signature made with the given algorithm.
      *
      * PathValidationConfig advertises Ed25519 and Ed448 in its default allowed set, but whether they can actually
@@ -263,8 +280,8 @@ final class OpenSSLCrypto extends Crypto
         $sig = $signature->bitString()
             ->string();
         if (self::opensslSupportsEdDSA($oid)) {
-            $result = openssl_verify($data, $sig, (string) $pubkey_info->toPEM(), 0);
-            if ($result === -1) {
+            $result = @openssl_verify($data, $sig, $this->loadPublicKey($pubkey_info), 0);
+            if ($result !== 1 && $result !== 0) {
                 throw new RuntimeException('openssl_verify() failed: ' . $this->_getLastError());
             }
             return $result === 1;
