@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X509\CertificationPath\PathValidation;
 
+use function array_intersect;
 use function array_slice;
 use function array_values;
 use function count;
@@ -15,6 +16,7 @@ use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use SpomkyLabs\Pki\X501\StringPrep\Exception\StringPreparationException;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
+use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePoliciesExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees;
@@ -161,8 +163,10 @@ final class PathValidator
         $this->nameConstraintComparisons = 0;
         $certificates = $this->pathCertificates();
         $n = count($certificates);
-        $state = ValidatorState::initialize($this->config, $this->trustAnchor, $n);
-        if ($this->appliesTrustAnchorConstraints()) {
+        $anchorConstrains = $this->appliesTrustAnchorConstraints();
+        $inputs = $anchorConstrains ? $this->trustAnchorPolicyInputs() : $this->config;
+        $state = ValidatorState::initialize($inputs, $this->trustAnchor, $n);
+        if ($anchorConstrains) {
             $state = $this->processTrustAnchor($state);
         }
         foreach ($certificates as $i => $iValue) {
@@ -179,7 +183,7 @@ final class PathValidator
             throw new LogicException('No certificates.');
         }
         // wrap-up (section 6.1.5.)
-        $state = $this->wrapUp($state, $cert);
+        $state = $this->wrapUp($state, $cert, $inputs->policySet());
         $this->announceIgnoredTrustAnchorConstraints();
         // return outputs
         return $state->getResult($certificates);
@@ -269,8 +273,10 @@ final class PathValidator
      * Apply wrap-up procedure according to RFC 5280 section 6.1.5.
      *
      * @see https://tools.ietf.org/html/rfc5280#section-6.1.5
+     *
+     * @param string[] $initial_policies The user-initial-policy-set
      */
-    private function wrapUp(ValidatorState $state, Certificate $cert): ValidatorState
+    private function wrapUp(ValidatorState $state, Certificate $cert, array $initial_policies): ValidatorState
     {
         $tbs_cert = $cert->tbsCertificate();
         $extensions = $tbs_cert->extensions();
@@ -291,7 +297,7 @@ final class PathValidator
         // (f) process relevant extensions
         $state = $this->processExtensions($state, $cert);
         // (g) intersection of valid_policy_tree and the initial-policy-set
-        $state = $this->calculatePolicyIntersection($state);
+        $state = $this->calculatePolicyIntersection($state, $initial_policies);
         // check that explicit_policy > 0 or valid_policy_tree is set
         if (! ($state->explicitPolicy() > 0 || $state->hasValidPolicyTree())) {
             throw new PathValidationException('No valid policies.');
@@ -767,7 +773,10 @@ final class PathValidator
         return $state;
     }
 
-    private function calculatePolicyIntersection(ValidatorState $state): ValidatorState
+    /**
+     * @param string[] $initial_policies The user-initial-policy-set
+     */
+    private function calculatePolicyIntersection(ValidatorState $state, array $initial_policies): ValidatorState
     {
         // (i) If the valid_policy_tree is NULL, the intersection is NULL
         if (! $state->hasValidPolicyTree()) {
@@ -776,7 +785,6 @@ final class PathValidator
         // (ii) If the valid_policy_tree is not NULL and
         // the user-initial-policy-set is any-policy, the intersection
         // is the entire valid_policy_tree
-        $initial_policies = $this->config->policySet();
         if (in_array(PolicyInformation::OID_ANY_POLICY, $initial_policies, true)) {
             return $state;
         }
@@ -809,8 +817,15 @@ final class PathValidator
 
     private function appliesTrustAnchorConstraints(): bool
     {
-        return $this->config->trustAnchorConstraintsEnforced() === true
-            && (count($this->certificates) > 1 || ! $this->trustAnchorHeadsPath());
+        return $this->config->trustAnchorConstraintsEnforced() === true && $this->trustAnchorAnchorsPath();
+    }
+
+    /**
+     * Whether the trust anchor anchors a path, rather than being validated alone as its own target.
+     */
+    private function trustAnchorAnchorsPath(): bool
+    {
+        return count($this->certificates) > 1 || ! $this->trustAnchorHeadsPath();
     }
 
     private function trustAnchorHeadsPath(): bool
@@ -819,15 +834,22 @@ final class PathValidator
     }
 
     /**
-     * Apply the restrictions that the trust anchor certificate places on the paths it anchors.
+     * Apply the restrictions that the trust anchor certificate places on the paths it anchors, other than the policy
+     * inputs of trustAnchorPolicyInputs().
      *
-     * OpenSSL and Go apply the same ones, and leave the policy extensions of the anchor out as well.
+     * The anchor must have a subject name and no critical extension that the validator does not process, and its name
+     * constraints and pathLenConstraint restrict the path. As OpenSSL and Go do with a root, it is also refused outside
+     * its validity period, and when its basicConstraints or keyUsage deny that it is a CA.
      *
+     * @see https://tools.ietf.org/html/rfc5937#section-2
      * @see https://tools.ietf.org/html/rfc5937#section-3.2
      */
     private function processTrustAnchor(ValidatorState $state): ValidatorState
     {
         $anchor = $this->trustAnchor;
+        if (count($anchor->tbsCertificate()->subject()) === 0) {
+            throw new PathValidationException('The trust anchor certificate has no subject name.');
+        }
         $this->checkValidity($anchor);
         $extensions = $anchor->tbsCertificate()
             ->extensions();
@@ -841,11 +863,71 @@ final class PathValidator
     }
 
     /**
-     * Announce a path that validates only because the constraints of its trust anchor did not apply to it.
+     * Get the configuration with the policy inputs that the trust anchor certificate restricts, or the configuration
+     * itself when it restricts none.
+     *
+     * The certificatePolicies of the anchor narrow the user-initial-policy-set. A requireExplicitPolicy or an
+     * inhibitPolicyMapping field of its policyConstraints, and an inhibitAnyPolicy extension, set the matching initial
+     * input, whatever their value. Its policyMappings are not among its constraints.
+     *
+     * @see https://tools.ietf.org/html/rfc5937#section-2
+     * @see https://tools.ietf.org/html/rfc5937#section-3.2
+     */
+    private function trustAnchorPolicyInputs(): PathValidationConfig
+    {
+        $config = $this->config;
+        $extensions = $this->trustAnchor->tbsCertificate()
+            ->extensions();
+        if ($extensions->hasCertificatePolicies()) {
+            $policySet = self::policySetWithin($config->policySet(), $extensions->certificatePolicies());
+            if ($policySet !== $config->policySet()) {
+                $config = $config->withPolicySet(...$policySet);
+            }
+        }
+        if ($extensions->hasPolicyConstraints()) {
+            $constraints = $extensions->policyConstraints();
+            if ($constraints->hasRequireExplicitPolicy() && ! $config->explicitPolicy()) {
+                $config = $config->withExplicitPolicy(true);
+            }
+            if ($constraints->hasInhibitPolicyMapping() && ! $config->policyMappingInhibit()) {
+                $config = $config->withPolicyMappingInhibit(true);
+            }
+        }
+        if ($extensions->hasInhibitAnyPolicy() && ! $config->anyPolicyInhibit()) {
+            $config = $config->withAnyPolicyInhibit(true);
+        }
+        return $config;
+    }
+
+    /**
+     * Intersect a user-initial-policy-set with the policies of the trust anchor, anyPolicy standing for every policy.
+     *
+     * @param string[] $policySet
+     *
+     * @return string[]
+     */
+    private static function policySetWithin(array $policySet, CertificatePoliciesExtension $anchorPolicies): array
+    {
+        if ($anchorPolicies->hasAnyPolicy()) {
+            return $policySet;
+        }
+        $anchorSet = [];
+        foreach ($anchorPolicies as $policy) {
+            /** @var PolicyInformation $policy */
+            $anchorSet[] = $policy->oid();
+        }
+        if (in_array(PolicyInformation::OID_ANY_POLICY, $policySet, true)) {
+            return $anchorSet;
+        }
+        return array_values(array_intersect($policySet, $anchorSet));
+    }
+
+    /**
+     * Announce a path that validates only because the constraints of its trust anchor did not apply to it as such.
      */
     private function announceIgnoredTrustAnchorConstraints(): void
     {
-        if ($this->config->trustAnchorConstraintsEnforced() !== null || $this->trustAnchorHeadsPath()) {
+        if ($this->config->trustAnchorConstraintsEnforced() !== null || ! $this->trustAnchorAnchorsPath()) {
             return;
         }
         $refusal = $this->trustAnchorConstraintsRefusal();
@@ -853,19 +935,23 @@ final class PathValidator
             return;
         }
         @trigger_error(sprintf(
-            'The constraints of the trust anchor certificate refuse this path: %s They were not applied because the '
-            . 'path does not start with that certificate. Accepting the path is deprecated and it will be refused by '
-            . 'default in 2.0.0. Call PathValidationConfig::withTrustAnchorConstraintsEnforced() with true to apply '
-            . 'them to every path, or with false to ignore them for every path.',
-            $refusal
+            'The constraints of the trust anchor certificate refuse this path: %s %s Accepting the path is deprecated '
+            . 'and it will be refused by default in 2.0.0. Call '
+            . 'PathValidationConfig::withTrustAnchorConstraintsEnforced() with true to apply them to every path, or '
+            . 'with false to ignore them for every path.',
+            $refusal,
+            $this->trustAnchorHeadsPath()
+                ? 'Because the path starts with that certificate, it was checked as a certificate of the path and not '
+                . 'as a trust anchor.'
+                : 'They were not applied because the path does not start with that certificate.'
         ), E_USER_DEPRECATED);
     }
 
     /**
      * Tell why the constraints of the trust anchor refuse the path, or null when they do not.
      *
-     * The path is validated a second time, with the constraints applied, only when the anchor carries constraints
-     * that its certificates must meet. That run reports no deprecation of its own, and what stops it is a refusal.
+     * The checks of the anchor itself are cheap. The path is validated a second time, with the constraints applied,
+     * only when they may refuse it. That run reports no deprecation of its own, and what stops it is a refusal.
      */
     private function trustAnchorConstraintsRefusal(): ?string
     {
@@ -874,9 +960,7 @@ final class PathValidator
             $state = $this->processTrustAnchor(
                 ValidatorState::initialize($this->config, $this->trustAnchor, count($this->certificates))
             );
-            if (count($state->permittedSubtrees()) !== 0
-                || $state->excludedSubtrees() !== null
-                || $state->maxPathLength() < $this->config->maxLength()) {
+            if ($this->trustAnchorConstraintsMayRefuse($state)) {
                 $config = $this->config->withTrustAnchorConstraintsEnforced(true);
                 (new self($this->crypto, $config, ...$this->certificates))->validate();
             }
@@ -886,5 +970,40 @@ final class PathValidator
         } finally {
             restore_error_handler();
         }
+    }
+
+    /**
+     * Whether the constraints of the trust anchor may refuse a path that validates without them.
+     *
+     * A path that starts with the anchor has met its name constraints and pathLenConstraint already, and only the
+     * policy extensions of the anchor act otherwise on it.
+     *
+     * @param ValidatorState $state The state once the anchor is processed
+     */
+    private function trustAnchorConstraintsMayRefuse(ValidatorState $state): bool
+    {
+        if ($this->trustAnchorHeadsPath()) {
+            return $this->trustAnchorCarriesPolicyExtensions();
+        }
+        return count($state->permittedSubtrees()) !== 0
+            || $state->excludedSubtrees() !== null
+            || $state->maxPathLength() < $this->config->maxLength()
+            || $this->trustAnchorPolicyInputs() !== $this->config;
+    }
+
+    /**
+     * Whether the trust anchor carries policy extensions that act otherwise as its constraints than as the extensions
+     * of the first certificate of the path.
+     *
+     * A certificatePolicies holding anyPolicy acts the same either way.
+     */
+    private function trustAnchorCarriesPolicyExtensions(): bool
+    {
+        $extensions = $this->trustAnchor->tbsCertificate()
+            ->extensions();
+        return ($extensions->hasCertificatePolicies() && ! $extensions->certificatePolicies()->hasAnyPolicy())
+            || $extensions->hasPolicyMappings()
+            || $extensions->hasPolicyConstraints()
+            || $extensions->hasInhibitAnyPolicy();
     }
 }

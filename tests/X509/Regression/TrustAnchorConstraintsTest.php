@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\X509\Regression;
 
+use function count;
 use DateTimeImmutable;
 use const E_USER_DEPRECATED;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,10 +29,14 @@ use SpomkyLabs\Pki\X509\Certificate\Extension\BasicConstraintsExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePoliciesExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\InhibitAnyPolicyExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\KeyUsageExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtree;
 use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees;
 use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraintsExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\PolicyConstraintsExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\PolicyMappings\PolicyMapping;
+use SpomkyLabs\Pki\X509\Certificate\Extension\PolicyMappingsExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\SubjectAlternativeNameExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\UnknownExtension;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
@@ -61,6 +66,12 @@ final class TrustAnchorConstraintsTest extends TestCase
     private const NOT_PERMITTED = "Name 'www.bank.tld' is not within the permitted subtrees.";
 
     private const PATH_TOO_LONG = 'Certification path length exceeded.';
+
+    private const NO_VALID_POLICIES = 'No valid policies.';
+
+    private const POLICY_X = '1.3.6.1.4.1.99999.3';
+
+    private const POLICY_Y = '1.3.6.1.4.1.99999.4';
 
     private static ?PrivateKeyInfo $caKey = null;
 
@@ -187,23 +198,84 @@ final class TrustAnchorConstraintsTest extends TestCase
     #[Test]
     public function byDefaultThePathIsValidatedTwiceOnlyWhenTheAnchorCarriesConstraints(): void
     {
-        $anchors = [
-            'no constraint' => [self::root([self::ca()]), 1],
-            'pathLenConstraint above the maximum length' => [self::root([self::ca(5)]), 1],
-            'pathLenConstraint below the maximum length' => [self::root([self::ca(4)]), 2],
-            'name constraints' => [self::root([self::ca(), self::permitsDns('example.com')]), 2],
+        $root = self::root([self::ca(0)]);
+        $interm = self::issued($root, self::$caKey, 'cn=Interm', self::$intermKey, [self::ca()]);
+        $policyRoot = self::root([self::ca(), self::policies(self::POLICY_X)]);
+        $requiring = self::issued(
+            $policyRoot,
+            self::$caKey,
+            'cn=Interm',
+            self::$intermKey,
+            [self::ca(), self::policies(self::POLICY_Y), PolicyConstraintsExtension::create(false, 0)]
+        );
+        $explicit = self::config()->withExplicitPolicy(true);
+        $cases = [
+            'no constraint' => [self::root([self::ca()]), [], self::config(), 1],
+            'pathLenConstraint above the maximum length' => [self::root([self::ca(5)]), [], self::config(), 1],
+            'pathLenConstraint below the maximum length' => [self::root([self::ca(0)]), [], self::config(), 2],
+            'pathLenConstraint the path exceeds' => [$root, [$interm], self::config(), 3],
+            'name constraints' => [self::root([self::ca(), self::permitsDns('example.com')]), [], self::config(), 2],
+            'certificatePolicies' => [$policyRoot, [], self::config(), 2],
+            'certificatePolicies, explicit policy' => [$policyRoot, [], $explicit, 2],
+            'certificatePolicies, policy set within them' => [
+                $policyRoot,
+                [],
+                $explicit->withPolicySet(self::POLICY_X),
+                1,
+            ],
+            'certificatePolicies, requireExplicitPolicy in the path' => [$policyRoot, [$requiring], self::config(), 4],
+            'certificatePolicies holding anyPolicy' => [
+                self::root([self::ca(), self::policies(PolicyInformation::OID_ANY_POLICY)]),
+                [],
+                $explicit,
+                1,
+            ],
         ];
 
-        foreach ($anchors as $label => [$root, $expected]) {
-            $crypto = self::countingCrypto();
-            $path = CertificationPath::create(self::leaf($root, [self::san('www.example.com')]));
+        foreach ($cases as $label => [$anchor, $intermediates, $config, $expected]) {
+            $issuer = $intermediates === [] ? $anchor : $intermediates[0];
+            $key = $intermediates === [] ? self::$caKey : self::$intermKey;
+            $leaf = self::issued($issuer, $key, 'cn=leaf', self::$leafKey, [
+                self::san('www.example.com'),
+                self::policies(self::POLICY_X, self::POLICY_Y),
+            ]);
+            $path = CertificationPath::create(...$intermediates, ...[$leaf]);
 
-            $path->validate(self::config()->withTrustAnchor($root), $crypto);
-            static::assertSame($expected, $crypto->verifications, $label);
+            static::assertSame($expected, self::verifications($path, $config->withTrustAnchor($anchor)), $label);
+            static::assertSame(
+                count($intermediates) + 1,
+                self::verifications($path, $config->withTrustAnchor($anchor)->withTrustAnchorConstraintsEnforced(false)),
+                $label
+            );
+        }
+    }
 
-            $crypto->verifications = 0;
-            $path->validate(self::config()->withTrustAnchor($root)->withTrustAnchorConstraintsEnforced(false), $crypto);
-            static::assertSame(1, $crypto->verifications, $label);
+    #[Test]
+    public function byDefaultAPathThatStartsWithItsAnchorIsValidatedTwiceOnlyForThePolicyExtensionsOfTheAnchor(): void
+    {
+        $any = self::policies(PolicyInformation::OID_ANY_POLICY);
+        $explicit = self::config()->withExplicitPolicy(true);
+        $cases = [
+            'certificatePolicies holding anyPolicy' => [[self::ca(), $any], $explicit, 2],
+            'name constraints' => [[self::ca(), $any, self::permitsDns('example.com')], $explicit, 2],
+            'pathLenConstraint' => [[self::ca(0), $any], $explicit, 2],
+            'certificatePolicies, no explicit policy' => [
+                [self::ca(), self::policies(self::POLICY_X)],
+                self::config(),
+                3,
+            ],
+            'certificatePolicies, explicit policy' => [[self::ca(), self::policies(self::POLICY_X)], $explicit, 3],
+            'inhibitAnyPolicy' => [[self::ca(), $any, InhibitAnyPolicyExtension::create(true, 0)], $explicit, 3],
+            'policyConstraints' => [[self::ca(), $any, PolicyConstraintsExtension::create(true, 0)], self::config(), 3],
+        ];
+
+        foreach ($cases as $label => [$extensions, $config, $expected]) {
+            $root = self::root($extensions);
+            $leaf = self::leaf($root, [self::san('www.example.com'), self::policies(self::POLICY_X)]);
+            $path = CertificationPath::toTarget($leaf, CertificateBundle::create($root));
+
+            static::assertSame($expected, self::verifications($path, $config), $label);
+            static::assertSame([null, []], self::outcome($path, $config), $label);
         }
     }
 
@@ -381,22 +453,269 @@ final class TrustAnchorConstraintsTest extends TestCase
     }
 
     #[Test]
-    public function enforcedConstraintsLeaveThePolicyExtensionsOfTheAnchorOut(): void
+    public function enforcedConstraintsDoNotRequireTheAnchorToAssertAPolicy(): void
     {
-        $policy = '1.3.6.1.4.1.99999.3';
         $root = self::root([self::ca()]);
-        $leaf = self::leaf($root, [CertificatePoliciesExtension::create(false, PolicyInformation::create($policy))]);
+        $leaf = self::leaf($root, [self::policies(self::POLICY_X)]);
         $path = CertificationPath::toTarget($leaf, CertificateBundle::create($root));
         $config = self::config()
             ->withExplicitPolicy(true)
-            ->withPolicySet($policy);
+            ->withPolicySet(self::POLICY_X);
 
-        static::assertSame(['No valid policies.', []], self::outcome($path, $config));
+        static::assertSame([self::NO_VALID_POLICIES, []], self::outcome($path, $config));
+        static::assertSame([self::POLICY_X], self::validPolicies($path, $config->withTrustAnchorConstraintsEnforced(true)));
+    }
 
-        $result = $path->validate($config->withTrustAnchorConstraintsEnforced(true));
+    #[Test]
+    public function enforcedConstraintsApplyThePolicyExtensionsOfTheAnchor(): void
+    {
+        foreach (self::policyRefusals() as $label => [$root, $chain, $config]) {
+            $anchored = self::anchoredPath($root, ...$chain);
+            $unanchored = CertificationPath::create(...$chain);
+            $enforced = $config->withTrustAnchorConstraintsEnforced(true);
+
+            static::assertSame([self::NO_VALID_POLICIES, []], self::outcome($anchored, $config), $label);
+            static::assertSame([self::NO_VALID_POLICIES, []], self::outcome($anchored, $enforced), $label);
+            static::assertSame(
+                [self::NO_VALID_POLICIES, []],
+                self::outcome($unanchored, $enforced->withTrustAnchor($root)),
+                $label
+            );
+            static::assertSame(
+                [null, []],
+                self::outcome($unanchored, $config->withTrustAnchor($root)->withTrustAnchorConstraintsEnforced(false)),
+                $label
+            );
+        }
+    }
+
+    #[Test]
+    public function byDefaultThePolicyExtensionsOfAnAnchorThatWouldRefuseThePathAreAnnounced(): void
+    {
+        foreach (self::policyRefusals() as $label => [$root, $chain, $config]) {
+            [$refusal, $deprecations] = self::outcome(
+                CertificationPath::create(...$chain),
+                $config->withTrustAnchor($root)
+            );
+
+            static::assertNull($refusal, $label);
+            static::assertCount(1, $deprecations, $label);
+            static::assertStringContainsString(
+                'refuse this path: No valid policies. They were not applied because the path does not start with that '
+                . 'certificate.',
+                $deprecations[0],
+                $label
+            );
+        }
+    }
+
+    #[Test]
+    public function enforcedConstraintsAcceptThePathsThatThePoliciesOfTheAnchorAllow(): void
+    {
+        $explicit = self::config()->withExplicitPolicy(true);
+        $narrowing = self::root([self::ca(), self::policies(self::POLICY_X)]);
+        $requiring = self::root([
+            self::ca(),
+            self::policies(PolicyInformation::OID_ANY_POLICY),
+            PolicyConstraintsExtension::create(true, 0),
+        ]);
+        $inhibiting = self::root([
+            self::ca(),
+            self::policies(PolicyInformation::OID_ANY_POLICY),
+            InhibitAnyPolicyExtension::create(true, 0),
+        ]);
+        $interm = self::issued(
+            $inhibiting,
+            self::$caKey,
+            'cn=Interm',
+            self::$intermKey,
+            [self::ca(), self::policies(self::POLICY_Y)]
+        );
+        $any = self::root([self::ca(), self::policies(PolicyInformation::OID_ANY_POLICY, self::POLICY_X)]);
+        $cases = [
+            'policy set within the certificatePolicies' => [
+                $narrowing,
+                [self::leaf($narrowing, [self::policies(self::POLICY_X)])],
+                $explicit->withPolicySet(self::POLICY_X),
+                [self::POLICY_X],
+            ],
+            'policy of the path within the certificatePolicies' => [
+                $narrowing,
+                [self::leaf($narrowing, [self::policies(self::POLICY_X)])],
+                $explicit,
+                [self::POLICY_X],
+            ],
+            'requireExplicitPolicy met' => [
+                $requiring,
+                [self::leaf($requiring, [self::policies(self::POLICY_X)])],
+                self::config(),
+                [self::POLICY_X],
+            ],
+            'inhibitAnyPolicy met' => [
+                $inhibiting,
+                [$interm, self::issued($interm, self::$intermKey, 'cn=leaf', self::$leafKey, [
+                    self::policies(self::POLICY_Y),
+                ])],
+                $explicit,
+                [self::POLICY_Y],
+            ],
+            'certificatePolicies holding anyPolicy' => [
+                $any,
+                [self::leaf($any, [self::policies(self::POLICY_Y)])],
+                $explicit->withPolicySet(self::POLICY_Y),
+                [self::POLICY_Y],
+            ],
+        ];
+
+        foreach ($cases as $label => [$root, $chain, $config, $policies]) {
+            $enforced = $config->withTrustAnchorConstraintsEnforced(true);
+
+            static::assertSame($policies, self::validPolicies(self::anchoredPath($root, ...$chain), $enforced), $label);
+            static::assertSame(
+                $policies,
+                self::validPolicies(CertificationPath::create(...$chain), $enforced->withTrustAnchor($root)),
+                $label
+            );
+            static::assertSame([null, []], self::outcome(self::anchoredPath($root, ...$chain), $config), $label);
+            static::assertSame(
+                [null, []],
+                self::outcome(CertificationPath::create(...$chain), $config->withTrustAnchor($root)),
+                $label
+            );
+        }
+    }
+
+    #[Test]
+    public function enforcedConstraintsNarrowThePolicySetToThePoliciesOfTheAnchor(): void
+    {
+        $root = self::root([self::ca(), self::policies(self::POLICY_X)]);
+        $both = CertificationPath::create(self::leaf($root, [self::policies(self::POLICY_X, self::POLICY_Y)]));
+        $other = CertificationPath::create(self::leaf($root, [self::policies(self::POLICY_Y)]));
+        $config = self::config()->withTrustAnchor($root);
+        $enforced = $config->withTrustAnchorConstraintsEnforced(true);
+
+        static::assertSame([self::POLICY_X, self::POLICY_Y], self::validPolicies($both, $config));
+        static::assertSame([self::POLICY_X], self::validPolicies($both, $enforced));
+        static::assertSame([self::POLICY_Y], self::validPolicies($other, $config));
+        static::assertSame([], self::validPolicies($other, $enforced));
+        static::assertSame([null, []], self::outcome($other, $config));
+    }
+
+    #[Test]
+    public function enforcedConstraintsSetThePolicyInputsWhateverTheValueTheAnchorGivesThem(): void
+    {
+        $requiring = self::root([self::ca(), PolicyConstraintsExtension::create(true, 3)]);
+        $requiringInterm = self::issued($requiring, self::$caKey, 'cn=Interm', self::$intermKey, [self::ca()]);
+        $inhibiting = self::root([
+            self::ca(),
+            self::policies(PolicyInformation::OID_ANY_POLICY),
+            InhibitAnyPolicyExtension::create(true, 1),
+        ]);
+        $inhibitingInterm = self::issued(
+            $inhibiting,
+            self::$caKey,
+            'cn=Interm',
+            self::$intermKey,
+            [self::ca(), self::policies(PolicyInformation::OID_ANY_POLICY)]
+        );
+        $cases = [
+            'requireExplicitPolicy 3' => [
+                $requiring,
+                [
+                    $requiringInterm,
+                    self::issued($requiringInterm, self::$intermKey, 'cn=leaf', self::$leafKey, []),
+                ],
+                self::config(),
+            ],
+            'inhibitAnyPolicy 1' => [
+                $inhibiting,
+                [
+                    $inhibitingInterm,
+                    self::issued($inhibitingInterm, self::$intermKey, 'cn=leaf', self::$leafKey, [
+                        self::policies(self::POLICY_Y),
+                    ]),
+                ],
+                self::config()->withExplicitPolicy(true),
+            ],
+        ];
+
+        foreach ($cases as $label => [$root, $chain, $config]) {
+            $path = self::anchoredPath($root, ...$chain);
+
+            static::assertSame(
+                [self::NO_VALID_POLICIES, []],
+                self::outcome($path, $config->withTrustAnchorConstraintsEnforced(true)),
+                $label
+            );
+            static::assertSame([null, []], self::outcome($path, $config->withTrustAnchorConstraintsEnforced(false)));
+
+            [$refusal, $deprecations] = self::outcome($path, $config);
+            static::assertNull($refusal, $label);
+            static::assertSame([
+                'The constraints of the trust anchor certificate refuse this path: ' . self::NO_VALID_POLICIES
+                . ' Because the path starts with that certificate, it was checked as a certificate of the path and '
+                . 'not as a trust anchor. Accepting the path is deprecated and it will be refused by default in '
+                . '2.0.0. Call PathValidationConfig::withTrustAnchorConstraintsEnforced() with true to apply them to '
+                . 'every path, or with false to ignore them for every path.',
+            ], $deprecations, $label);
+        }
+    }
+
+    #[Test]
+    public function onceChosenThePolicyMappingsOfTheAnchorDoNotApply(): void
+    {
+        $root = self::root([
+            self::ca(),
+            self::policies(self::POLICY_X),
+            PolicyMappingsExtension::create(true, PolicyMapping::create(self::POLICY_X, self::POLICY_Y)),
+        ]);
+        $interm = self::issued(
+            $root,
+            self::$caKey,
+            'cn=Interm',
+            self::$intermKey,
+            [self::ca(), self::policies(self::POLICY_Y)]
+        );
+        $leaf = self::issued($interm, self::$intermKey, 'cn=leaf', self::$leafKey, [self::policies(self::POLICY_Y)]);
+        $path = self::anchoredPath($root, $interm, $leaf);
+        $config = self::config()
+            ->withExplicitPolicy(true)
+            ->withPolicySet(self::POLICY_X);
+
+        [$refusal, $deprecations] = self::outcome($path, $config);
+        static::assertNull($refusal);
+        static::assertCount(1, $deprecations);
+        static::assertStringContainsString('refuse this path: ' . self::NO_VALID_POLICIES, $deprecations[0]);
+        foreach ([true, false] as $flag) {
+            static::assertSame(
+                [self::NO_VALID_POLICIES, []],
+                self::outcome($path, $config->withTrustAnchorConstraintsEnforced($flag))
+            );
+        }
+    }
+
+    #[Test]
+    public function enforcedConstraintsRefuseAnAnchorWithoutSubjectName(): void
+    {
+        $nameless = TBSCertificate::create(Name::create(), self::$caKey->publicKeyInfo(), Name::create(), self::validity())
+            ->withSerialNumber('1')
+            ->withAdditionalExtensions(self::ca())
+            ->sign(SHA256WithRSAEncryptionAlgorithmIdentifier::create(), self::$caKey);
+        $path = CertificationPath::create(self::leaf($nameless));
+        $config = self::config()->withTrustAnchor($nameless);
+
         static::assertSame(
-            [$policy],
-            array_map(static fn (PolicyInformation $info) => $info->oid(), $result->policies())
+            ['The trust anchor certificate has no subject name.', []],
+            self::outcome($path, $config->withTrustAnchorConstraintsEnforced(true))
+        );
+        static::assertSame([null, []], self::outcome($path, $config->withTrustAnchorConstraintsEnforced(false)));
+
+        [$refusal, $deprecations] = self::outcome($path, $config);
+        static::assertNull($refusal);
+        static::assertCount(1, $deprecations);
+        static::assertStringContainsString(
+            'refuse this path: The trust anchor certificate has no subject name. They were not applied',
+            $deprecations[0]
         );
     }
 
@@ -441,6 +760,103 @@ final class TrustAnchorConstraintsTest extends TestCase
                 $anchored,
             ],
         ];
+    }
+
+    /**
+     * Paths that the policy extensions of their anchor refuse once they are its constraints.
+     *
+     * @return array<string, array{Certificate, list<Certificate>, PathValidationConfig}>
+     */
+    private static function policyRefusals(): array
+    {
+        $requiring = self::root([self::ca(), PolicyConstraintsExtension::create(true, 0)]);
+        $narrowing = self::root([self::ca(), self::policies(self::POLICY_X)]);
+        $inhibiting = self::root([
+            self::ca(),
+            self::policies(PolicyInformation::OID_ANY_POLICY),
+            InhibitAnyPolicyExtension::create(true, 0),
+        ]);
+        $anyPolicyInterm = self::issued(
+            $inhibiting,
+            self::$caKey,
+            'cn=Interm',
+            self::$intermKey,
+            [self::ca(), self::policies(PolicyInformation::OID_ANY_POLICY)]
+        );
+        $mappingInhibiting = self::root([
+            self::ca(),
+            self::policies(PolicyInformation::OID_ANY_POLICY),
+            PolicyConstraintsExtension::create(true, null, 0),
+        ]);
+        $mappingInterm = self::issued(
+            $mappingInhibiting,
+            self::$caKey,
+            'cn=Interm',
+            self::$intermKey,
+            [
+                self::ca(),
+                self::policies(self::POLICY_X),
+                PolicyMappingsExtension::create(true, PolicyMapping::create(self::POLICY_X, self::POLICY_Y)),
+            ]
+        );
+        $explicit = self::config()->withExplicitPolicy(true);
+
+        return [
+            'requireExplicitPolicy 0' => [$requiring, [self::leaf($requiring)], self::config()],
+            'certificatePolicies outside the policy set' => [
+                $narrowing,
+                [self::leaf($narrowing, [self::policies(self::POLICY_Y)])],
+                $explicit->withPolicySet(self::POLICY_Y),
+            ],
+            'inhibitAnyPolicy 0' => [
+                $inhibiting,
+                [
+                    $anyPolicyInterm,
+                    self::issued($anyPolicyInterm, self::$intermKey, 'cn=leaf', self::$leafKey, [
+                        self::policies(self::POLICY_Y),
+                    ]),
+                ],
+                $explicit,
+            ],
+            'inhibitPolicyMapping 0' => [
+                $mappingInhibiting,
+                [
+                    $mappingInterm,
+                    self::issued($mappingInterm, self::$intermKey, 'cn=leaf', self::$leafKey, [
+                        self::policies(self::POLICY_Y),
+                    ]),
+                ],
+                $explicit->withPolicySet(self::POLICY_X),
+            ],
+        ];
+    }
+
+    private static function anchoredPath(Certificate $root, Certificate ...$chain): CertificationPath
+    {
+        $target = array_pop($chain);
+
+        return CertificationPath::toTarget($target, CertificateBundle::create($root), CertificateBundle::create(...$chain));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function validPolicies(CertificationPath $path, PathValidationConfig $config): array
+    {
+        return array_map(static fn (PolicyInformation $info): string => $info->oid(), $path->validate($config)->policies());
+    }
+
+    private static function verifications(CertificationPath $path, PathValidationConfig $config): int
+    {
+        $crypto = self::countingCrypto();
+        set_error_handler(static fn (): bool => true, E_USER_DEPRECATED);
+        try {
+            $path->validate($config, $crypto);
+        } finally {
+            restore_error_handler();
+        }
+
+        return $crypto->verifications;
     }
 
     private static function countingCrypto(): Crypto
@@ -608,6 +1024,14 @@ final class TrustAnchorConstraintsTest extends TestCase
         return NameConstraintsExtension::create(
             true,
             GeneralSubtrees::create(GeneralSubtree::create(DNSName::create($name)))
+        );
+    }
+
+    private static function policies(string ...$oids): CertificatePoliciesExtension
+    {
+        return CertificatePoliciesExtension::create(
+            false,
+            ...array_map(static fn (string $oid): PolicyInformation => PolicyInformation::create($oid), $oids)
         );
     }
 

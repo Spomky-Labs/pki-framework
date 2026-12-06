@@ -255,16 +255,20 @@ final class PathValidationConfig
      * Either way, the anchor is not processed as a certificate of the path: its signature is not verified, it may be
      * a version 1 certificate, and a path that starts with it is validated from the next certificate.
      *
-     * With true, the name constraints and the pathLenConstraint of the anchor restrict the whole path, and the anchor
-     * is refused when it is outside its validity period, when its basicConstraints or keyUsage deny that it is a CA,
-     * or when it carries a critical extension that the validator does not process. Its policy extensions are not
-     * applied. With false, only its subject name and public key are used.
+     * With true, the constraints of the anchor apply as RFC 5937 describes. Its name constraints and pathLenConstraint
+     * restrict the whole path. Its certificatePolicies narrow the policy set of withPolicySet(), and a
+     * requireExplicitPolicy or inhibitPolicyMapping field of its policyConstraints, or an inhibitAnyPolicy extension,
+     * sets withExplicitPolicy(), withPolicyMappingInhibit() or withAnyPolicyInhibit() for the path. The anchor is
+     * refused when it has no subject name, when it carries a critical extension that the validator does not process,
+     * and, as OpenSSL and Go refuse a root, when it is outside its validity period or when its basicConstraints or
+     * keyUsage deny that it is a CA. With false, only its subject name and public key are used.
      *
      * Without a choice, the anchor's constraints apply only when the path starts with the anchor certificate, which
-     * is the case of a path built by CertificationPath::toTarget(). A path that validates only because they did not
-     * apply triggers a deprecation notice: they apply to every path by default in 2.0.0.
+     * is the case of a path built by CertificationPath::toTarget(), and then as those of a certificate of the path. A
+     * path that validates only because they did not apply as the constraints of the anchor triggers a deprecation
+     * notice: they apply to every path by default in 2.0.0.
      *
-     * @see https://tools.ietf.org/html/rfc5937
+     * @see https://tools.ietf.org/html/rfc5937#section-3.2
      */
     public function withTrustAnchorConstraintsEnforced(bool $flag): self
     {
