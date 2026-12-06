@@ -1,4 +1,9 @@
-# Public Key Infrastructure
+<picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Spomky-Labs/brand/main/4-Web/svg/marques-de-projet/marque-pki-framework-inverse.svg">
+    <img alt="PKI Framework" width="296" height="48" src="https://raw.githubusercontent.com/Spomky-Labs/brand/main/4-Web/svg/marques-de-projet/marque-pki-framework-couleur.svg">
+</picture>
+
+X.509 certificates, ASN.1 and public key infrastructure.
 
 [![CI](https://github.com/Spomky-Labs/pki-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/Spomky-Labs/pki-framework/actions/workflows/ci.yml)
 
@@ -20,6 +25,17 @@ A PHP Framework
 * [RFC 7468](https://tools.ietf.org/html/rfc7468) textual encodings of cryptographic structures _(PEM)_.
 * Various ASN.1 types for cryptographic applications.
 * Cryptography support for various PKCS applications.
+
+## Documentation
+
+The documentation is at **<https://docs.spomky-labs.com/pki/>**, one version per maintained branch.
+
+* [Installation](https://docs.spomky-labs.com/pki/latest/introduction/installation/)
+* [Provided features](https://docs.spomky-labs.com/pki/latest/introduction/provided-features/) — what the framework covers, and what it does not.
+* [Encoding and decoding](https://docs.spomky-labs.com/pki/latest/asn1/encoding-and-decoding/) — ASN.1 and DER.
+* [Reading a certificate](https://docs.spomky-labs.com/pki/latest/certificates/reading-a-certificate/)
+* [Validating a path](https://docs.spomky-labs.com/pki/latest/certification-paths/validating-a-path/) — and what validation does not do.
+* [Security recommendations](https://docs.spomky-labs.com/pki/latest/introduction/security-recommendations/)
 
 ## Requirements
 

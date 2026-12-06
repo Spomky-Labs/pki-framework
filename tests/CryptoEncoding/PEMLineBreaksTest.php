@@ -37,6 +37,8 @@ final class PEMLineBreaksTest extends TestCase
 {
     private const LOW_BACKTRACK_LIMIT = '1000';
 
+    private const HEADER_LINE = '/^[A-Za-z0-9][A-Za-z0-9-]*:/';
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -56,6 +58,10 @@ final class PEMLineBreaksTest extends TestCase
         yield 'a run before a truncated END line' => [
             "-----BEGIN A-----\n" . str_repeat("\n", 2000) . '-----END A----',
         ];
+        yield 'runs before RFC 1421 headers' => [
+            str_repeat("-----BEGIN A-----\n" . str_repeat("\n", 900) . "A: 1\n\nQUJD\n", 11),
+        ];
+        yield 'a run after RFC 1421 headers' => ["-----BEGIN A-----\nA: 1\n\n" . str_repeat("\n", 5000)];
     }
 
     #[Test]
@@ -243,6 +249,9 @@ final class PEMLineBreaksTest extends TestCase
             "-----BEGIN A-----\n" . str_repeat("\n", 5000) . "QQ==\n" . str_repeat("\r\n", 5000) . '-----END A-----',
             'A',
         ];
+        yield 'headers and a line break' => ["-----BEGIN A-----\nA: 1\n\n\n-----END A-----", null];
+        yield 'headers and a space' => ["-----BEGIN A-----\nA: 1\n\n \n-----END A-----", ''];
+        yield 'headers and one byte' => ["-----BEGIN A-----\r\n\r\nA: 1\r\n\r\nQQ==\r\n-----END A-----", 'A'];
         yield 'one byte after an empty block' => [
             "-----BEGIN A-----\n-----END A-----\n-----BEGIN A-----\nQQ==\n-----END A-----",
             'A',
@@ -320,7 +329,7 @@ final class PEMLineBreaksTest extends TestCase
     }
 
     /**
-     * Read the blocks line by line, independently of the pattern under test.
+     * Read the blocks line by line, independently of the pattern under test, skipping RFC 1421 headers.
      *
      * @return list<array{string, string}>
      */
@@ -329,6 +338,7 @@ final class PEMLineBreaksTest extends TestCase
         $blocks = [];
         $label = null;
         $payload = '';
+        $inHeaders = false;
         foreach (explode("\n", $lf) as $line) {
             if ($label === null && preg_match('/^-----BEGIN (.+)-----$/', $line, $match) === 1) {
                 $label = $match[1];
@@ -338,6 +348,10 @@ final class PEMLineBreaksTest extends TestCase
                 static::assertIsString($data);
                 $blocks[] = [$label, $data];
                 $label = null;
+            } elseif ($label !== null && $payload === '' && preg_match(self::HEADER_LINE, $line) === 1) {
+                $inHeaders = true;
+            } elseif ($label !== null && $inHeaders && trim($line) === '') {
+                $inHeaders = false;
             } elseif ($label !== null) {
                 $payload .= trim($line);
             }

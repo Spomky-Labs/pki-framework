@@ -62,7 +62,7 @@
     },
     "suggest": {
         "ext-openssl": "For OpenSSL based cyphering",
-        "ext-sodium": "To verify Ed25519 signatures where the OpenSSL extension has no EdDSA",
+        "ext-sodium": "To verify Ed25519 signatures and derive missing Ed25519 and X25519 public keys where the OpenSSL extension cannot",
         "ext-gmp": "For better performance (or BCMath)",
         "ext-bcmath": "For better performance (or GMP)"
     },
