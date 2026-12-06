@@ -245,6 +245,10 @@ abstract class Extension implements Stringable
 
     /**
      * Initialize from ASN.1.
+     *
+     * The extnValue of a known extension holds the DER encoding of exactly one value. The decoder of each
+     * extension reads the first value only, so octets after it would be ignored: they are refused instead.
+     * The value of an unknown extension is kept as it is.
      */
     public static function fromASN1(Sequence $seq): self
     {
@@ -273,8 +277,6 @@ abstract class Extension implements Stringable
             ->asOctetString()
             ->string();
         if (array_key_exists($extnID, self::MAP_OID_TO_CLASS)) {
-            // extnValue holds the DER encoding of exactly one value: octets after it would be ignored by the
-            // decoder of the extension, which reads the first value only
             $end = 0;
             Element::fromDER($data, $end);
             if ($end !== strlen($data)) {
