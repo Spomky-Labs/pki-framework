@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\X509\Certificate\Extension;
 
 use function array_key_exists;
 use function count;
+use const E_USER_DEPRECATED;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
@@ -247,8 +248,9 @@ abstract class Extension implements Stringable
      * Initialize from ASN.1.
      *
      * The extnValue of a known extension holds the DER encoding of exactly one value. The decoder of each
-     * extension reads the first value only, so octets after it would be ignored: they are refused instead.
-     * The value of an unknown extension is kept as it is.
+     * extension reads the first value only and ignores any data after it. Such data is deprecated: it raises a
+     * deprecation notice naming the extension, and will be refused in 2.0.0. The value of an unknown extension is
+     * kept as it is.
      */
     public static function fromASN1(Sequence $seq): self
     {
@@ -277,13 +279,18 @@ abstract class Extension implements Stringable
             ->asOctetString()
             ->string();
         if (array_key_exists($extnID, self::MAP_OID_TO_CLASS)) {
+            $cls = self::MAP_OID_TO_CLASS[$extnID];
+            $extension = $cls::fromDER($data, $critical);
             $end = 0;
             Element::fromDER($data, $end);
             if ($end !== strlen($data)) {
-                throw new DecodeException(sprintf('Extension %s has trailing data after its value.', $extnID));
+                @trigger_error(sprintf(
+                    'Data after the value of extension %s is deprecated and will be refused in 2.0.0. Only the '
+                    . 'first value is read.',
+                    $extnID
+                ), E_USER_DEPRECATED);
             }
-            $cls = self::MAP_OID_TO_CLASS[$extnID];
-            return $cls::fromDER($data, $critical);
+            return $extension;
         }
         return UnknownExtension::fromRawString($extnID, $critical, $data);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\X509\Regression;
 
+use const E_USER_DEPRECATED;
 use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,6 +29,7 @@ use SpomkyLabs\Pki\X501\ASN1\Name;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\BasicConstraintsExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\KeyUsageExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\UnknownExtension;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Validity;
@@ -38,8 +40,9 @@ use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
 use function sprintf;
 
 /**
- * extnValue holds the DER encoding of exactly one value, but the decoder of a known extension read the first value
- * and ignored whatever followed, so basicConstraints SEQUENCE {} || SEQUENCE { TRUE } decoded as cA FALSE.
+ * extnValue holds the DER encoding of exactly one value, but the decoder of a known extension reads the first value
+ * and ignores whatever follows, so basicConstraints SEQUENCE {} || SEQUENCE { TRUE } decodes as cA FALSE. Such a
+ * value is still read that way, with a deprecation notice naming the extension, and will be refused in 2.0.0.
  *
  * @internal
  */
@@ -64,72 +67,170 @@ final class ExtensionTrailingDataTest extends TestCase
 
     #[Test]
     #[DataProvider('trailingProvider')]
-    public function aKnownExtensionWithTrailingDataIsRefused(string $oid, string $value, bool $critical): void
+    public function aKnownExtensionWithTrailingDataIsDeprecated(string $oid, string $value, bool $critical): void
     {
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage(sprintf('Extension %s has trailing data after its value.', $oid));
-        Extension::fromASN1(self::extension($oid, $value, $critical));
+        [$ext, $notices] = self::decode(static fn () => Extension::fromASN1(self::extension($oid, $value, $critical)));
+
+        static::assertSame($oid, $ext->oid());
+        static::assertSame($critical, $ext->isCritical());
+        static::assertSame([self::notice($oid)], $notices);
     }
 
     #[Test]
-    public function aKnownExtensionWithoutTrailingDataStillDecodes(): void
+    public function theFirstBasicConstraintsValueIsRead(): void
     {
-        $ext = Extension::fromASN1(
-            self::extension('2.5.29.19', Sequence::create(Boolean::create(true))->toDER(), true)
+        $value = Sequence::create()->toDER() . Sequence::create(Boolean::create(true))->toDER();
+
+        [$ext] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.19', $value, true)));
+
+        static::assertInstanceOf(BasicConstraintsExtension::class, $ext);
+        static::assertFalse($ext->isCA());
+    }
+
+    #[Test]
+    public function theFirstKeyUsageValueIsRead(): void
+    {
+        $value = BitString::create("\x80", 7)->toDER() . BitString::create("\x04", 2)->toDER();
+
+        [$ext] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.15', $value, true)));
+
+        static::assertInstanceOf(KeyUsageExtension::class, $ext);
+        static::assertTrue($ext->isDigitalSignature());
+        static::assertFalse($ext->isKeyCertSign());
+    }
+
+    #[Test]
+    public function aKnownExtensionWithoutTrailingDataIsSilent(): void
+    {
+        [$ext, $notices] = self::decode(
+            static fn () => Extension::fromASN1(
+                self::extension('2.5.29.19', Sequence::create(Boolean::create(true))->toDER(), true)
+            )
         );
+
         static::assertInstanceOf(BasicConstraintsExtension::class, $ext);
         static::assertTrue($ext->isCA());
+        static::assertSame([], $notices);
     }
 
     #[Test]
-    public function anUnknownExtensionKeepsItsRawValue(): void
+    public function anUnknownExtensionKeepsItsRawValueSilently(): void
     {
-        $ext = Extension::fromASN1(self::extension('1.2.3.4', "\x05\x00\xAA", true));
+        [$ext, $notices] = self::decode(
+            static fn () => Extension::fromASN1(self::extension('1.2.3.4', "\x05\x00\xAA", true))
+        );
+
         static::assertInstanceOf(UnknownExtension::class, $ext);
         static::assertSame("\x05\x00\xAA", $ext->extensionValue());
+        static::assertSame([], $notices);
     }
 
     #[Test]
-    public function aSignedCertificateWithTrailingDataInAnExtensionIsRefused(): void
+    public function anUnreadableValueIsStillRefused(): void
+    {
+        $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage('Length 5 overflows data, 3 bytes left.');
+        Extension::fromASN1(self::extension('2.5.29.19', "\x30\x05\x01\x01\xFF", true));
+    }
+
+    #[Test]
+    public function aSignedCertificateWithTrailingDataInAnExtensionIsDeprecated(): void
     {
         $der = self::certificate(self::extension('2.5.29.17', self::twoSubjectAltNames(), false));
 
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage('Extension 2.5.29.17 has trailing data after its value.');
-        Certificate::fromDER($der);
+        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER($der));
+
+        $names = $cert->tbsCertificate()->extensions()->subjectAlternativeName()->names();
+        static::assertCount(1, $names);
+        static::assertSame('a.example', $names->firstDNS());
+        static::assertSame([self::notice('2.5.29.17')], $notices);
     }
 
     #[Test]
-    public function aSignedCertificateWithoutTrailingDataStillDecodes(): void
+    public function aSignedCertificateWithoutTrailingDataIsSilent(): void
     {
         $der = self::certificate(self::extension('2.5.29.17', self::subjectAltName('a.example'), false));
 
-        $names = Certificate::fromDER($der)->tbsCertificate()->extensions()->subjectAlternativeName()->names();
-        static::assertSame('a.example', $names->firstDNS());
+        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER($der));
+
+        static::assertSame(
+            'a.example',
+            $cert->tbsCertificate()
+                ->extensions()
+                ->subjectAlternativeName()
+                ->names()
+                ->firstDNS()
+        );
+        static::assertSame([], $notices);
     }
 
     #[Test]
-    public function aCertificationRequestWithTrailingDataInARequestedExtensionIsRefused(): void
+    public function aCertificationRequestWithTrailingDataInARequestedExtensionIsDeprecated(): void
     {
         $der = self::certificationRequest(self::extension('2.5.29.17', self::twoSubjectAltNames(), false));
 
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage('Extension 2.5.29.17 has trailing data after its value.');
-        CertificationRequest::fromDER($der);
+        [$csr, $notices] = self::decode(static fn () => CertificationRequest::fromDER($der));
+
+        $names = self::requestedSubjectAltNames($csr);
+        static::assertCount(1, $names);
+        static::assertSame('a.example', $names->firstDNS());
+        static::assertSame([self::notice('2.5.29.17')], $notices);
     }
 
     #[Test]
-    public function aCertificationRequestWithoutTrailingDataStillDecodes(): void
+    public function aCertificationRequestWithoutTrailingDataIsSilent(): void
     {
         $der = self::certificationRequest(self::extension('2.5.29.17', self::subjectAltName('a.example'), false));
 
-        $names = CertificationRequest::fromDER($der)->certificationRequestInfo()
+        [$csr, $notices] = self::decode(static fn () => CertificationRequest::fromDER($der));
+
+        static::assertSame('a.example', self::requestedSubjectAltNames($csr)->firstDNS());
+        static::assertSame([], $notices);
+    }
+
+    /**
+     * Run the decoding, collecting the deprecation notices it raises.
+     *
+     * @template T
+     *
+     * @param callable(): T $decode
+     *
+     * @return array{T, list<string>}
+     */
+    private static function decode(callable $decode): array
+    {
+        $notices = [];
+        set_error_handler(static function (int $errno, string $message) use (&$notices): bool {
+            $notices[] = $message;
+            return true;
+        }, E_USER_DEPRECATED);
+
+        try {
+            $result = $decode();
+        } finally {
+            restore_error_handler();
+        }
+
+        return [$result, $notices];
+    }
+
+    private static function notice(string $oid): string
+    {
+        return sprintf(
+            'Data after the value of extension %s is deprecated and will be refused in 2.0.0. Only the '
+            . 'first value is read.',
+            $oid
+        );
+    }
+
+    private static function requestedSubjectAltNames(CertificationRequest $csr): GeneralNames
+    {
+        return $csr->certificationRequestInfo()
             ->attributes()
             ->extensionRequest()
             ->extensions()
             ->subjectAlternativeName()
             ->names();
-        static::assertSame('a.example', $names->firstDNS());
     }
 
     private static function subjectAltName(string $name): string
