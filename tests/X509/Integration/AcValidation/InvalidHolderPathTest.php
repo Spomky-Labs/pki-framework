@@ -64,6 +64,10 @@ final class InvalidHolderPathTest extends TestCase
         self::$_ac = null;
     }
 
+    /**
+     * The message is the same for every failure of the holder path, an expired PKC included, so the cause is checked
+     * as well: without its intermediate CA, the signature of the holder PKC cannot be verified.
+     */
     #[Test]
     public function validate()
     {
@@ -72,6 +76,11 @@ final class InvalidHolderPathTest extends TestCase
         $validator = ACValidator::create(self::$_ac, $config);
         $this->expectException(X509ValidationException::class);
         $this->expectExceptionMessage('Failed to validate holder PKC\'s certification path.');
-        $validator->validate();
+        try {
+            $validator->validate();
+        } catch (X509ValidationException $e) {
+            static::assertSame("Certificate signature doesn't match.", $e->getPrevious()?->getMessage());
+            throw $e;
+        }
     }
 }

@@ -131,6 +131,10 @@ final class AttributeCertificateValidationTest extends TestCase
         );
     }
 
+    /**
+     * The message is the same for every failure of the holder path, an expired PKC included, so the cause is checked
+     * as well.
+     */
     #[Test]
     public function theCallersMaximumPathLengthIsHonoured(): void
     {
@@ -141,7 +145,12 @@ final class AttributeCertificateValidationTest extends TestCase
 
         $this->expectException(ACValidationException::class);
         $this->expectExceptionMessage("Failed to validate holder PKC's certification path.");
-        ACValidator::create(self::$ac, $config)->validate();
+        try {
+            ACValidator::create(self::$ac, $config)->validate();
+        } catch (ACValidationException $e) {
+            static::assertSame('Certification path length exceeded.', $e->getPrevious()?->getMessage());
+            throw $e;
+        }
     }
 
     #[Test]
