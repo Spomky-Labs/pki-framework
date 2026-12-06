@@ -11,6 +11,7 @@ use function func_num_args;
 use function is_int;
 use function mb_strlen;
 use function ord;
+use const PHP_INT_MAX;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Feature\Encodable;
 use function sprintf;
@@ -75,8 +76,9 @@ final class Identifier implements Encodable
     /**
      * Content type tag.
      *
-     * An int whenever the number fits in one, as every decoded tag does: a BigInteger for each decoded element costs
-     * about 180 bytes. Only a number beyond the int range given to create() is kept as a BigInteger.
+     * An int whenever the number fits in one: a BigInteger for each decoded element costs about 180 bytes. Only a
+     * number beyond the int range is kept as a BigInteger: one given to create(), or a decoded one on a 32-bit
+     * platform.
      */
     private int|BigInteger $_tag;
 
@@ -295,14 +297,16 @@ final class Identifier implements Encodable
     /**
      * Parse long form tag.
      *
-     * At most MAX_BASE128_OCTETS octets of seven bits are read, that is 63 bits: the number always fits in an int.
+     * The number is accumulated as an int while the next seven bits fit, which they always do on a 64-bit platform:
+     * at most MAX_BASE128_OCTETS octets of seven bits are read, that is 63 bits. On a 32-bit platform, a longer number
+     * goes on as a BigInteger instead of wrapping around.
      *
      * @param string $data DER data
      * @param int $offset Reference to the variable containing offset to data
      *
-     * @return int Tag number
+     * @return BigInteger|int Tag number
      */
-    private static function decodeLongFormTag(string $data, int &$offset): int
+    private static function decodeLongFormTag(string $data, int &$offset): BigInteger|int
     {
         $datalen = mb_strlen($data, '8bit');
         $tag = 0;
@@ -322,14 +326,17 @@ final class Identifier implements Encodable
                 throw new DecodeException('Leading zero octet in a long form tag number.');
             }
             $first = false;
-            $tag = ($tag << 7) | (0x7F & $byte);
+            if (is_int($tag) && $tag > PHP_INT_MAX >> 7) {
+                $tag = BigInteger::of($tag);
+            }
+            $tag = is_int($tag) ? ($tag << 7) | (0x7F & $byte) : $tag->shiftedLeft(7)->or(0x7F & $byte);
             // last byte has bit 8 set to zero
             if ((0x80 & $byte) === 0) {
                 break;
             }
         }
         // a tag number below 31 must use the short form (X.690 sect. 8.1.2.3)
-        if ($tag < 0x1F) {
+        if (is_int($tag) && $tag < 0x1F) {
             throw new DecodeException('Tag number must be encoded in the short form.');
         }
         return $tag;
