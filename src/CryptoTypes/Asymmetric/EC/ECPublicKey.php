@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\CryptoTypes\Asymmetric\EC;
 
 use function array_key_exists;
+use const E_USER_DEPRECATED;
 use function in_array;
 use InvalidArgumentException;
 use LogicException;
@@ -20,6 +21,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\ECPublicKeyAlgorit
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\AlgorithmIdentifierType;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
+use function sprintf;
 use UnexpectedValueException;
 
 /**
@@ -47,6 +49,7 @@ final class ECPublicKey extends PublicKey
             throw new InvalidArgumentException('Invalid ECPoint.');
         }
         $this->ecPoint = $ecPoint;
+        $this->checkLength();
     }
 
     public static function create(string $ecPoint, ?string $namedCurve = null): self
@@ -126,6 +129,9 @@ final class ECPublicKey extends PublicKey
     /**
      * Get curve point coordinates in octet string representation.
      *
+     * A point with an odd number of bytes after its first one is still split ignoring its last byte, with a
+     * deprecation notice, and will be refused in 2.0.0.
+     *
      * @return string[] tuple of X and Y field elements as a string
      */
     public function curvePointOctets(): array
@@ -137,6 +143,13 @@ final class ECPublicKey extends PublicKey
         $length = (int) floor(mb_strlen($str, '8bit') / 2);
         if ($length < 1) {
             throw new RuntimeException('Invalid EC point.');
+        }
+        if (mb_strlen($str, '8bit') % 2 !== 0) {
+            @trigger_error(sprintf(
+                'Reading the coordinates of an uncompressed EC point of %d bytes is deprecated and will be refused '
+                . 'in 2.0.0. They cannot have the same length: the last byte is ignored.',
+                mb_strlen($this->ecPoint, '8bit')
+            ), E_USER_DEPRECATED);
         }
         [$x, $y] = mb_str_split($str, $length, '8bit');
         return [$x, $y];
@@ -196,6 +209,36 @@ final class ECPublicKey extends PublicKey
     {
         // ECPoint is directly mapped to subjectPublicKey
         return BitString::create($this->ecPoint);
+    }
+
+    /**
+     * A point on a curve whose field takes n bytes is encoded in 1 + 2n bytes uncompressed and in 1 + n bytes
+     * compressed (SEC 1 section 2.3.3, RFC 5480 section 2.2). Another length on a curve of known size is still
+     * accepted, with a deprecation notice, and will be refused in 2.0.0.
+     */
+    private function checkLength(): void
+    {
+        if ($this->namedCurve === null) {
+            return;
+        }
+        $bits = self::_curveSize($this->namedCurve);
+        if ($bits === null) {
+            return;
+        }
+        $fieldSize = (int) ceil($bits / 8);
+        $compressed = $this->isCompressed();
+        $expected = $compressed ? 1 + $fieldSize : 1 + 2 * $fieldSize;
+        $length = mb_strlen($this->ecPoint, '8bit');
+        if ($length !== $expected) {
+            @trigger_error(sprintf(
+                'An EC point of %d bytes in %s form on curve %s is deprecated and will be refused in 2.0.0. This '
+                . 'curve takes %d bytes in that form.',
+                $length,
+                $compressed ? 'compressed' : 'uncompressed',
+                $this->namedCurve,
+                $expected
+            ), E_USER_DEPRECATED);
+        }
     }
 
     /**
