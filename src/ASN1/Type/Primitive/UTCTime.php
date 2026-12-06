@@ -25,7 +25,8 @@ final class UTCTime extends BaseTime
     /**
      * Regular expression to parse date.
      *
-     * DER restricts format to UTC timezone (Z suffix).
+     * DER restricts format to UTC timezone (Z suffix). The pattern ends with \z rather than $, which also matches
+     * before a final newline that DER does not allow.
      *
      * @var string
      */
@@ -37,7 +38,6 @@ final class UTCTime extends BaseTime
         '(\d\d)' . // mm
         '(\d\d)' . // ss
         'Z' . // TZ
-        // \z, not $: $ also matches before a final newline, which DER does not allow
         '\z#';
 
     /**
