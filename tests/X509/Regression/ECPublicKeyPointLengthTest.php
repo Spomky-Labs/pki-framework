@@ -446,6 +446,17 @@ final class ECPublicKeyPointLengthTest extends TestCase
         static::assertSame([self::lengthNotice(97, 'uncompressed', self::P256, 65)], $notices);
     }
 
+    #[Test]
+    public function fromCoordinatesRoundsTheGivenSizeUpToWholeBytes(): void
+    {
+        [$key, $notices] = self::collect(
+            static fn () => ECPublicKey::fromCoordinates(1, 2, ECPublicKeyAlgorithmIdentifier::CURVE_SECP521R1, 521)
+        );
+
+        static::assertSame(133, strlen($key->ECPoint()));
+        static::assertSame([], $notices);
+    }
+
     /**
      * @return Iterator<string, array{string, string, int}>
      */
