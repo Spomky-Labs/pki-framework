@@ -205,6 +205,13 @@ final class PathValidationStateTest extends TestCase
             ['CA2', 3, self::ca()],
             ['Leaf', 2, []],
         ], true];
+        yield 'as many CAs as a pathLenConstraint of 2 allows' => [[
+            ['Root', 0, self::ca()],
+            ['CA1', 1, self::ca(2)],
+            ['CA2', 3, self::ca()],
+            ['CA3', 1, self::ca()],
+            ['Leaf', 2, []],
+        ], true];
     }
 
     /**
@@ -251,6 +258,40 @@ final class PathValidationStateTest extends TestCase
         $this->expectException(PathValidationException::class);
         $this->expectExceptionMessage('Certification issuer mismatch.');
         self::validate([['Root', 0, self::ca()], ['CA', 1, self::ca()], ['Leaf', 2, [], 'Other', 1]]);
+    }
+
+    /**
+     * @return iterable<string, array{list<array{0: string, 1: int, 2: list<Extension>, 3?: string, 4?: int}>}>
+     */
+    public static function policyCountersOfTwo(): iterable
+    {
+        yield 'inhibitPolicyMapping' => [[
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::P1), PolicyConstraintsExtension::create(true, null, 2)]],
+            ['CA2', 3, [...self::ca(), self::policies(self::P1), self::mapping(self::P1, self::P2)]],
+            ['CA3', 1, [...self::ca(), self::policies(self::P2), self::mapping(self::P2, self::P3)]],
+            ['Leaf', 2, [self::policies(self::P3)]],
+        ]];
+        yield 'inhibitAnyPolicy' => [[
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), InhibitAnyPolicyExtension::create(true, 2)]],
+            ['CA2', 3, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA3', 1, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['Leaf', 2, [self::policies(self::P1)]],
+        ]];
+    }
+
+    /**
+     * RFC 5280 section 6.1.4 (h)(2) and (h)(3): each certificate counts policy_mapping and inhibit_anyPolicy down by
+     * one, so a skipCerts of 2 still lets CA3 map a policy or assert anyPolicy.
+     *
+     * @param list<array{0: string, 1: int, 2: list<Extension>, 3?: string, 4?: int}> $chain
+     */
+    #[Test]
+    #[DataProvider('policyCountersOfTwo')]
+    public function aPolicyCounterLetsThroughEveryCertificateItAllows(array $chain): void
+    {
+        static::assertInstanceOf(PathValidationResult::class, self::validate($chain, true));
     }
 
     /**
