@@ -134,7 +134,6 @@ final class OpenSSLCrypto extends Crypto
                 $algo->name()
             ));
         }
-        // the digest is looked up first, so that an unsupported one is still reported before the key is loaded
         $digest = $this->_algoToDigest($algo);
         $result = @openssl_sign($data, $signature, $this->loadPrivateKey($privkey_info), $digest);
         if ($result === false) {
