@@ -11,6 +11,7 @@ use const E_USER_DEPRECATED;
 use ErrorException;
 use function is_array;
 use Iterator;
+use const OPENSSL_VERSION_NUMBER;
 use const PHP_VERSION_ID;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -33,8 +34,9 @@ use UnexpectedValueException;
  *
  * The answers are kept in a static property, so each test empties it first, through reflection, for the probe to run
  * inside the call under test, and puts the previous answers back afterwards. Next to the absence of a warning, the
- * answers must stay those of every runtime: Ed25519 is verified on every one, through ext-sodium before PHP 8.4,
- * while Ed448 and EdDSA signing need the OpenSSL extension of PHP 8.4 or later.
+ * answers must stay those of every runtime: Ed25519 is verified on every one, through ext-sodium where the OpenSSL
+ * extension has no EdDSA, while Ed448 and EdDSA signing need the OpenSSL extension of PHP 8.4 or later, built against
+ * OpenSSL 3.0 or later.
  *
  * @internal
  */
@@ -98,7 +100,7 @@ final class OpenSSLEdDSAProbeWarningTest extends TestCase
         $algo = self::algorithm($type);
         $key = PublicKeyInfo::fromDER((string) hex2bin(self::VECTORS[$type]['spki']));
         $signature = Signature::fromSignatureData((string) hex2bin(self::VECTORS[$type]['signature']), $algo);
-        if ($type === 'ed448' && PHP_VERSION_ID < 80400) {
+        if ($type === 'ed448' && ! self::opensslHasEdDSA()) {
             $this->expectException(UnexpectedValueException::class);
             $this->expectExceptionMessage('verification is not supported by this PHP runtime');
         }
@@ -119,7 +121,7 @@ final class OpenSSLEdDSAProbeWarningTest extends TestCase
         $algo = self::algorithm($type);
         $seed = (string) hex2bin(self::VECTORS[$type]['key']);
         $key = PrivateKeyInfo::create($algo, "\x04" . chr(strlen($seed)) . $seed);
-        if (PHP_VERSION_ID < 80400) {
+        if (! self::opensslHasEdDSA()) {
             $this->expectException(UnexpectedValueException::class);
             $this->expectExceptionMessage('signing is not supported by this PHP runtime');
         }
@@ -137,7 +139,7 @@ final class OpenSSLEdDSAProbeWarningTest extends TestCase
         $algo = self::algorithm($type);
 
         static::assertSame(
-            $type === 'ed25519' || PHP_VERSION_ID >= 80400,
+            $type === 'ed25519' || self::opensslHasEdDSA(),
             self::underErrorExceptionHandler(static fn (): bool => $crypto->supportsSignatureAlgorithm($algo))
         );
     }
@@ -163,6 +165,15 @@ final class OpenSSLEdDSAProbeWarningTest extends TestCase
         } finally {
             restore_error_handler();
         }
+    }
+
+    /**
+     * Whether the OpenSSL extension of this runtime signs and verifies EdDSA: PHP 8.4 or later, built against OpenSSL
+     * 3.0 or later.
+     */
+    private static function opensslHasEdDSA(): bool
+    {
+        return PHP_VERSION_ID >= 80400 && OPENSSL_VERSION_NUMBER >= 0x30000000;
     }
 
     /**
