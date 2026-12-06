@@ -261,6 +261,9 @@ final class PathValidator
     /**
      * Apply wrap-up procedure according to RFC 5280 section 6.1.5.
      *
+     * A requireExplicitPolicy below 0 in the end-entity certificate counts as 0, as a value below 0 does in the
+     * certificates before it.
+     *
      * @see https://tools.ietf.org/html/rfc5280#section-6.1.5
      */
     private function wrapUp(ValidatorState $state, Certificate $cert): ValidatorState
@@ -275,7 +278,7 @@ final class PathValidator
         if ($extensions->hasPolicyConstraints()) {
             $ext = $extensions->policyConstraints();
             if ($ext->hasRequireExplicitPolicy() &&
-                $ext->requireExplicitPolicy() === 0) {
+                $ext->requireExplicitPolicy() <= 0) {
                 $state = $state->withExplicitPolicy(0);
             }
         }
