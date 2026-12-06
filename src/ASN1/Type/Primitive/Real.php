@@ -45,7 +45,7 @@ final class Real extends Element implements Stringable
     public const NR1_REGEX = '/^\s*' .
         '(?<s>[+\-])?' .    // sign
         '(?<i>\d+)' .       // integer
-        '$/';
+        '\z/';
 
     /**
      * Regex pattern to parse NR2 form number.
@@ -55,7 +55,7 @@ final class Real extends Element implements Stringable
     public const NR2_REGEX = '/^\s*' .
         '(?<s>[+\-])?' .                            // sign
         '(?<d>(?:\d+[\.,]\d*)|(?:\d*[\.,]\d+))' .   // decimal number
-        '$/';
+        '\z/';
 
     /**
      * Regex pattern to parse NR3 form number.
@@ -67,7 +67,7 @@ final class Real extends Element implements Stringable
         '(?<m>(?:\d+[\.,]\d*)|(?:\d*[\.,]\d+))' .   // mantissa
         '[Ee](?<es>[+\-])?' .                       // exponent sign
         '(?<e>\d+)' .                               // exponent
-        '$/';
+        '\z/';
 
     /**
      * Regex pattern to parse PHP exponent number format.
@@ -84,7 +84,7 @@ final class Real extends Element implements Stringable
         '(?:\d*\.\d+|\d+\.\d*)' .   // DNUM
         ')[eE]' .
         '(?<es>[+\-])?(?<e>\d+)' .      // exponent
-        '$/';
+        '\z/';
 
     /**
      * Exponent when value is positive or negative infinite.

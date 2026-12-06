@@ -42,7 +42,8 @@ final class GeneralizedTime extends BaseTime
         '(\d\d)' . // ss
         '(?:\.(\d+))?' . // frac
         'Z' . // TZ
-        '$#';
+        // \z, not $: $ also matches before a final newline, which DER does not allow
+        '\z#';
 
     /**
      * Cached formatted date.

@@ -37,7 +37,8 @@ final class UTCTime extends BaseTime
         '(\d\d)' . // mm
         '(\d\d)' . // ss
         'Z' . // TZ
-        '$#';
+        // \z, not $: $ also matches before a final newline, which DER does not allow
+        '\z#';
 
     /**
      * Two digit years at or above this value belong to the twentieth century.
