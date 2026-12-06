@@ -300,7 +300,8 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         array $subject,
         ?GeneralNames $altNames,
         bool $refused,
-        bool $refusedWhenEnforced
+        bool $refusedWhenEnforced,
+        ?string $option
     ): void {
         $config = self::config()
             ->withSubjectEmailAddressesConstrained(true)
@@ -321,7 +322,9 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         NameConstraintsExtension $constraint,
         array $subject,
         ?GeneralNames $altNames,
-        bool $refused
+        bool $refused,
+        bool $refusedWhenEnforced,
+        ?string $option
     ): void {
         $config = self::config()
             ->withSubjectEmailAddressesConstrained(false)
