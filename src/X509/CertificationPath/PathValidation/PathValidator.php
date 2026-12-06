@@ -976,19 +976,22 @@ final class PathValidator
      * Whether the constraints of the trust anchor may refuse a path that validates without them.
      *
      * A path that starts with the anchor has met its name constraints and pathLenConstraint already, and only the
-     * policy extensions of the anchor act otherwise on it.
+     * policy extensions of the anchor act otherwise on it. A pathLenConstraint that the path is not longer than cannot
+     * refuse it, and the policy inputs refuse only a path of which a valid policy is required.
      *
      * @param ValidatorState $state The state once the anchor is processed
      */
     private function trustAnchorConstraintsMayRefuse(ValidatorState $state): bool
     {
-        if ($this->trustAnchorHeadsPath()) {
-            return $this->trustAnchorCarriesPolicyExtensions();
-        }
-        return count($state->permittedSubtrees()) !== 0
+        $heads = $this->trustAnchorHeadsPath();
+        if (! $heads && (count($state->permittedSubtrees()) !== 0
             || $state->excludedSubtrees() !== null
-            || $state->maxPathLength() < $this->config->maxLength()
-            || $this->trustAnchorPolicyInputs() !== $this->config;
+            || $state->maxPathLength() < min($this->config->maxLength(), count($this->certificates) - 1))) {
+            return true;
+        }
+        $inputs = $this->trustAnchorPolicyInputs();
+        $policiesActOtherwise = $heads ? $this->trustAnchorCarriesPolicyExtensions() : $inputs !== $this->config;
+        return $policiesActOtherwise && $this->requiresExplicitPolicy($inputs);
     }
 
     /**
@@ -1005,5 +1008,25 @@ final class PathValidator
             || $extensions->hasPolicyMappings()
             || $extensions->hasPolicyConstraints()
             || $extensions->hasInhibitAnyPolicy();
+    }
+
+    /**
+     * Whether a valid policy may be required of the path, by the policy inputs or by a policyConstraints extension.
+     *
+     * Otherwise explicit_policy stays above zero along the path, and no policy input can refuse it.
+     */
+    private function requiresExplicitPolicy(PathValidationConfig $inputs): bool
+    {
+        if ($inputs->explicitPolicy()) {
+            return true;
+        }
+        foreach ($this->certificates as $certificate) {
+            $extensions = $certificate->tbsCertificate()
+                ->extensions();
+            if ($extensions->hasPolicyConstraints() && $extensions->policyConstraints()->hasRequireExplicitPolicy()) {
+                return true;
+            }
+        }
+        return false;
     }
 }

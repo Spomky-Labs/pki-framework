@@ -196,10 +196,12 @@ final class TrustAnchorConstraintsTest extends TestCase
     }
 
     #[Test]
-    public function byDefaultThePathIsValidatedTwiceOnlyWhenTheAnchorCarriesConstraints(): void
+    public function byDefaultThePathIsValidatedTwiceOnlyWhenTheConstraintsOfTheAnchorMayRefuseIt(): void
     {
         $root = self::root([self::ca(0)]);
         $interm = self::issued($root, self::$caKey, 'cn=Interm', self::$intermKey, [self::ca()]);
+        $longerRoot = self::root([self::ca(1)]);
+        $longerInterm = self::issued($longerRoot, self::$caKey, 'cn=Interm', self::$intermKey, [self::ca()]);
         $policyRoot = self::root([self::ca(), self::policies(self::POLICY_X)]);
         $requiring = self::issued(
             $policyRoot,
@@ -212,10 +214,11 @@ final class TrustAnchorConstraintsTest extends TestCase
         $cases = [
             'no constraint' => [self::root([self::ca()]), [], self::config(), 1],
             'pathLenConstraint above the maximum length' => [self::root([self::ca(5)]), [], self::config(), 1],
-            'pathLenConstraint below the maximum length' => [self::root([self::ca(0)]), [], self::config(), 2],
+            'pathLenConstraint the path cannot exceed' => [self::root([self::ca(0)]), [], self::config(), 1],
+            'pathLenConstraint the path reaches' => [$longerRoot, [$longerInterm], self::config(), 2],
             'pathLenConstraint the path exceeds' => [$root, [$interm], self::config(), 3],
             'name constraints' => [self::root([self::ca(), self::permitsDns('example.com')]), [], self::config(), 2],
-            'certificatePolicies' => [$policyRoot, [], self::config(), 2],
+            'certificatePolicies, no explicit policy' => [$policyRoot, [], self::config(), 1],
             'certificatePolicies, explicit policy' => [$policyRoot, [], $explicit, 2],
             'certificatePolicies, policy set within them' => [
                 $policyRoot,
@@ -262,7 +265,7 @@ final class TrustAnchorConstraintsTest extends TestCase
             'certificatePolicies, no explicit policy' => [
                 [self::ca(), self::policies(self::POLICY_X)],
                 self::config(),
-                3,
+                2,
             ],
             'certificatePolicies, explicit policy' => [[self::ca(), self::policies(self::POLICY_X)], $explicit, 3],
             'inhibitAnyPolicy' => [[self::ca(), $any, InhibitAnyPolicyExtension::create(true, 0)], $explicit, 3],
