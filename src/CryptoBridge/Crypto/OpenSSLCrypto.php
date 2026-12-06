@@ -23,6 +23,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\BlockCipherAlgorithmId
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\CipherAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\RC2CBCAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\RSASSAPSSAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Signature\Signature;
@@ -150,6 +151,9 @@ final class OpenSSLCrypto extends Crypto
         SignatureAlgorithmIdentifier $algo
     ): bool {
         $this->_checkSignatureAlgoAndKey($algo, $pubkey_info->algorithmIdentifier());
+        if ($algo instanceof RSASSAPSSAlgorithmIdentifier) {
+            return RSASSAPSSVerifier::verify($data, $signature->bitString()->string(), $pubkey_info, $algo);
+        }
         if (OpenSSLMLDSA::handles($algo->oid())) {
             return OpenSSLMLDSA::verify($data, $signature->bitString()->string(), $pubkey_info, $algo);
         }
@@ -244,6 +248,9 @@ final class OpenSSLCrypto extends Crypto
      */
     public function supportsSignatureAlgorithm(SignatureAlgorithmIdentifier $algo): bool
     {
+        if ($algo instanceof RSASSAPSSAlgorithmIdentifier) {
+            return RSASSAPSSVerifier::supports($algo);
+        }
         $oid = $algo->oid();
         if (OpenSSLMLDSA::handles($oid)) {
             return OpenSSLMLDSA::isSupported($oid);

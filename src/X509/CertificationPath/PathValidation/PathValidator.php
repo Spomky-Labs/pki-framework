@@ -6,11 +6,12 @@ namespace SpomkyLabs\Pki\X509\CertificationPath\PathValidation;
 
 use function array_values;
 use function count;
+use const E_USER_DEPRECATED;
 use function in_array;
-use LogicException;
 use RuntimeException;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
+use SpomkyLabs\Pki\X501\ASN1\AttributeTypeAndValue;
 use SpomkyLabs\Pki\X501\StringPrep\Exception\StringPreparationException;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
@@ -98,6 +99,12 @@ final class PathValidator
     private int $nameConstraintComparisons = 0;
 
     /**
+     * Whether validate() announces the fallback to the first certificate when the configuration names no trust
+     * anchor.
+     */
+    private bool $trustAnchorFallbackAnnounced = true;
+
+    /**
      * @param Crypto $crypto Crypto engine
      * @param PathValidationConfig $config Validation config
      * @param Certificate ...$certificates Certificates from the trust anchor to
@@ -109,7 +116,7 @@ final class PathValidator
         Certificate ...$certificates
     ) {
         if (count($certificates) === 0) {
-            throw new LogicException('No certificates.');
+            throw new PathValidationException('No certificates.');
         }
         $this->certificates = array_values($certificates);
         // if trust anchor is explicitly given in configuration
@@ -120,12 +127,29 @@ final class PathValidator
         }
     }
 
+    /**
+     * When the configuration names no trust anchor, the first certificate serves as the anchor. That fallback is
+     * deprecated: validate() announces it, as CertificationPath::validate() does.
+     */
     public static function create(
         Crypto $crypto,
         PathValidationConfig $config,
         Certificate ...$certificates
     ): self {
         return new self($crypto, $config, ...$certificates);
+    }
+
+    /**
+     * Get self without the deprecation notice of the trust anchor fallback.
+     *
+     * @internal Used by CertificationPath::validate(), which announces the fallback itself, and not at all for a
+     * path headed by a certificate out of the application's trust list.
+     */
+    public function withoutTrustAnchorFallbackNotice(): self
+    {
+        $obj = clone $this;
+        $obj->trustAnchorFallbackAnnounced = false;
+        return $obj;
     }
 
     /**
@@ -140,6 +164,15 @@ final class PathValidator
      */
     public function validate(): PathValidationResult
     {
+        if ($this->trustAnchorFallbackAnnounced && ! $this->config->hasTrustAnchor()) {
+            @trigger_error(
+                'Validating a certification path without an explicit trust anchor is deprecated and will throw in '
+                . 'the next major release. The first certificate of the path is being used as the trust anchor. '
+                . 'Name the anchor with PathValidationConfig::withTrustAnchor(), or build the path with '
+                . 'CertificationPath::toTarget() from a bundle of trusted certificates.',
+                E_USER_DEPRECATED
+            );
+        }
         try {
             return $this->process();
         } catch (StringPreparationException $e) {
@@ -170,7 +203,7 @@ final class PathValidator
             }
         }
         if (! isset($cert)) {
-            throw new LogicException('No certificates.');
+            throw new PathValidationException('No certificates.');
         }
         // wrap-up (section 6.1.5.)
         $state = $this->wrapUp($state, $cert);
@@ -526,10 +559,28 @@ final class PathValidator
         }
         foreach ($subject->all() as $rdn) {
             foreach ($rdn->allOf(self::ATTR_EMAIL_ADDRESS) as $attribute) {
-                $names[] = RFC822Name::create($attribute->value()->stringValue());
+                $names[] = self::emailAddressName($attribute);
             }
         }
         return $names;
+    }
+
+    /**
+     * Read an emailAddress attribute of the subject as an rfc822Name.
+     *
+     * @throws PathValidationException If the address cannot be an rfc822Name.
+     */
+    private static function emailAddressName(AttributeTypeAndValue $attribute): RFC822Name
+    {
+        try {
+            return RFC822Name::create($attribute->value()->stringValue());
+        } catch (RuntimeException $e) {
+            throw new PathValidationException(
+                'An emailAddress of the subject cannot be checked against the name constraints: ' . $e->getMessage(),
+                0,
+                $e
+            );
+        }
     }
 
     /**
@@ -705,6 +756,7 @@ final class PathValidator
                     'Certificate is not a v3 certificate and cannot be verified as a CA certificate.'
                 );
             }
+            $this->deprecateLegacyCATrust($cert);
             return;
         }
         $extensions = $cert->tbsCertificate()
@@ -716,6 +768,27 @@ final class PathValidator
         if (! $extensions->basicConstraints()->isCA()) {
             throw new PathValidationException('Certificate is not a CA certificate.');
         }
+    }
+
+    /**
+     * The legacy trust is the out-of-band confirmation RFC 5280 section 6.1.4 (k) asks for a version 1 or 2
+     * certificate, which cannot carry basicConstraints. It does not extend to other certificates.
+     */
+    private function deprecateLegacyCATrust(Certificate $cert): void
+    {
+        $version = $cert->tbsCertificate()
+            ->version();
+        $legacy = in_array($version, [TBSCertificate::VERSION_1, TBSCertificate::VERSION_2], true);
+        if ($legacy && count($cert->tbsCertificate()->extensions()) === 0) {
+            return;
+        }
+        @trigger_error(sprintf(
+            'Trusting %s as a legacy version 1 CA certificate is deprecated and will be refused in 2.0.0. Only '
+            . 'version 1 and 2 certificates without extensions can be trusted that way.',
+            $legacy
+                ? sprintf('a version %d certificate carrying extensions', $version + 1)
+                : sprintf('a certificate with version field %d', $version)
+        ), E_USER_DEPRECATED);
     }
 
     /**

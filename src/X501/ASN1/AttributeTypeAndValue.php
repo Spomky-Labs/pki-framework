@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X501\ASN1;
 
+use function count;
+use const E_USER_DEPRECATED;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
 use SpomkyLabs\Pki\X501\MatchingRule\BinaryMatch;
@@ -53,11 +55,21 @@ final class AttributeTypeAndValue implements Stringable
 
     /**
      * Initialize from ASN.1.
+     *
+     * AttributeTypeAndValue has two fields (RFC 5280 section 4.1.2.4). Elements after them are ignored, with a
+     * deprecation notice, and will be refused in 2.0.0.
      */
     public static function fromASN1(Sequence $seq): self
     {
         $type = AttributeType::fromASN1($seq->at(0)->asObjectIdentifier());
         $value = AttributeValue::fromASN1ByOID($type->oid(), $seq->at(1));
+        if (count($seq) > 2) {
+            @trigger_error(
+                'An AttributeTypeAndValue with ' . count($seq) . ' elements is deprecated and will be refused in '
+                . '2.0.0. Only the first 2 elements are read.',
+                E_USER_DEPRECATED
+            );
+        }
         return self::create($type, $value);
     }
 
