@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\X509\Regression;
 
+use const E_USER_DEPRECATED;
 use Iterator;
+use OutOfBoundsException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SpomkyLabs\Pki\ASN1\Element;
-use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
@@ -41,8 +42,9 @@ use function sprintf;
 
 /**
  * SubjectPublicKeyInfo, RSAPublicKey, AttributeTypeAndValue and Attribute are SEQUENCEs of exactly two fields,
- * without an extension marker. Their decoders read the first two elements and ignored the rest, so a key or a name
- * component carried an element nobody could see. They now refuse any other number of elements.
+ * without an extension marker, but their decoders read the first two elements and ignore the rest, so a key, a name
+ * component or a certification request attribute can carry an element nobody sees. Such a SEQUENCE is still read
+ * that way, with a deprecation notice naming the structure, and will be refused in 2.0.0.
  *
  * @internal
  */
@@ -51,72 +53,50 @@ final class TrailingSequenceElementTest extends TestCase
     private static ?PrivateKeyInfo $key = null;
 
     /**
-     * @return Iterator<string, array{string, string, Sequence}>
+     * @return Iterator<string, array{class-string, string, Sequence, Sequence}>
      */
     public static function trailingProvider(): Iterator
     {
         $spki = self::spki();
+        $rsa = self::rsaPublicKey();
         $atv = self::commonName('a.example');
         $attribute = self::extensionRequest('a.example');
         yield 'SubjectPublicKeyInfo + NULL' => [
             PublicKeyInfo::class,
-            'SubjectPublicKeyInfo',
+            self::notice('A SubjectPublicKeyInfo', 3),
             Sequence::create($spki->at(0)->asElement(), $spki->at(1)->asElement(), NullType::create()),
+            $spki,
         ];
         yield 'SubjectPublicKeyInfo + BIT STRING' => [
             PublicKeyInfo::class,
-            'SubjectPublicKeyInfo',
+            self::notice('A SubjectPublicKeyInfo', 3),
             Sequence::create($spki->at(0)->asElement(), $spki->at(1)->asElement(), $spki->at(1)->asElement()),
+            $spki,
         ];
-        yield 'RSAPublicKey + INTEGER' => [RSAPublicKey::class, 'RSAPublicKey', self::rsaPublicKey(Integer::create(1))];
+        yield 'RSAPublicKey + INTEGER' => [
+            RSAPublicKey::class,
+            self::notice('An RSAPublicKey', 3),
+            self::rsaPublicKey(Integer::create(1)),
+            $rsa,
+        ];
+        yield 'RSAPublicKey + 2 INTEGERs' => [
+            RSAPublicKey::class,
+            self::notice('An RSAPublicKey', 4),
+            self::rsaPublicKey(Integer::create(1), Integer::create(2)),
+            $rsa,
+        ];
         yield 'AttributeTypeAndValue + value' => [
             AttributeTypeAndValue::class,
-            'AttributeTypeAndValue',
-            Sequence::create($atv->at(0)->asElement(), $atv->at(1)->asElement(), UTF8String::create('b.example')),
+            self::notice('An AttributeTypeAndValue', 3),
+            self::commonName('a.example', 'b.example'),
+            $atv,
         ];
         yield 'Attribute + SET' => [
             Attribute::class,
-            'Attribute',
-            Sequence::create(
-                $attribute->at(0)->asElement(),
-                $attribute->at(1)->asElement(),
-                Set::create(self::extensions('b.example'))
-            ),
+            self::notice('An Attribute', 3),
+            self::extensionRequest('a.example', 'b.example'),
+            $attribute,
         ];
-    }
-
-    /**
-     * @return Iterator<string, array{string, string, Sequence}>
-     */
-    public static function missingProvider(): Iterator
-    {
-        yield 'SubjectPublicKeyInfo' => [
-            PublicKeyInfo::class,
-            'SubjectPublicKeyInfo',
-            Sequence::create(self::spki()->at(0)->asElement()),
-        ];
-        yield 'RSAPublicKey' => [RSAPublicKey::class, 'RSAPublicKey', Sequence::create(Integer::create(65537))];
-        yield 'AttributeTypeAndValue' => [
-            AttributeTypeAndValue::class,
-            'AttributeTypeAndValue',
-            Sequence::create(ObjectIdentifier::create('2.5.4.3')),
-        ];
-        yield 'Attribute' => [
-            Attribute::class,
-            'Attribute',
-            Sequence::create(ObjectIdentifier::create(ExtensionRequestValue::OID)),
-        ];
-    }
-
-    /**
-     * @return Iterator<string, array{string, Sequence}>
-     */
-    public static function controlProvider(): Iterator
-    {
-        yield 'SubjectPublicKeyInfo' => [PublicKeyInfo::class, self::spki()];
-        yield 'RSAPublicKey' => [RSAPublicKey::class, self::rsaPublicKey()];
-        yield 'AttributeTypeAndValue' => [AttributeTypeAndValue::class, self::commonName('a.example')];
-        yield 'Attribute' => [Attribute::class, self::extensionRequest('a.example')];
     }
 
     /**
@@ -124,23 +104,30 @@ final class TrailingSequenceElementTest extends TestCase
      */
     #[Test]
     #[DataProvider('trailingProvider')]
-    public function aTrailingElementIsRefused(string $class, string $structure, Sequence $seq): void
+    public function aTrailingElementIsDeprecated(string $class, string $notice, Sequence $seq, Sequence $read): void
     {
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage(self::refusal($structure, 3));
-        $class::fromASN1($seq);
+        [$decoded, $notices] = self::decode(static fn () => $class::fromASN1($seq));
+
+        static::assertSame([$notice], $notices);
+        static::assertSame($read->toDER(), $decoded->toASN1()->toDER());
     }
 
     /**
-     * @param class-string<PublicKeyInfo|RSAPublicKey|AttributeTypeAndValue|Attribute> $class
+     * @return Iterator<string, array{class-string, Sequence}>
      */
-    #[Test]
-    #[DataProvider('missingProvider')]
-    public function aMissingElementIsRefused(string $class, string $structure, Sequence $seq): void
+    public static function controlProvider(): Iterator
     {
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage(self::refusal($structure, 1));
-        $class::fromASN1($seq);
+        yield 'SubjectPublicKeyInfo' => [PublicKeyInfo::class, self::spki()];
+        yield 'RSAPublicKey' => [RSAPublicKey::class, self::rsaPublicKey()];
+        yield 'AttributeTypeAndValue' => [AttributeTypeAndValue::class, self::commonName('a.example')];
+        yield 'Attribute' => [Attribute::class, self::extensionRequest('a.example')];
+        yield 'Attribute with two values' => [
+            Attribute::class,
+            Sequence::create(
+                ObjectIdentifier::create('2.5.4.3'),
+                Set::create(UTF8String::create('a.example'), UTF8String::create('b.example'))
+            ),
+        ];
     }
 
     /**
@@ -148,13 +135,41 @@ final class TrailingSequenceElementTest extends TestCase
      */
     #[Test]
     #[DataProvider('controlProvider')]
-    public function twoElementsAreRead(string $class, Sequence $seq): void
+    public function twoElementsAreReadSilently(string $class, Sequence $seq): void
     {
-        static::assertSame($seq->toDER(), $class::fromASN1($seq)->toASN1()->toDER());
+        [$decoded, $notices] = self::decode(static fn () => $class::fromASN1($seq));
+
+        static::assertSame([], $notices);
+        static::assertSame($seq->toDER(), $decoded->toASN1()->toDER());
+    }
+
+    /**
+     * @return Iterator<string, array{class-string, Sequence}>
+     */
+    public static function missingProvider(): Iterator
+    {
+        yield 'SubjectPublicKeyInfo' => [PublicKeyInfo::class, Sequence::create(self::spki()->at(0)->asElement())];
+        yield 'RSAPublicKey' => [RSAPublicKey::class, Sequence::create(Integer::create(65537))];
+        yield 'AttributeTypeAndValue' => [
+            AttributeTypeAndValue::class,
+            Sequence::create(ObjectIdentifier::create('2.5.4.3')),
+        ];
+        yield 'Attribute' => [Attribute::class, Sequence::create(ObjectIdentifier::create(ExtensionRequestValue::OID))];
+    }
+
+    /**
+     * @param class-string<PublicKeyInfo|RSAPublicKey|AttributeTypeAndValue|Attribute> $class
+     */
+    #[Test]
+    #[DataProvider('missingProvider')]
+    public function aMissingElementIsStillRefused(string $class, Sequence $seq): void
+    {
+        $this->expectException(OutOfBoundsException::class);
+        $class::fromASN1($seq);
     }
 
     #[Test]
-    public function aPublicKeyBlockWithATrailingElementIsRefused(): void
+    public function aPublicKeyBlockWithATrailingElementIsDeprecated(): void
     {
         $spki = self::spki();
         $pem = PEM::create(
@@ -162,29 +177,35 @@ final class TrailingSequenceElementTest extends TestCase
             Sequence::create($spki->at(0)->asElement(), $spki->at(1)->asElement(), NullType::create())->toDER()
         );
 
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage(self::refusal('SubjectPublicKeyInfo', 3));
-        RSAPublicKey::fromPEM($pem);
+        [$key, $notices] = self::decode(static fn () => RSAPublicKey::fromPEM($pem));
+
+        static::assertSame([self::notice('A SubjectPublicKeyInfo', 3)], $notices);
+        static::assertSame(self::rsaPublicKey()->toDER(), $key->toDER());
     }
 
     #[Test]
-    public function anRsaPublicKeyBlockWithAThirdIntegerIsRefused(): void
+    public function anRsaPublicKeyBlockWithAThirdIntegerIsDeprecated(): void
     {
         $pem = PEM::create(PEM::TYPE_RSA_PUBLIC_KEY, self::rsaPublicKey(Integer::create(1))->toDER());
 
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage(self::refusal('RSAPublicKey', 3));
-        PublicKeyInfo::fromPEM($pem);
+        [$info, $notices] = self::decode(static fn () => PublicKeyInfo::fromPEM($pem));
+
+        static::assertSame([self::notice('An RSAPublicKey', 3)], $notices);
+        static::assertSame(self::spki()->toDER(), $info->toDER());
     }
 
     #[Test]
-    public function theKeyOfASubjectPublicKeyInfoWithAThirdIntegerIsRefused(): void
+    public function theKeyOfASubjectPublicKeyInfoWithAThirdIntegerIsDeprecated(): void
     {
-        $info = PublicKeyInfo::fromDER(self::spki(self::rsaPublicKey(Integer::create(1)))->toDER());
+        $der = self::spki(self::rsaPublicKey(Integer::create(1)))->toDER();
 
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage(self::refusal('RSAPublicKey', 3));
-        $info->publicKey();
+        [$info, $notices] = self::decode(static fn () => PublicKeyInfo::fromDER($der));
+        static::assertSame([], $notices);
+        static::assertSame($der, $info->toDER());
+
+        [$key, $notices] = self::decode(static fn () => $info->publicKey());
+        static::assertSame([self::notice('An RSAPublicKey', 3)], $notices);
+        static::assertSame(self::rsaPublicKey()->toDER(), $key->toDER());
     }
 
     /**
@@ -195,60 +216,59 @@ final class TrailingSequenceElementTest extends TestCase
         $spki = self::spki();
         yield 'AttributeTypeAndValue + value' => [
             self::certificationRequest(subject: self::rdnSequence(self::commonName('a.example', 'b.example'))),
-            self::refusal('AttributeTypeAndValue', 3),
+            self::notice('An AttributeTypeAndValue', 3),
         ];
         yield 'Attribute + SET' => [
             self::certificationRequest(attribute: self::extensionRequest('a.example', 'b.example')),
-            self::refusal('Attribute', 3),
+            self::notice('An Attribute', 3),
         ];
         yield 'SubjectPublicKeyInfo + NULL' => [
             self::certificationRequest(
                 spki: Sequence::create($spki->at(0)->asElement(), $spki->at(1)->asElement(), NullType::create())
             ),
-            self::refusal('SubjectPublicKeyInfo', 3),
+            self::notice('A SubjectPublicKeyInfo', 3),
         ];
     }
 
     #[Test]
     #[DataProvider('certificationRequestProvider')]
-    public function aCertificationRequestSignedByItsRequesterIsRefused(string $der, string $message): void
+    public function aCertificationRequestSignedByItsRequesterIsDeprecated(string $der, string $notice): void
     {
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage($message);
-        CertificationRequest::fromDER($der);
-    }
+        [$csr, $notices] = self::decode(static fn () => CertificationRequest::fromDER($der));
 
-    #[Test]
-    public function theKeyOfACertificationRequestWithAThirdIntegerIsRefused(): void
-    {
-        $csr = CertificationRequest::fromDER(
-            self::certificationRequest(spki: self::spki(self::rsaPublicKey(Integer::create(1))))
-        );
-
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage(self::refusal('RSAPublicKey', 3));
-        $csr->certificationRequestInfo()
-            ->subjectPKInfo()
-            ->publicKey();
-    }
-
-    #[Test]
-    public function aCertificationRequestWithTwoElementsEverywhereIsRead(): void
-    {
-        $csr = CertificationRequest::fromDER(self::certificationRequest());
-        $info = $csr->certificationRequestInfo();
-
+        static::assertSame([$notice], $notices);
         static::assertTrue($csr->verify());
-        static::assertSame('cn=a.example', $info->subject()->toString());
-        static::assertSame(
-            'a.example',
-            $info->attributes()
-                ->extensionRequest()
-                ->extensions()
-                ->subjectAlternativeName()
-                ->names()
-                ->firstDNS()
+        self::assertRequestReadAsTheControl($csr);
+    }
+
+    #[Test]
+    public function theKeyOfACertificationRequestWithAThirdIntegerIsDeprecated(): void
+    {
+        [$csr, $notices] = self::decode(
+            static fn () => CertificationRequest::fromDER(
+                self::certificationRequest(spki: self::spki(self::rsaPublicKey(Integer::create(1))))
+            )
         );
+        static::assertSame([], $notices);
+        self::assertRequestReadAsTheControl($csr);
+
+        [$key, $notices] = self::decode(
+            static fn () => $csr->certificationRequestInfo()
+                ->subjectPKInfo()
+                ->publicKey()
+        );
+        static::assertSame([self::notice('An RSAPublicKey', 3)], $notices);
+        static::assertSame(self::rsaPublicKey()->toDER(), $key->toDER());
+    }
+
+    #[Test]
+    public function aCertificationRequestWithTwoElementsEverywhereIsSilent(): void
+    {
+        [$csr, $notices] = self::decode(static fn () => CertificationRequest::fromDER(self::certificationRequest()));
+
+        static::assertSame([], $notices);
+        static::assertTrue($csr->verify());
+        self::assertRequestReadAsTheControl($csr);
     }
 
     /**
@@ -259,37 +279,84 @@ final class TrailingSequenceElementTest extends TestCase
         $spki = self::spki();
         yield 'subject AttributeTypeAndValue + value' => [
             self::certificate(subject: self::rdnSequence(self::commonName('a.example', 'b.example'))),
-            self::refusal('AttributeTypeAndValue', 3),
+            self::notice('An AttributeTypeAndValue', 3),
         ];
         yield 'SubjectPublicKeyInfo + NULL' => [
             self::certificate(
                 spki: Sequence::create($spki->at(0)->asElement(), $spki->at(1)->asElement(), NullType::create())
             ),
-            self::refusal('SubjectPublicKeyInfo', 3),
+            self::notice('A SubjectPublicKeyInfo', 3),
         ];
     }
 
     #[Test]
     #[DataProvider('certificateProvider')]
-    public function aSignedCertificateIsRefused(string $der, string $message): void
+    public function aSignedCertificateIsDeprecated(string $der, string $notice): void
     {
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage($message);
-        Certificate::fromDER($der);
+        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER($der));
+
+        static::assertSame([$notice], $notices);
+        static::assertTrue($cert->verify(self::key()->publicKeyInfo()));
+        static::assertSame('cn=a.example', $cert->tbsCertificate()->subject()->toString());
+        static::assertSame($der, $cert->toDER());
     }
 
     #[Test]
-    public function aCertificateWithTwoElementsEverywhereIsRead(): void
+    public function aCertificateWithTwoElementsEverywhereIsSilent(): void
     {
-        $cert = Certificate::fromDER(self::certificate());
+        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER(self::certificate()));
 
+        static::assertSame([], $notices);
         static::assertTrue($cert->verify(self::key()->publicKeyInfo()));
         static::assertSame('cn=a.example', $cert->tbsCertificate()->subject()->toString());
     }
 
-    private static function refusal(string $structure, int $count): string
+    private static function assertRequestReadAsTheControl(CertificationRequest $csr): void
     {
-        return sprintf('%s must have 2 elements, got %d.', $structure, $count);
+        $info = $csr->certificationRequestInfo();
+        static::assertSame('cn=a.example', $info->subject()->toString());
+        $names = $info->attributes()
+            ->extensionRequest()
+            ->extensions()
+            ->subjectAlternativeName()
+            ->names();
+        static::assertCount(1, $names);
+        static::assertSame('a.example', $names->firstDNS());
+    }
+
+    /**
+     * Run the decoding, collecting the deprecation notices it raises.
+     *
+     * @template T
+     *
+     * @param callable(): T $decode
+     *
+     * @return array{T, list<string>}
+     */
+    private static function decode(callable $decode): array
+    {
+        $notices = [];
+        set_error_handler(static function (int $errno, string $message) use (&$notices): bool {
+            $notices[] = $message;
+            return true;
+        }, E_USER_DEPRECATED);
+
+        try {
+            $result = $decode();
+        } finally {
+            restore_error_handler();
+        }
+
+        return [$result, $notices];
+    }
+
+    private static function notice(string $structure, int $count): string
+    {
+        return sprintf(
+            '%s with %d elements is deprecated and will be refused in 2.0.0. Only the first 2 elements are read.',
+            $structure,
+            $count
+        );
     }
 
     private static function key(): PrivateKeyInfo

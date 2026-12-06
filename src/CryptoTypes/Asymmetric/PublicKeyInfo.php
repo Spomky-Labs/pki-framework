@@ -6,10 +6,10 @@ namespace SpomkyLabs\Pki\CryptoTypes\Asymmetric;
 
 use function chr;
 use function count;
+use const E_USER_DEPRECATED;
 use InvalidArgumentException;
 use function ord;
 use RuntimeException;
-use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
@@ -23,7 +23,6 @@ use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\X25519PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\Ed448PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\X448PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSAPublicKey;
-use function sprintf;
 use UnexpectedValueException;
 
 /**
@@ -50,15 +49,22 @@ final class PublicKeyInfo
 
     /**
      * Initialize from ASN.1.
+     *
+     * SubjectPublicKeyInfo has two fields (RFC 5280 section 4.1). Elements after them are ignored, with a
+     * deprecation notice, and will be refused in 2.0.0.
      */
     public static function fromASN1(Sequence $seq): self
     {
-        if (count($seq) !== 2) {
-            throw new DecodeException(sprintf('SubjectPublicKeyInfo must have 2 elements, got %d.', count($seq)));
-        }
         $algo = AlgorithmIdentifier::fromASN1($seq->at(0)->asSequence());
         $key = $seq->at(1)
             ->asBitString();
+        if (count($seq) > 2) {
+            @trigger_error(
+                'A SubjectPublicKeyInfo with ' . count($seq) . ' elements is deprecated and will be refused in 2.0.0. '
+                . 'Only the first 2 elements are read.',
+                E_USER_DEPRECATED
+            );
+        }
         return self::create($algo, $key);
     }
 

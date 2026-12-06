@@ -7,9 +7,9 @@ namespace SpomkyLabs\Pki\X501\ASN1;
 use ArrayIterator;
 use function count;
 use Countable;
+use const E_USER_DEPRECATED;
 use IteratorAggregate;
 use LogicException;
-use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
@@ -58,12 +58,12 @@ final class Attribute implements Countable, IteratorAggregate
 
     /**
      * Initialize from ASN.1.
+     *
+     * Attribute has two fields (RFC 5280 appendix A.1, RFC 2986 section 4.1). Elements after them are ignored,
+     * with a deprecation notice, and will be refused in 2.0.0.
      */
     public static function fromASN1(Sequence $seq): self
     {
-        if (count($seq) !== 2) {
-            throw new DecodeException(sprintf('Attribute must have 2 elements, got %d.', count($seq)));
-        }
         $type = AttributeType::fromASN1($seq->at(0)->asObjectIdentifier());
         $values = array_map(
             static fn (UnspecifiedType $el) => AttributeValue::fromASN1ByOID($type->oid(), $el),
@@ -71,6 +71,13 @@ final class Attribute implements Countable, IteratorAggregate
                 ->asSet()
                 ->elements()
         );
+        if (count($seq) > 2) {
+            @trigger_error(
+                'An Attribute with ' . count($seq) . ' elements is deprecated and will be refused in 2.0.0. '
+                . 'Only the first 2 elements are read.',
+                E_USER_DEPRECATED
+            );
+        }
         return self::create($type, ...$values);
     }
 
