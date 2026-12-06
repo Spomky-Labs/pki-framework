@@ -200,6 +200,38 @@ final class PolicyTree
     }
 
     /**
+     * Get the valid policies in the policy domain of the trust anchor.
+     *
+     * These are the nodes whose parent has the valid_policy anyPolicy, the valid_policy_node_set against which RFC
+     * 5280 section 6.1.5 (g)(iii) matches the user-initial-policy-set: no policy mapping applies above them. Each
+     * policy is listed once, and anyPolicy only when it is valid down to depth $n.
+     *
+     * @param int $n Depth of the end-entity certificate
+     *
+     * @return PolicyInformation[]
+     */
+    public function anchorDomainPolicies(int $n): array
+    {
+        $policies = [];
+        $parents = $this->root !== null && $this->root->isAnyPolicy() ? [$this->root] : [];
+        for ($depth = 1; $depth <= $n && count($parents) !== 0; ++$depth) {
+            $anyPolicyNodes = [];
+            foreach (self::gatherChildren($parents) as $node) {
+                if ($node->isAnyPolicy() && $depth < $n) {
+                    $anyPolicyNodes[] = $node;
+                    continue;
+                }
+                $policies[$node->validPolicy()] ??= PolicyInformation::create(
+                    $node->validPolicy(),
+                    ...$node->qualifiers()
+                );
+            }
+            $parents = $anyPolicyNodes;
+        }
+        return array_values($policies);
+    }
+
+    /**
      * Process single policy information.
      *
      * @param array<string, array<int, PolicyNode>> $expecting The nodes of depth i-1 by expected policy
