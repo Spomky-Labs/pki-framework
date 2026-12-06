@@ -123,8 +123,18 @@ final class LegacyVersionCATrustTest extends TestCase
         static::assertSame([$expectedNotice], $notices);
     }
 
+    /**
+     * @return Iterator<string, array{int, null|bool}>
+     */
+    public static function overreachingCertificateProvider(): Iterator
+    {
+        foreach (self::overreachingProvider() as $name => [$version, $cA]) {
+            yield $name => [$version, $cA];
+        }
+    }
+
     #[Test]
-    #[DataProvider('overreachingProvider')]
+    #[DataProvider('overreachingCertificateProvider')]
     public function withoutTheFlagSuchACertificateIsStillRefused(int $version, ?bool $cA): void
     {
         $intermediate = self::intermediate($version, $cA);
