@@ -9,6 +9,7 @@ use function count;
 use Countable;
 use IteratorAggregate;
 use LogicException;
+use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
@@ -60,6 +61,9 @@ final class Attribute implements Countable, IteratorAggregate
      */
     public static function fromASN1(Sequence $seq): self
     {
+        if (count($seq) !== 2) {
+            throw new DecodeException(sprintf('Attribute must have 2 elements, got %d.', count($seq)));
+        }
         $type = AttributeType::fromASN1($seq->at(0)->asObjectIdentifier());
         $values = array_map(
             static fn (UnspecifiedType $el) => AttributeValue::fromASN1ByOID($type->oid(), $el),

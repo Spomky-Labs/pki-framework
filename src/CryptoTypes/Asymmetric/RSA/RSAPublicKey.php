@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA;
 
+use function count;
+use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
@@ -13,6 +15,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\RSAEncryptionAlgor
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\AlgorithmIdentifierType;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
+use function sprintf;
 use UnexpectedValueException;
 
 /**
@@ -38,6 +41,9 @@ final class RSAPublicKey extends PublicKey
      */
     public static function fromASN1(Sequence $seq): self
     {
+        if (count($seq) !== 2) {
+            throw new DecodeException(sprintf('RSAPublicKey must have 2 elements, got %d.', count($seq)));
+        }
         $n = $seq->at(0)
             ->asInteger()
             ->number();

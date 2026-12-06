@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\CryptoTypes\Asymmetric;
 
 use function chr;
+use function count;
 use InvalidArgumentException;
 use function ord;
 use RuntimeException;
+use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
@@ -21,6 +23,7 @@ use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\X25519PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\Ed448PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\X448PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSAPublicKey;
+use function sprintf;
 use UnexpectedValueException;
 
 /**
@@ -50,6 +53,9 @@ final class PublicKeyInfo
      */
     public static function fromASN1(Sequence $seq): self
     {
+        if (count($seq) !== 2) {
+            throw new DecodeException(sprintf('SubjectPublicKeyInfo must have 2 elements, got %d.', count($seq)));
+        }
         $algo = AlgorithmIdentifier::fromASN1($seq->at(0)->asSequence());
         $key = $seq->at(1)
             ->asBitString();

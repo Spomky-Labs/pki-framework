@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X501\ASN1;
 
+use function count;
+use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
 use SpomkyLabs\Pki\X501\MatchingRule\BinaryMatch;
 use SpomkyLabs\Pki\X501\MatchingRule\MatchingRule;
 use SpomkyLabs\Pki\X501\MatchingRule\StringPrepMatchingRule;
+use function sprintf;
 use Stringable;
 use WeakMap;
 
@@ -56,6 +59,9 @@ final class AttributeTypeAndValue implements Stringable
      */
     public static function fromASN1(Sequence $seq): self
     {
+        if (count($seq) !== 2) {
+            throw new DecodeException(sprintf('AttributeTypeAndValue must have 2 elements, got %d.', count($seq)));
+        }
         $type = AttributeType::fromASN1($seq->at(0)->asObjectIdentifier());
         $value = AttributeValue::fromASN1ByOID($type->oid(), $seq->at(1));
         return self::create($type, $value);
