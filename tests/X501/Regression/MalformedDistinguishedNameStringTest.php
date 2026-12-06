@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\X501\Regression;
 
-use const E_USER_DEPRECATED;
 use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -185,6 +184,8 @@ final class MalformedDistinguishedNameStringTest extends TestCase
     }
 
     /**
+     * Parse a string, collecting every error it raises, so that a deprecation case raises its notice and nothing else.
+     *
      * @return array{mixed, list<string>}
      */
     private static function parse(string $dn): array
@@ -193,7 +194,7 @@ final class MalformedDistinguishedNameStringTest extends TestCase
         set_error_handler(static function (int $errno, string $message) use (&$notices): bool {
             $notices[] = $message;
             return true;
-        }, E_USER_DEPRECATED);
+        });
 
         try {
             $result = Name::fromString($dn);
