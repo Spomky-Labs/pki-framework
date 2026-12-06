@@ -214,7 +214,7 @@ final class PolicyTree
     {
         $policies = [];
         $parents = $this->root !== null && $this->root->isAnyPolicy() ? [$this->root] : [];
-        for ($depth = 1; $depth <= $n && count($parents) !== 0; ++$depth) {
+        for ($depth = 1; $depth <= $n; ++$depth) {
             $anyPolicyNodes = [];
             foreach (self::gatherChildren($parents) as $node) {
                 if ($node->isAnyPolicy() && $depth < $n) {
