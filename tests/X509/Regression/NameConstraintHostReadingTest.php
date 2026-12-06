@@ -109,6 +109,7 @@ final class NameConstraintHostReadingTest extends TestCase
     public static function urisNamingAnAddress(): iterable
     {
         yield 'dotted decimal' => ['https://10.1.2.3/'];
+        yield 'dotted decimal with a port' => ['https://10.1.2.3:8443/'];
         yield 'shortened' => ['https://127.1/'];
         yield 'a single number' => ['https://2130706433/'];
         yield 'hexadecimal' => ['https://0x7f.1/'];

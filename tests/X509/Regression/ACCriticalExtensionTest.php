@@ -48,6 +48,8 @@ final class ACCriticalExtensionTest extends TestCase
 
     private const UNKNOWN_OID = '1.3.6.1.4.1.99999.1';
 
+    private const OTHER_OID = '1.3.6.1.4.1.99999.2';
+
     private static ?PrivateKeyInfo $caKey = null;
 
     private static ?PrivateKeyInfo $aaKey = null;
@@ -74,6 +76,14 @@ final class ACCriticalExtensionTest extends TestCase
         $this->expectException(ACValidationException::class);
         $this->expectExceptionMessage('unhandled critical extension');
         self::validate(self::attributeCertificate(true));
+    }
+
+    #[Test]
+    public function anUnsupportedCriticalExtensionAfterANonCriticalOneIsRejected(): void
+    {
+        $this->expectException(ACValidationException::class);
+        $this->expectExceptionMessage('unhandled critical extension');
+        self::validate(self::attributeCertificate(true, true));
     }
 
     #[Test]
@@ -116,7 +126,7 @@ final class ACCriticalExtensionTest extends TestCase
         return ACValidator::create($ac, $config)->validate();
     }
 
-    private static function attributeCertificate(?bool $critical): AttributeCertificate
+    private static function attributeCertificate(?bool $critical, bool $nonCriticalFirst = false): AttributeCertificate
     {
         [, $aa, $holder] = self::chain();
         $acinfo = AttributeCertificateInfo::create(
@@ -125,6 +135,11 @@ final class ACCriticalExtensionTest extends TestCase
             AttCertValidityPeriod::fromStrings('2025-01-01 12:00:00 UTC', '2035-01-01 12:00:00 UTC'),
             Attributes::fromAttributeValues(RoleAttributeValue::fromString(self::ROLE))
         )->withSerialNumber(1);
+        if ($nonCriticalFirst) {
+            $acinfo = $acinfo->withAdditionalExtensions(
+                UnknownExtension::create(self::OTHER_OID, false, NullType::create())
+            );
+        }
         if ($critical !== null) {
             $acinfo = $acinfo->withAdditionalExtensions(
                 UnknownExtension::create(self::UNKNOWN_OID, $critical, NullType::create())

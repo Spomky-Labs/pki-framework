@@ -1,0 +1,305 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpomkyLabs\Pki\Test\X509\Regression;
+
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use SpomkyLabs\Pki\CryptoEncoding\PEM;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA256WithRSAEncryptionAlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKey;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
+use SpomkyLabs\Pki\X501\ASN1\Name;
+use SpomkyLabs\Pki\X509\Certificate\Extension\BasicConstraintsExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePoliciesExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
+use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\InhibitAnyPolicyExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\KeyUsageExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtree;
+use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees;
+use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraintsExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\PolicyConstraintsExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\PolicyMappings\PolicyMapping;
+use SpomkyLabs\Pki\X509\Certificate\Extension\PolicyMappingsExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\SubjectAlternativeNameExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extensions;
+use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
+use SpomkyLabs\Pki\X509\Certificate\Validity;
+use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
+use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
+use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
+use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationResult;
+use SpomkyLabs\Pki\X509\GeneralName\DNSName;
+use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
+
+/**
+ * The state that RFC 5280 section 6.1 carries from one certificate to the next: the policy counters that
+ * policyConstraints and inhibitAnyPolicy set and every non-self-issued certificate counts down, the initial policy
+ * inputs, the remaining path length, the issuer name and the name constraints. OpenSSL 3.6.5 gives the same verdict
+ * for every path here.
+ *
+ * @internal
+ */
+final class PathValidationStateTest extends TestCase
+{
+    private const ANY_POLICY = '2.5.29.32.0';
+
+    private const P1 = '1.3.6.1.4.1.99999.1';
+
+    private const P2 = '1.3.6.1.4.1.99999.2';
+
+    private const P3 = '1.3.6.1.4.1.99999.3';
+
+    /**
+     * @var list<PrivateKeyInfo>
+     */
+    private static array $keys = [];
+
+    public static function setUpBeforeClass(): void
+    {
+        self::$keys = array_map(self::key(...), ['acme-ca-rsa', 'acme-interm-rsa', 'acme-rsa', 'rsa-exponent-3']);
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        self::$keys = [];
+    }
+
+    #[Test]
+    public function requireExplicitPolicyOfOneAppliesToTheNextCertificate(): void
+    {
+        // 6.1.5 (a): the counter reaches 0 at the end entity, which asserts no policy
+        $this->expectNoValidPolicies();
+        self::validate([
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), PolicyConstraintsExtension::create(true, 1)]],
+            ['Leaf', 2, []],
+        ]);
+    }
+
+    #[Test]
+    public function requireExplicitPolicyIsCountedDownByEachCertificate(): void
+    {
+        // 6.1.4 (h)(1): skipCerts 2 lets CA2 through and applies to the end entity
+        $this->expectNoValidPolicies();
+        self::validate([
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), PolicyConstraintsExtension::create(true, 2)]],
+            ['CA2', 3, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['Leaf', 2, []],
+        ]);
+    }
+
+    #[Test]
+    public function requireExplicitPolicyBeyondTheEndEntityIsNotApplied(): void
+    {
+        static::assertInstanceOf(PathValidationResult::class, self::validate([
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), PolicyConstraintsExtension::create(true, 3)]],
+            ['CA2', 3, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['Leaf', 2, []],
+        ]));
+    }
+
+    #[Test]
+    public function inhibitPolicyMappingIsCountedDownByEachCertificate(): void
+    {
+        // 6.1.4 (h)(2): the mapping of CA2 is honoured, the one of CA3 deletes P2 and the end entity's P3 is unknown
+        $this->expectNoValidPolicies();
+        self::validate([
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::P1), PolicyConstraintsExtension::create(true, null, 1)]],
+            ['CA2', 3, [...self::ca(), self::policies(self::P1), self::mapping(self::P1, self::P2)]],
+            ['CA3', 1, [...self::ca(), self::policies(self::P2), self::mapping(self::P2, self::P3)]],
+            ['Leaf', 2, [self::policies(self::P3)]],
+        ], true);
+    }
+
+    #[Test]
+    public function inhibitAnyPolicyIsCountedDownByEachCertificate(): void
+    {
+        // 6.1.4 (h)(3): skipCerts 1 lets CA2 assert anyPolicy, but not the end entity
+        $this->expectNoValidPolicies();
+        self::validate([
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), InhibitAnyPolicyExtension::create(true, 1)]],
+            ['CA2', 3, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['Leaf', 2, [self::policies(self::ANY_POLICY)]],
+        ], true);
+    }
+
+    #[Test]
+    public function theInitialAnyPolicyInhibitInputIsApplied(): void
+    {
+        $this->expectNoValidPolicies();
+        self::validate(
+            [['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]], ['Leaf', 2, [self::policies(self::ANY_POLICY)]]],
+            true,
+            static fn (PathValidationConfig $config): PathValidationConfig => $config->withAnyPolicyInhibit(true)
+        );
+    }
+
+    #[Test]
+    public function aSelfIssuedEndEntityMayNotAssertAnInhibitedAnyPolicy(): void
+    {
+        // 6.1.3 (d)(2): only a self-issued certificate that is not the last one may still assert anyPolicy
+        $this->expectNoValidPolicies();
+        self::validate([
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), InhibitAnyPolicyExtension::create(true, 0)]],
+            ['CA1', 2, [self::policies(self::ANY_POLICY)]],
+        ], true);
+    }
+
+    #[Test]
+    public function aMappingOfAnyPolicyIsRefused(): void
+    {
+        // 6.1.4 (a)
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage('anyPolicy mapping found.');
+        self::validate([
+            ['Root', 0, [...self::ca(), self::policies(self::ANY_POLICY)]],
+            ['CA1', 1, [...self::ca(), self::policies(self::ANY_POLICY), self::mapping(self::ANY_POLICY, self::P1)]],
+            ['Leaf', 2, [self::policies(self::P1)]],
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{list<array{0: string, 1: int, 2: list<Extension>, 3?: string, 4?: int}>, bool}>
+     */
+    public static function pathLengths(): iterable
+    {
+        yield 'one more CA than the pathLenConstraint allows' => [[
+            ['Root', 0, self::ca()],
+            ['CA1', 1, self::ca(1)],
+            ['CA2', 3, self::ca()],
+            ['CA3', 1, self::ca()],
+            ['Leaf', 2, []],
+        ], false];
+        yield 'as many CAs as the pathLenConstraint allows' => [[
+            ['Root', 0, self::ca()],
+            ['CA1', 1, self::ca(1)],
+            ['CA2', 3, self::ca()],
+            ['Leaf', 2, []],
+        ], true];
+    }
+
+    /**
+     * @param list<array{0: string, 1: int, 2: list<Extension>, 3?: string, 4?: int}> $chain
+     */
+    #[Test]
+    #[DataProvider('pathLengths')]
+    public function thePathLengthConstraintIsCountedDownByEachCertificate(array $chain, bool $valid): void
+    {
+        if (! $valid) {
+            $this->expectException(PathValidationException::class);
+            $this->expectExceptionMessage('Certification path length exceeded.');
+        }
+        static::assertInstanceOf(PathValidationResult::class, self::validate($chain));
+    }
+
+    #[Test]
+    public function nameConstraintsStillApplyToASelfIssuedEndEntity(): void
+    {
+        // 6.1.3 (b) and (c) skip only self-issued certificates that are not the last one
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage("Name 'evil.test' is not within the permitted subtrees.");
+        self::validate([
+            ['Root', 0, self::ca()],
+            ['CA', 1, [...self::ca(), NameConstraintsExtension::create(
+                true,
+                GeneralSubtrees::create(GeneralSubtree::create(DNSName::create('example.com')))
+            )]],
+            ['CA', 2, [SubjectAlternativeNameExtension::create(
+                false,
+                GeneralNames::create(DNSName::create('evil.test'))
+            )]],
+        ]);
+    }
+
+    #[Test]
+    public function anIssuerNameThatIsNotTheSubjectOfTheCAIsRefused(): void
+    {
+        // 6.1.3 (a)(4), even though the signature verifies with the key of the CA
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage('Certification issuer mismatch.');
+        self::validate([['Root', 0, self::ca()], ['CA', 1, self::ca()], ['Leaf', 2, [], 'Other', 1]]);
+    }
+
+    private function expectNoValidPolicies(): void
+    {
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage('No valid policies.');
+    }
+
+    /**
+     * Builds the path from the trust anchor down. Each certificate is issued by the one before it unless an issuer
+     * name and key index are given.
+     *
+     * @param list<array{0: string, 1: int, 2: list<Extension>, 3?: string, 4?: int}> $chain Subject CN, key index,
+     *                                                                                    extensions, issuer CN, issuer
+     *                                                                                    key index
+     * @param null|callable(PathValidationConfig): PathValidationConfig $tweak
+     */
+    private static function validate(array $chain, bool $explicitPolicy = false, ?callable $tweak = null): PathValidationResult
+    {
+        $certificates = [];
+        $previous = null;
+        foreach ($chain as $i => $spec) {
+            $issuer = $spec[3] ?? ($previous[0] ?? $spec[0]);
+            $issuerKey = $spec[4] ?? ($previous[1] ?? $spec[1]);
+            $certificates[] = TBSCertificate::create(
+                Name::fromString('cn=' . $spec[0]),
+                self::$keys[$spec[1]]->publicKeyInfo(),
+                Name::fromString('cn=' . $issuer),
+                Validity::fromStrings('2024-01-01 12:00:00 UTC', '2034-01-01 12:00:00 UTC')
+            )
+                ->withExtensions(Extensions::create(...$spec[2]))
+                ->withSerialNumber($i + 1)
+                ->sign(SHA256WithRSAEncryptionAlgorithmIdentifier::create(), self::$keys[$issuerKey]);
+            $previous = $spec;
+        }
+        $config = PathValidationConfig::create(new DateTimeImmutable('2026-06-01'), 10)
+            ->withTrustAnchor($certificates[0])
+            ->withExplicitPolicy($explicitPolicy);
+        if ($tweak !== null) {
+            $config = $tweak($config);
+        }
+
+        return CertificationPath::create(...$certificates)->validate($config);
+    }
+
+    /**
+     * @return list<Extension>
+     */
+    private static function ca(?int $pathLength = null): array
+    {
+        return [
+            BasicConstraintsExtension::create(true, true, $pathLength),
+            KeyUsageExtension::create(true, KeyUsageExtension::KEY_CERT_SIGN),
+        ];
+    }
+
+    private static function policies(string ...$oids): CertificatePoliciesExtension
+    {
+        return CertificatePoliciesExtension::create(
+            false,
+            ...array_map(static fn (string $oid): PolicyInformation => PolicyInformation::create($oid), $oids)
+        );
+    }
+
+    private static function mapping(string $issuerPolicy, string $subjectPolicy): PolicyMappingsExtension
+    {
+        return PolicyMappingsExtension::create(true, PolicyMapping::create($issuerPolicy, $subjectPolicy));
+    }
+
+    private static function key(string $name): PrivateKeyInfo
+    {
+        return PrivateKey::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/keys/' . $name . '.pem'))
+            ->privateKeyInfo();
+    }
+}
