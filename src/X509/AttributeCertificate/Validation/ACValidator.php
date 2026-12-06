@@ -129,12 +129,7 @@ final class ACValidator
         } catch (PathValidationException $e) {
             throw new ACValidationException("Failed to validate holder PKC's certification path.", 0, $e);
         }
-        try {
-            $held = $this->ac->isHeldBy($holder);
-        } catch (UnexpectedValueException $e) {
-            throw new ACValidationException("Failed to match AC's holder PKC: " . $e->getMessage(), 0, $e);
-        }
-        if (! $held) {
+        if (! $this->isHeldBy($holder)) {
             throw new ACValidationException("Name mismatch of AC's holder PKC.");
         }
         return $holder;
@@ -155,12 +150,7 @@ final class ACValidator
         } catch (PathValidationException $e) {
             throw new ACValidationException("Failed to validate issuer PKC's certification path.", 0, $e);
         }
-        try {
-            $issued = $this->ac->isIssuedBy($issuer);
-        } catch (UnexpectedValueException $e) {
-            throw new ACValidationException("Failed to match AC's issuer PKC: " . $e->getMessage(), 0, $e);
-        }
-        if (! $issued) {
+        if (! $this->isIssuedBy($issuer)) {
             throw new ACValidationException("Name mismatch of AC's issuer PKC.");
         }
         $pubkey_info = $issuer->tbsCertificate()
@@ -212,6 +202,34 @@ final class ACValidator
             $config = $config->withMaxLength(count($path));
         }
         return $config;
+    }
+
+    /**
+     * Check whether the holder of the attribute certificate identifies the given certificate.
+     *
+     * @throws ACValidationException If a name of the holder cannot be matched with the certificate.
+     */
+    private function isHeldBy(Certificate $holder): bool
+    {
+        try {
+            return $this->ac->isHeldBy($holder);
+        } catch (UnexpectedValueException $e) {
+            throw new ACValidationException("Failed to match AC's holder PKC: " . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Check whether the issuer of the attribute certificate identifies the given certificate.
+     *
+     * @throws ACValidationException If a name of the issuer cannot be matched with the certificate.
+     */
+    private function isIssuedBy(Certificate $issuer): bool
+    {
+        try {
+            return $this->ac->isIssuedBy($issuer);
+        } catch (UnexpectedValueException $e) {
+            throw new ACValidationException("Failed to match AC's issuer PKC: " . $e->getMessage(), 0, $e);
+        }
     }
 
     /**
