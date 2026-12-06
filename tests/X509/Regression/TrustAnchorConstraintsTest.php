@@ -9,11 +9,17 @@ use const E_USER_DEPRECATED;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
+use SpomkyLabs\Pki\CryptoBridge\Crypto;
+use SpomkyLabs\Pki\CryptoBridge\Crypto\OpenSSLCrypto;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\CipherAlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA1WithRSAEncryptionAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA256WithRSAEncryptionAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
+use SpomkyLabs\Pki\CryptoTypes\Signature\Signature;
 use SpomkyLabs\Pki\X501\ASN1\Name;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\CertificateBundle;
@@ -150,6 +156,55 @@ final class TrustAnchorConstraintsTest extends TestCase
         static::assertNull($refusal);
         static::assertCount(1, $deprecations);
         static::assertStringContainsString(self::PATH_TOO_LONG, $deprecations[0]);
+    }
+
+    #[Test]
+    public function byDefaultTheExcludedSubtreesOfTheAnchorAreAnnouncedToo(): void
+    {
+        $root = self::root([
+            self::ca(),
+            NameConstraintsExtension::create(
+                true,
+                null,
+                GeneralSubtrees::create(GeneralSubtree::create(DNSName::create('bank.tld')))
+            ),
+        ]);
+        $leaf = self::leaf($root, [self::san('www.bank.tld')]);
+
+        [$refusal, $deprecations] = self::outcome(
+            CertificationPath::create($leaf),
+            self::config()->withTrustAnchor($root)
+        );
+
+        static::assertNull($refusal);
+        static::assertCount(1, $deprecations);
+        static::assertStringContainsString(
+            "refuse this path: Name 'www.bank.tld' is within an excluded subtree.",
+            $deprecations[0]
+        );
+    }
+
+    #[Test]
+    public function byDefaultThePathIsValidatedTwiceOnlyWhenTheAnchorCarriesConstraints(): void
+    {
+        $anchors = [
+            'no constraint' => [self::root([self::ca()]), 1],
+            'pathLenConstraint above the maximum length' => [self::root([self::ca(5)]), 1],
+            'pathLenConstraint below the maximum length' => [self::root([self::ca(4)]), 2],
+            'name constraints' => [self::root([self::ca(), self::permitsDns('example.com')]), 2],
+        ];
+
+        foreach ($anchors as $label => [$root, $expected]) {
+            $crypto = self::countingCrypto();
+            $path = CertificationPath::create(self::leaf($root, [self::san('www.example.com')]));
+
+            $path->validate(self::config()->withTrustAnchor($root), $crypto);
+            static::assertSame($expected, $crypto->verifications, $label);
+
+            $crypto->verifications = 0;
+            $path->validate(self::config()->withTrustAnchor($root)->withTrustAnchorConstraintsEnforced(false), $crypto);
+            static::assertSame(1, $crypto->verifications, $label);
+        }
     }
 
     #[Test]
@@ -386,6 +441,48 @@ final class TrustAnchorConstraintsTest extends TestCase
                 $anchored,
             ],
         ];
+    }
+
+    private static function countingCrypto(): Crypto
+    {
+        return new class() extends Crypto {
+            public int $verifications = 0;
+
+            private readonly OpenSSLCrypto $crypto;
+
+            public function __construct()
+            {
+                $this->crypto = new OpenSSLCrypto();
+            }
+
+            public function sign(
+                string $data,
+                PrivateKeyInfo $privkey_info,
+                SignatureAlgorithmIdentifier $algo
+            ): Signature {
+                return $this->crypto->sign($data, $privkey_info, $algo);
+            }
+
+            public function verify(
+                string $data,
+                Signature $signature,
+                PublicKeyInfo $pubkey_info,
+                SignatureAlgorithmIdentifier $algo
+            ): bool {
+                ++$this->verifications;
+                return $this->crypto->verify($data, $signature, $pubkey_info, $algo);
+            }
+
+            public function encrypt(string $data, string $key, CipherAlgorithmIdentifier $algo): string
+            {
+                return $this->crypto->encrypt($data, $key, $algo);
+            }
+
+            public function decrypt(string $data, string $key, CipherAlgorithmIdentifier $algo): string
+            {
+                return $this->crypto->decrypt($data, $key, $algo);
+            }
+        };
     }
 
     /**
