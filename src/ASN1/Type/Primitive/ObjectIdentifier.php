@@ -127,6 +127,8 @@ final class ObjectIdentifier extends Element
     /**
      * Explode dotted OID to an array of sub ID's.
      *
+     * An arc that ends with a newline is refused with every brick/math version, as 0.18 and later do.
+     *
      * @param string $oid OID in dotted format
      *
      * @return BigInteger[] Array of BigInteger numbers
@@ -142,8 +144,6 @@ final class ObjectIdentifier extends Element
                 } catch (Throwable $e) {
                     throw new UnexpectedValueException(sprintf('"%s" is not a number.', $subid), 0, $e);
                 }
-                // brick/math 0.17 and older end their number pattern with $, which also matches before a final
-                // newline: they read "3\n" as 3 where the later versions refuse it
                 if (str_ends_with($subid, "\n")) {
                     throw new UnexpectedValueException(sprintf('"%s" is not a number.', $subid));
                 }
