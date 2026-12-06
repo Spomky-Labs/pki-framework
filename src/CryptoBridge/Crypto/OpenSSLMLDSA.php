@@ -17,6 +17,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\OctetString;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSAAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
@@ -89,7 +90,7 @@ final class OpenSSLMLDSA
     }
 
     /**
-     * @throws UnexpectedValueException If this runtime cannot sign with the algorithm
+     * @throws UnexpectedValueException If the identifier has parameters or this runtime cannot sign with it
      * @throws RuntimeException If OpenSSL fails, on a private key it cannot load for instance
      */
     public static function sign(
@@ -97,6 +98,7 @@ final class OpenSSLMLDSA
         PrivateKeyInfo $privkey_info,
         SignatureAlgorithmIdentifier $algo
     ): string {
+        MLDSAAlgorithmIdentifier::refuseSignatureParameters($algo->toASN1());
         if (! self::isSupported($algo->oid())) {
             throw new UnexpectedValueException(sprintf(
                 '%s signing is not supported by this PHP runtime: it needs PHP 8.4 and OpenSSL 3.5 or later.',
@@ -115,7 +117,7 @@ final class OpenSSLMLDSA
     }
 
     /**
-     * @throws UnexpectedValueException If this runtime cannot verify with the algorithm
+     * @throws UnexpectedValueException If the identifier has parameters or this runtime cannot verify with it
      * @throws RuntimeException If OpenSSL fails, on a public key it cannot load for instance
      */
     public static function verify(
@@ -124,6 +126,7 @@ final class OpenSSLMLDSA
         PublicKeyInfo $pubkey_info,
         SignatureAlgorithmIdentifier $algo
     ): bool {
+        MLDSAAlgorithmIdentifier::refuseSignatureParameters($algo->toASN1());
         if (! self::isSupported($algo->oid())) {
             throw new UnexpectedValueException(sprintf(
                 '%s verification is not supported by this PHP runtime: it needs PHP 8.4 and OpenSSL 3.5 or later.',
