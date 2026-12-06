@@ -52,6 +52,8 @@ final class DirectoryNameSpellingTest extends TestCase
 
     private const COMMON_NAME = AttributeType::OID_COMMON_NAME;
 
+    private const ORGANIZATIONAL_UNIT = AttributeType::OID_ORGANIZATIONAL_UNIT_NAME;
+
     private const DOMAIN_COMPONENT = '0.9.2342.19200300.100.1.25';
 
     private static ?PrivateKeyInfo $rootKey = null;
@@ -237,6 +239,56 @@ final class DirectoryNameSpellingTest extends TestCase
     }
 
     #[Test]
+    public function aMultiValuedRDNInAnotherOrderIsStillExcluded(): void
+    {
+        $excluded = Name::create(
+            self::rdn([self::COUNTRY, PrintableString::create('US')]),
+            self::rdn([self::ORGANIZATION, UTF8String::create('Victim Bank')], [
+                self::ORGANIZATIONAL_UNIT,
+                UTF8String::create('Payments'),
+            ])
+        );
+        $subject = Name::create(
+            self::rdn([self::COUNTRY, PrintableString::create('US')]),
+            self::rdn([self::ORGANIZATIONAL_UNIT, UTF8String::create('Payments')], [
+                self::ORGANIZATION,
+                UTF8String::create('Victim Bank'),
+            ]),
+            self::rdn([self::COMMON_NAME, UTF8String::create('leaf')])
+        );
+
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage('is within an excluded subtree');
+
+        $this->validate(self::excluding($excluded), $subject);
+    }
+
+    #[Test]
+    public function aMultiValuedRDNWithAnotherValueIsNotExcluded(): void
+    {
+        $excluded = Name::create(
+            self::rdn([self::COUNTRY, PrintableString::create('US')]),
+            self::rdn([self::ORGANIZATION, UTF8String::create('Victim Bank')], [
+                self::ORGANIZATIONAL_UNIT,
+                UTF8String::create('Payments'),
+            ])
+        );
+        $subject = Name::create(
+            self::rdn([self::COUNTRY, PrintableString::create('US')]),
+            self::rdn([self::ORGANIZATION, UTF8String::create('Other Bank')], [
+                self::ORGANIZATIONAL_UNIT,
+                UTF8String::create('Payments'),
+            ]),
+            self::rdn([self::COMMON_NAME, UTF8String::create('leaf')])
+        );
+
+        static::assertInstanceOf(
+            PathValidationResult::class,
+            $this->validate(self::excluding($excluded), $subject)
+        );
+    }
+
+    #[Test]
     public function anIssuerSpelledDifferentlyStillChains(): void
     {
         // the issuer field of the leaf repeats the CA's subject as a TeletexString and in other cases
@@ -323,6 +375,20 @@ final class DirectoryNameSpellingTest extends TestCase
                 AttributeType::create($attribute[0]),
                 AttributeValue::fromASN1ByOID($attribute[0], $attribute[1]->asUnspecified())
             )),
+            $attributes
+        ));
+    }
+
+    /**
+     * @param array{string, Element} ...$attributes The attributes of one RDN, in the order given
+     */
+    private static function rdn(array ...$attributes): RDN
+    {
+        return RDN::create(...array_map(
+            static fn (array $attribute): AttributeTypeAndValue => AttributeTypeAndValue::create(
+                AttributeType::create($attribute[0]),
+                AttributeValue::fromASN1ByOID($attribute[0], $attribute[1]->asUnspecified())
+            ),
             $attributes
         ));
     }
