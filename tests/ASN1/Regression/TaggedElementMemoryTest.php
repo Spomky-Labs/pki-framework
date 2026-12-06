@@ -67,6 +67,19 @@ final class TaggedElementMemoryTest extends TestCase
         static::assertSame(PHP_INT_MAX, $identifier->intTag());
     }
 
+    /**
+     * Without the leading 0x80, the same octets name tag 128: the refusal must not rely on another check.
+     */
+    #[Test]
+    public function aLeadingZeroOctetInALongFormTagIsStillRefused(): void
+    {
+        static::assertSame('128', Identifier::fromDER("\x9f\x81\x00")->tag());
+
+        $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage('Leading zero octet in a long form tag number.');
+        Identifier::fromDER("\x9f\x80\x81\x00");
+    }
+
     #[Test]
     public function aBigIntegerTagWithinTheIntRangeBehavesAsAnInt(): void
     {
