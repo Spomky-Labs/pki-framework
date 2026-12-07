@@ -18,8 +18,10 @@ use const PHP_INT_MAX;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use function preg_replace_callback;
 use ReflectionProperty;
 use function restore_error_handler;
+use function serialize;
 use function set_error_handler;
 use SpomkyLabs\Pki\ASN1\Component\Identifier;
 use SpomkyLabs\Pki\ASN1\Element;
@@ -38,6 +40,8 @@ use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\CertificationRequest\CertificationRequest;
 use function sprintf;
 use function str_repeat;
+use function str_replace;
+use function unserialize;
 use WeakReference;
 
 /**
@@ -275,6 +279,36 @@ final class ElementBudgetTest extends TestCase
 
         static::assertEquals($created, Element::fromDER($der));
         static::assertEquals(Element::fromDER($der), $read);
+    }
+
+    /**
+     * A tagged element serialized by an earlier version holds no budget: its content has a budget of its own.
+     */
+    #[Test]
+    public function aTaggedElementSerializedByAnEarlierVersionCanBeRead(): void
+    {
+        $data = serialize(Element::fromDER(self::tlv(0xA0, self::tlv(0x30, "\x05\x00"))));
+        $property = serialize("\0" . DERTaggedType::class . "\0budget") . serialize(ElementBudget::none());
+        static::assertStringContainsString($property, $data);
+        $data = preg_replace_callback(
+            '/^(O:\d+:"[^"]+":)(\d+)/',
+            static fn (array $match): string => $match[1] . ((int) $match[2] - 1),
+            str_replace($property, '', $data)
+        );
+        Element::setMaxElements(3);
+        $implicit = unserialize((string) $data);
+        static::assertInstanceOf(ContextSpecificType::class, $implicit);
+        static::assertCount(1, $implicit->implicit(Element::TYPE_SEQUENCE)->asSequence());
+        $explicit = unserialize((string) $data);
+        static::assertInstanceOf(ContextSpecificType::class, $explicit);
+        static::assertCount(1, $explicit->explicit()->asSequence());
+        static::assertNull(ElementBudget::current());
+
+        Element::setMaxElements(1);
+        $refused = unserialize((string) $data);
+        static::assertInstanceOf(ContextSpecificType::class, $refused);
+        $this->expectException(TooManyElementsException::class);
+        $refused->explicit();
     }
 
     /**

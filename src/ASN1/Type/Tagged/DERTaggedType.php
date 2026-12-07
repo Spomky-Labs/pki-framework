@@ -31,6 +31,9 @@ use Throwable;
  */
 class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTagging
 {
+    /**
+     * Null in an element unserialized from an earlier version, whose content has a budget of its own.
+     */
     private ?ElementBudget $budget = null;
 
     /**
@@ -49,7 +52,6 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         bool $indefinite_length
     ) {
         parent::__construct($_identifier->intTag(), $indefinite_length);
-        $this->budget = ElementBudget::none();
     }
 
     public static function create(
@@ -60,7 +62,9 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         int $_valueLength,
         bool $indefinite_length
     ): static {
-        return new static($_identifier, $_data, $_offset, $_valueOffset, $_valueLength, $indefinite_length);
+        $type = new static($_identifier, $_data, $_offset, $_valueOffset, $_valueLength, $indefinite_length);
+        $type->budget = ElementBudget::none();
+        return $type;
     }
 
     public function typeClass(): int
