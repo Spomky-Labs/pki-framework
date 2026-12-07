@@ -94,7 +94,7 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
      * and an emailAddress holding a control character, and refuses a UTF8String emailAddress as soon as a name
      * constraint is in force.
      *
-     * @return iterable<string, array{NameConstraintsExtension, list<RDN>, null|GeneralNames, bool, bool, null|string}>
+     * @return iterable<string, array{null|NameConstraintsExtension, list<RDN>, null|GeneralNames, bool, bool, null|string}>
      */
     public static function subjects(): iterable
     {
@@ -131,6 +131,31 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         ];
         yield 'common name excluded, no subjectAltName' => [
             $victimHost, [self::cn('www.victim.example')], null, false, true, self::HOST_OPTION,
+        ];
+        yield 'common name excluded after an rfc822Name exclusion' => [
+            NameConstraintsExtension::create(true, null, GeneralSubtrees::create(
+                GeneralSubtree::create(RFC822Name::create('victim.example')),
+                GeneralSubtree::create(DNSName::create('victim.example'))
+            )),
+            [self::cn('www.victim.example')],
+            null,
+            false,
+            true,
+            self::HOST_OPTION,
+        ];
+        yield 'common name excluded within the permitted subtrees' => [
+            self::constraint(permitted: DNSName::create('good.example'), excluded: DNSName::create('www.good.example')),
+            [self::cn('www.good.example')],
+            null,
+            false,
+            true,
+            self::HOST_OPTION,
+        ];
+        yield 'common name with a NUL inside, no name constraints' => [
+            null, [self::cn("www.evil.example\0.good.example")], null, false, false, null,
+        ];
+        yield 'many emailAddress within, no subjectAltName' => [
+            self::manyEmailSubtrees(256), self::manyEmails(200), null, false, false, null,
         ];
         yield 'subjectAltName dNSName not permitted' => [
             $goodHost, [self::cn('Leaf')], GeneralNames::create(DNSName::create('www.evil.example')), true, true,
@@ -234,6 +259,9 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         ];
         yield 'permitted common name with a trailing dot' => [
             $goodHost, [self::cn('www.good.example.')], null, false, false, null,
+        ];
+        yield 'common name with a trailing dot, one letter before the permitted domain' => [
+            $goodHost, [self::cn('xgood.example.')], null, false, true, self::HOST_OPTION,
         ];
         yield 'common name with two trailing dots' => [
             $victimHost, [self::cn('www.victim.example..')], null, false, false, null,
@@ -344,7 +372,7 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
     #[Test]
     #[DataProvider('subjects')]
     public function withoutAChoiceThePathIsDecidedAsBeforeWithANotice(
-        NameConstraintsExtension $constraint,
+        ?NameConstraintsExtension $constraint,
         array $subject,
         ?GeneralNames $altNames,
         bool $refused,
@@ -370,7 +398,7 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
     #[Test]
     #[DataProvider('subjects')]
     public function theEnforcedChecksRefuseThePath(
-        NameConstraintsExtension $constraint,
+        ?NameConstraintsExtension $constraint,
         array $subject,
         ?GeneralNames $altNames,
         bool $refused,
@@ -393,7 +421,7 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
     #[Test]
     #[DataProvider('subjects')]
     public function theDeclinedChecksAcceptThePathWithoutNotice(
-        NameConstraintsExtension $constraint,
+        ?NameConstraintsExtension $constraint,
         array $subject,
         ?GeneralNames $altNames,
         bool $refused,
@@ -544,15 +572,8 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
     #[Test]
     public function theSubjectIdentitiesCountTowardsTheBoundOnComparisons(): void
     {
-        $subtrees = [];
-        for ($i = 0; $i < 300; ++$i) {
-            $subtrees[] = GeneralSubtree::create(RFC822Name::create("good{$i}.example"));
-        }
-        $constraint = NameConstraintsExtension::create(true, GeneralSubtrees::create(...$subtrees));
-        $subject = [self::cn('Leaf')];
-        for ($i = 0; $i < 300; ++$i) {
-            $subject[] = self::email("alice{$i}@good0.example");
-        }
+        $constraint = self::manyEmailSubtrees(300);
+        $subject = self::manyEmails(300);
         $altNames = GeneralNames::create(RFC822Name::create('bob@good0.example'));
 
         [$outcome, $notices] = self::validate($constraint, $subject, $altNames, self::config());
@@ -575,12 +596,86 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         ));
     }
 
+    /**
+     * The names that an enforced check counts stay counted for the next certificates of the path, and those of a check
+     * that only raises notices never are.
+     */
+    #[Test]
+    public function theIdentitiesOfAnEnforcedCheckCountForTheNextCertificates(): void
+    {
+        $root = self::root();
+        $ca = self::certificate(
+            [self::cn('Sub CA')],
+            self::$caKey,
+            'cn=Root',
+            self::$rootKey,
+            self::caExtensions(self::manyEmailSubtrees(256), 1)
+        );
+        $innerCA = self::certificate(
+            self::manyEmails(200, 'Inner CA'),
+            self::$leafKey,
+            'cn=Sub CA',
+            self::$caKey,
+            self::caExtensions(null, 0, GeneralNames::create(DNSName::create('ca.example')))
+        );
+        $altNames = [];
+        for ($i = 0; $i < 100; ++$i) {
+            $altNames[] = RFC822Name::create("bob{$i}@good0.example");
+        }
+        $leaf = self::certificate(
+            [self::cn('Leaf')],
+            self::$leafKey,
+            $innerCA->tbsCertificate()
+                ->subject(),
+            self::$leafKey,
+            Extensions::create(
+                BasicConstraintsExtension::create(true, false),
+                SubjectAlternativeNameExtension::create(false, GeneralNames::create(...$altNames))
+            )
+        );
+        $path = CertificationPath::create($ca, $innerCA, $leaf);
+
+        static::assertSame(['valid', []], self::outcome(static fn () => $path->validate(self::config($root))));
+        static::assertSame(['refused', []], self::outcome(
+            static fn () => $path->validate(self::config($root)->withSubjectEmailAddressesConstrained(true))
+        ));
+    }
+
+    #[Test]
+    public function aCommonNameLongerThanADNSNameIsNamedInTheRefusal(): void
+    {
+        $root = self::root();
+        $ca = self::certificate(
+            [self::cn('Sub CA')],
+            self::$caKey,
+            'cn=Root',
+            self::$rootKey,
+            self::caExtensions(self::constraint(excluded: DNSName::create('victim.example')), 0)
+        );
+        $leaf = self::certificate(
+            [self::cn(self::longHost(290, 'victim.example'))],
+            self::$leafKey,
+            'cn=Sub CA',
+            self::$caKey,
+            Extensions::create(BasicConstraintsExtension::create(true, false))
+        );
+
+        $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage(
+            'A host name in the common name of the subject is longer than 255 octets and cannot be checked against '
+            . 'the name constraints.'
+        );
+        CertificationPath::create($ca, $leaf)
+            ->validate(self::config($root)->withCommonNameHostsConstrained(true));
+    }
+
     #[Test]
     public function theOptionsAreUnsetUntilChosen(): void
     {
         $config = PathValidationConfig::create(new DateTimeImmutable('2026-01-01'), 3);
         $chosen = $config->withSubjectEmailAddressesConstrained(true)
             ->withCommonNameHostsConstrained(false);
+        $config->withCommonNameHostsConstrained(true);
 
         static::assertNull($config->subjectEmailAddressesConstrained());
         static::assertNull($config->commonNameHostsConstrained());
@@ -594,7 +689,7 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
      * @return array{string, list<string>}
      */
     private static function validate(
-        NameConstraintsExtension $constraint,
+        ?NameConstraintsExtension $constraint,
         array $subject,
         ?GeneralNames $altNames,
         PathValidationConfig $config
@@ -672,6 +767,34 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         }
 
         return Extensions::create(...$extensions);
+    }
+
+    /**
+     * Name constraints permitting the rfc822Name domains good0.example to good<n-1>.example.
+     */
+    private static function manyEmailSubtrees(int $count): NameConstraintsExtension
+    {
+        $subtrees = [];
+        for ($i = 0; $i < $count; ++$i) {
+            $subtrees[] = GeneralSubtree::create(RFC822Name::create("good{$i}.example"));
+        }
+
+        return NameConstraintsExtension::create(true, GeneralSubtrees::create(...$subtrees));
+    }
+
+    /**
+     * A subject with the common name and that many emailAddress attributes in good0.example.
+     *
+     * @return list<RDN>
+     */
+    private static function manyEmails(int $count, string $commonName = 'Leaf'): array
+    {
+        $subject = [self::cn($commonName)];
+        for ($i = 0; $i < $count; ++$i) {
+            $subject[] = self::email("alice{$i}@good0.example");
+        }
+
+        return $subject;
     }
 
     private static function cn(string $value): RDN
