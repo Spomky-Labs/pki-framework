@@ -142,6 +142,7 @@ function phpunit(): void
         ],
         [
             'XDEBUG_MODE' => 'coverage',
+            'COMPOSER_PROCESS_TIMEOUT' => '0',
         ]
     );
 }
