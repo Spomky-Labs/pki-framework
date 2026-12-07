@@ -164,8 +164,8 @@ abstract class Element implements ElementBase
      * Number of elements decoded from one input beyond which decoding is deprecated when no limit has been chosen
      * with setMaxElements(); 2.0.0 refuses it by default.
      *
-     * The certificates of a CA bundle hold 50 to 230 elements, a CRL about 4 per entry: the notice starts with CRLs
-     * of about 26,000 entries, 1 MB.
+     * The certificates of a CA bundle hold 55 to 230 elements, a CRL about 3.8 per entry: the notice starts with CRLs
+     * of about 26,300 entries, 1 MB.
      *
      * @var int
      */
