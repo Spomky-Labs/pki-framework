@@ -310,10 +310,7 @@ abstract class Element implements ElementBase
      */
     public static function fromDER(string $data, ?int &$offset = null): static
     {
-        $opened = ElementBudget::current() === null;
-        if ($opened) {
-            ElementBudget::enter();
-        }
+        $opened = false;
         // decoding of constructed types recurses into this method, hence the
         // nesting depth is guarded to prevent the stack from being exhausted
         ++self::$nestingDepth;
@@ -324,7 +321,7 @@ abstract class Element implements ElementBase
                     self::$maxNestingDepth
                 ));
             }
-            ElementBudget::charge();
+            $opened = ElementBudget::charge();
             $idx = $offset ?? 0;
             try {
                 // decode identifier

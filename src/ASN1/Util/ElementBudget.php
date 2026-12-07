@@ -58,7 +58,9 @@ final class ElementBudget
     public static function enter(?self $budget = null): ?self
     {
         $previous = self::$current;
-        self::switchTo($budget ?? new self());
+        if ($budget === null || $budget !== $previous) {
+            self::switchTo($budget ?? new self());
+        }
         return $previous;
     }
 
@@ -67,7 +69,9 @@ final class ElementBudget
      */
     public static function leave(?self $previous): void
     {
-        self::switchTo($previous);
+        if ($previous !== self::$current) {
+            self::switchTo($previous);
+        }
     }
 
     /**
@@ -91,13 +95,20 @@ final class ElementBudget
     }
 
     /**
-     * Count one more element decoded under the budget in force.
+     * Count one more decoded element against the budget in force, or against a new one when none is.
      *
      * Beyond the limit, decoding stops with a DecodeException. With no limit, going beyond
-     * `Element::DEFAULT_MAX_ELEMENTS` triggers a deprecation notice, once for the input.
+     * `Element::DEFAULT_MAX_ELEMENTS` triggers a deprecation notice, once for the input. The first element of a new
+     * budget is always within it.
+     *
+     * @return bool Whether a new budget was put in force, to be left with leave(null) once the decoding is over
      */
-    public static function charge(): void
+    public static function charge(): bool
     {
+        $opened = self::$current === null;
+        if ($opened) {
+            self::switchTo(new self());
+        }
         ++self::$count;
         if (self::$limit !== null) {
             if (self::$count > self::$limit) {
@@ -106,7 +117,7 @@ final class ElementBudget
                     self::$limit
                 ));
             }
-            return;
+            return $opened;
         }
         if (self::$count === Element::DEFAULT_MAX_ELEMENTS + 1) {
             @trigger_error(sprintf(
@@ -115,6 +126,7 @@ final class ElementBudget
                 Element::DEFAULT_MAX_ELEMENTS
             ), E_USER_DEPRECATED);
         }
+        return $opened;
     }
 
     private static function switchTo(?self $budget): void
