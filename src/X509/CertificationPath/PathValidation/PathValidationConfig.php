@@ -188,6 +188,18 @@ final class PathValidationConfig
     private array $additionalCriticalExtensions;
 
     /**
+     * Whether the emailAddress attributes of a subject are checked against the rfc822Name constraints when the
+     * certificate has a subjectAltName, or null when the application has not chosen.
+     */
+    private ?bool $subjectEmailAddressesConstrained = null;
+
+    /**
+     * Whether the common names of the end-entity subject that are host names are checked against the dNSName
+     * constraints, or null when the application has not chosen.
+     */
+    private ?bool $commonNameHostsConstrained = null;
+
+    /**
      * Whether version 1 and version 2 certificates may act as CA certificates in the path.
      *
      * RFC 5280 section 6.1.4 (k) allows such a certificate only once the application has confirmed it is a CA
@@ -331,6 +343,36 @@ final class PathValidationConfig
     {
         $obj = clone $this;
         $obj->additionalCriticalExtensions = array_values($oids);
+        return $obj;
+    }
+
+    /**
+     * Get self with the emailAddress attributes of the subject checked against the rfc822Name constraints, or not,
+     * when the certificate has a subjectAltName, as OpenSSL does; without one they are always checked.
+     *
+     * Unset, they are not checked and a path the check would refuse raises a deprecation notice.
+     */
+    public function withSubjectEmailAddressesConstrained(bool $flag): self
+    {
+        $obj = clone $this;
+        $obj->subjectEmailAddressesConstrained = $flag;
+        return $obj;
+    }
+
+    /**
+     * Get self with the host names in the common names of the end-entity certificate checked against the dNSName
+     * constraints, or not, when its subjectAltName holds no dNSName. OpenSSL does the same, but skips a name with a
+     * wildcard or a trailing dot, which a client may still match: such names are checked here. A single label, such as
+     * "intranet", is no host name to either, although a client may match it too.
+     *
+     * Unset, they are not checked and a path the check would refuse raises a deprecation notice.
+     *
+     * @see https://tools.ietf.org/html/rfc6125#section-6.4.4
+     */
+    public function withCommonNameHostsConstrained(bool $flag): self
+    {
+        $obj = clone $this;
+        $obj->commonNameHostsConstrained = $flag;
         return $obj;
     }
 
@@ -525,6 +567,24 @@ final class PathValidationConfig
     public function additionalCriticalExtensions(): array
     {
         return $this->additionalCriticalExtensions;
+    }
+
+    /**
+     * Whether the emailAddress attributes of a subject are checked against the rfc822Name constraints when the
+     * certificate has a subjectAltName, or null when the application has not chosen.
+     */
+    public function subjectEmailAddressesConstrained(): ?bool
+    {
+        return $this->subjectEmailAddressesConstrained;
+    }
+
+    /**
+     * Whether the common names of the end-entity subject that are host names are checked against the dNSName
+     * constraints, or null when the application has not chosen.
+     */
+    public function commonNameHostsConstrained(): ?bool
+    {
+        return $this->commonNameHostsConstrained;
     }
 
     /**
