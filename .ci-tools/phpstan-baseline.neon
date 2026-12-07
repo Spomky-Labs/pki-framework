@@ -421,12 +421,6 @@ parameters:
 			path: ../src/X509/AttributeCertificate/AttributeCertificateInfo.php
 
 		-
-			rawMessage: 'Parameter #4 $attributes of static method SpomkyLabs\Pki\X509\AttributeCertificate\AttributeCertificateInfo::create() expects SpomkyLabs\Pki\X509\AttributeCertificate\Attributes, SpomkyLabs\Pki\X501\ASN1\Collection\SequenceOfAttributes given.'
-			identifier: argument.type
-			count: 1
-			path: ../src/X509/AttributeCertificate/AttributeCertificateInfo.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\AttributeCertificate\Attributes::accessIdentity() should return SpomkyLabs\Pki\X509\AttributeCertificate\Attribute\AccessIdentityAttributeValue but returns SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue.'
 			identifier: return.type
 			count: 1

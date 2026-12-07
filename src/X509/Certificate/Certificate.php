@@ -9,6 +9,7 @@ use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSAAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Signature\Signature;
@@ -222,6 +223,7 @@ final class Certificate implements Stringable
         $tbsCert = TBSCertificate::fromASN1($tbsSeq);
         $algoSeq = $seq->at(1)
             ->asSequence();
+        MLDSAAlgorithmIdentifier::refuseSignatureParameters($algoSeq);
         $algo = AlgorithmIdentifier::fromASN1($algoSeq);
         if (! $algo instanceof SignatureAlgorithmIdentifier) {
             throw new UnexpectedValueException('Unsupported signature algorithm ' . $algo->oid() . '.');

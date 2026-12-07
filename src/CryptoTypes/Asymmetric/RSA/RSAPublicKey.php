@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA;
 
+use function count;
+use const E_USER_DEPRECATED;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
@@ -35,6 +37,9 @@ final class RSAPublicKey extends PublicKey
 
     /**
      * Initialize from ASN.1.
+     *
+     * RSAPublicKey has two fields (RFC 8017 appendix A.1.1). Elements after them are ignored, with a deprecation
+     * notice, and will be refused in 2.0.0.
      */
     public static function fromASN1(Sequence $seq): self
     {
@@ -44,6 +49,13 @@ final class RSAPublicKey extends PublicKey
         $e = $seq->at(1)
             ->asInteger()
             ->number();
+        if (count($seq) > 2) {
+            @trigger_error(
+                'An RSAPublicKey with ' . count($seq) . ' elements is deprecated and will be refused in 2.0.0. '
+                . 'Only the first 2 elements are read.',
+                E_USER_DEPRECATED
+            );
+        }
         return self::create($n, $e);
     }
 
