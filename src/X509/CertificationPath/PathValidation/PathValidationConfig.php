@@ -317,15 +317,11 @@ final class PathValidationConfig
     }
 
     /**
-     * Get self with the common names of the end-entity certificate that are host names checked against the dNSName
-     * constraints, or never checked.
+     * Get self with the host names in the common names of the end-entity certificate checked against the dNSName
+     * constraints, or not, when its subjectAltName holds no dNSName. OpenSSL does the same, but skips a name with a
+     * wildcard or a trailing dot, which a client may still match: such names are checked here.
      *
-     * A client that finds no dNSName in the subjectAltName may still take the host name from the common name, which
-     * RFC 5280 does not constrain. As OpenSSL does, a common name is checked when the subjectAltName holds no dNSName
-     * and the name has the syntax of a host name: two labels or more, of letters, digits, underscores and inner
-     * hyphens. A dotted IPv4 address has that syntax too; a wildcard, a space or a trailing dot do not. A common name
-     * holding a NUL character other than trailing ones fails the check. Without a choice they are not checked, and a
-     * path that the check would refuse triggers a deprecation notice: they are checked by default in 2.0.0.
+     * Unset, they are not checked and a path the check would refuse raises a deprecation notice.
      *
      * @see https://tools.ietf.org/html/rfc6125#section-6.4.4
      */

@@ -89,8 +89,9 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
     /**
      * The chains of the issue and the edge cases of each check, with what each mode decides.
      *
-     * Every case was also run through `openssl verify` 3.5: it refuses exactly the paths that the enforced checks
-     * refuse, except a UTF8String emailAddress, which OpenSSL refuses as soon as a name constraint is in force.
+     * Every case was also run through `openssl verify` 3.5: it refuses the paths that the enforced checks refuse, except
+     * that it accepts a common name with a wildcard or a trailing dot and a permitted common name longer than 255
+     * octets, and refuses a UTF8String emailAddress as soon as a name constraint is in force.
      *
      * @return iterable<string, array{NameConstraintsExtension, list<RDN>, null|GeneralNames, bool, bool, null|string}>
      */
@@ -191,17 +192,73 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
             false,
             null,
         ];
-        yield 'common name with a wildcard' => [$goodHost, [self::cn('*.evil.example')], null, false, false, null];
+        yield 'common name with a wildcard' => [
+            $goodHost, [self::cn('*.evil.example')], null, false, true, self::HOST_OPTION,
+        ];
         yield 'common name with a wildcard, excluded' => [
-            $victimHost, [self::cn('*.victim.example')], null, false, false, null,
+            $victimHost, [self::cn('*.victim.example')], null, false, true, self::HOST_OPTION,
+        ];
+        yield 'common name with a wildcard inside a label, excluded' => [
+            $victimHost, [self::cn('w*.victim.example')], null, false, true, self::HOST_OPTION,
+        ];
+        yield 'permitted common name with a wildcard' => [
+            $goodHost, [self::cn('*.good.example')], null, false, false, null,
         ];
         yield 'common name with a space' => [$goodHost, [self::cn('www evil.example')], null, false, false, null];
         yield 'common name of one label' => [$goodHost, [self::cn('localhost')], null, false, false, null];
+        yield 'common name of one label and a trailing dot' => [
+            $goodHost, [self::cn('localhost.')], null, false, false, null,
+        ];
         yield 'common name with a trailing dot' => [
-            $goodHost, [self::cn('www.evil.example.')], null, false, false, null,
+            $goodHost, [self::cn('www.evil.example.')], null, false, true, self::HOST_OPTION,
+        ];
+        yield 'common name with a trailing dot, excluded' => [
+            $victimHost, [self::cn('www.victim.example.')], null, false, true, self::HOST_OPTION,
+        ];
+        yield 'permitted common name with a trailing dot' => [
+            $goodHost, [self::cn('www.good.example.')], null, false, false, null,
+        ];
+        yield 'common name with two trailing dots' => [
+            $victimHost, [self::cn('www.victim.example..')], null, false, false, null,
+        ];
+        yield 'common name of 255 octets, excluded' => [
+            $victimHost, [self::cn(self::longHost(255, 'victim.example'))], null, false, true, self::HOST_OPTION,
+        ];
+        yield 'common name of 290 octets, excluded' => [
+            $victimHost, [self::cn(self::longHost(290, 'victim.example'))], null, false, true, self::HOST_OPTION,
+        ];
+        yield 'permitted common name of 255 octets' => [
+            $goodHost, [self::cn(self::longHost(255, 'good.example'))], null, false, false, null,
+        ];
+        yield 'permitted common name of 256 octets' => [
+            $goodHost, [self::cn(self::longHost(256, 'good.example'))], null, false, true, self::HOST_OPTION,
+        ];
+        yield 'permitted common name of 256 octets with a trailing dot' => [
+            $goodHost, [self::cn(self::longHost(255, 'good.example') . '.')], null, false, false, null,
+        ];
+        yield 'common name of 290 octets under an rfc822Name constraint only' => [
+            $goodEmail, [self::cn(self::longHost(290, 'evil.example'))], null, false, false, null,
         ];
         yield 'common name with a leading hyphen' => [
             $goodHost, [self::cn('-www.evil.example')], null, false, false, null,
+        ];
+        yield 'common name with a trailing hyphen' => [
+            $goodHost, [self::cn('www.evil.example-')], null, false, false, null,
+        ];
+        yield 'common name with a leading dot' => [
+            $goodHost, [self::cn('.www.evil.example')], null, false, false, null,
+        ];
+        yield 'common name with an empty label' => [
+            $goodHost, [self::cn('www..evil.example')], null, false, false, null,
+        ];
+        yield 'common name with a label starting with a hyphen' => [
+            $goodHost, [self::cn('www.-evil.example')], null, false, false, null,
+        ];
+        yield 'common name with a label ending with a hyphen' => [
+            $goodHost, [self::cn('www-.evil.example')], null, false, false, null,
+        ];
+        yield 'common name with a hyphen inside a label' => [
+            $goodHost, [self::cn('www.evil-site.example')], null, false, true, self::HOST_OPTION,
         ];
         yield 'common name with an underscore' => [
             $goodHost, [self::cn('_srv.evil.example')], null, false, true, self::HOST_OPTION,
@@ -616,6 +673,16 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
             AttributeType::create(self::EMAIL_ADDRESS),
             UnknownAttributeValue::create(self::EMAIL_ADDRESS, $value)
         ));
+    }
+
+    /**
+     * A host name of the given length below www. in the domain.
+     */
+    private static function longHost(int $length, string $domain): string
+    {
+        $suffix = '.www.' . $domain;
+
+        return str_repeat('a', $length - mb_strlen($suffix, '8bit')) . $suffix;
     }
 
     private static function utf16(string $value): string

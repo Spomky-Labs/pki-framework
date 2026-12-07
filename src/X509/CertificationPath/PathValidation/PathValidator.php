@@ -74,13 +74,6 @@ final class PathValidator
     private const ATTR_COMMON_NAME = 'commonName';
 
     /**
-     * A common name that has the syntax of a host name, as OpenSSL tells one: two labels or more, of letters, digits
-     * and underscores, with hyphens inside a label.
-     */
-    private const HOST_NAME = '/\A[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?'
-        . '(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]*[A-Za-z0-9_])?)+\z/';
-
-    /**
      * Deprecation notice of a subject emailAddress that the name constraints would refuse, the reason taking the place
      * of %s.
      */
@@ -596,8 +589,10 @@ final class PathValidator
         if (count($state->permittedSubtrees()) === 0 && $state->excludedSubtrees() === null) {
             return;
         }
+        $costs = self::nameConstraintCosts($state);
         $this->checkSubjectIdentity(
             $state,
+            $costs,
             $this->config->subjectEmailAddressesConstrained(),
             fn (): array => $this->subjectEmailAddresses($cert),
             self::EMAIL_ADDRESS_NOTICE
@@ -605,8 +600,9 @@ final class PathValidator
         if ($state->isFinal()) {
             $this->checkSubjectIdentity(
                 $state,
+                $costs,
                 $this->config->commonNameHostsConstrained(),
-                fn (): array => $this->commonNameHosts($cert),
+                fn (): array => $this->commonNameHosts($cert, isset($costs[GeneralName::TAG_DNS_NAME])),
                 self::COMMON_NAME_NOTICE
             );
         }
@@ -618,17 +614,23 @@ final class PathValidator
      * Unless the check is enforced, the names do not count towards the bound on comparisons, which would otherwise
      * refuse a path that validates without them.
      *
+     * @param array<int, int> $costs
      * @param null|bool $enforced Whether a failure refuses the path, null for a deprecation notice instead
      * @param callable(): list<GeneralName> $names
      */
-    private function checkSubjectIdentity(ValidatorState $state, ?bool $enforced, callable $names, string $notice): void
-    {
+    private function checkSubjectIdentity(
+        ValidatorState $state,
+        array $costs,
+        ?bool $enforced,
+        callable $names,
+        string $notice
+    ): void {
         if ($enforced === false) {
             return;
         }
         try {
             $identities = $names();
-            $comparisons = $this->comparisonsWith(self::nameConstraintCosts($state), $identities);
+            $comparisons = $this->comparisonsWith($costs, $identities);
             if ($enforced === true) {
                 $this->nameConstraintComparisons = $comparisons;
             }
@@ -673,9 +675,13 @@ final class PathValidator
     /**
      * Get the common names of the subject that are host names, when the subjectAltName holds no dNSName.
      *
+     * One trailing dot is dropped, as a client does. The names are returned only when a dNSName constraint is in force,
+     * but every common name is read, for a NUL character fails the check whatever the constraints.
+     *
+     * @throws PathValidationException If a host name is longer than a dNSName can be.
      * @return list<GeneralName>
      */
-    private function commonNameHosts(Certificate $cert): array
+    private function commonNameHosts(Certificate $cert, bool $constrained): array
     {
         $tbsCert = $cert->tbsCertificate();
         $extensions = $tbsCert->extensions();
@@ -686,14 +692,35 @@ final class PathValidator
         $names = [];
         foreach ($tbsCert->subject()->all() as $rdn) {
             foreach ($rdn->allOf(self::ATTR_COMMON_NAME) as $attribute) {
-                $host = self::commonNameText($attribute);
-                if ($host !== null && mb_strlen($host, '8bit') <= GeneralName::MAX_DNS_NAME_LENGTH
-                    && preg_match(self::HOST_NAME, $host) === 1) {
-                    $names[] = DNSName::create($host);
+                $text = self::commonNameText($attribute);
+                $host = $text !== null && str_ends_with($text, '.') ? substr($text, 0, -1) : $text;
+                if (! $constrained || $host === null || ! self::isHostName($host)) {
+                    continue;
                 }
+                if (mb_strlen($host, '8bit') > GeneralName::MAX_DNS_NAME_LENGTH) {
+                    throw new PathValidationException(sprintf(
+                        'A host name in the common name of the subject is longer than %d octets and cannot be checked '
+                        . 'against the name constraints.',
+                        GeneralName::MAX_DNS_NAME_LENGTH
+                    ));
+                }
+                $names[] = DNSName::create($host);
             }
         }
         return $names;
+    }
+
+    /**
+     * Whether a common name has the syntax of a host name: two labels or more, of letters, digits, underscores and
+     * wildcards, with hyphens inside a label. OpenSSL takes no wildcard, but a client may match one.
+     *
+     * The neighbours of the dots and hyphens are checked without a backtracking pattern, as the name has no bound.
+     */
+    private static function isHostName(string $name): bool
+    {
+        return preg_match('/\A[A-Za-z0-9_*.-]++\z/', $name) === 1 && trim($name, '.-') === $name
+            && str_contains($name, '.') && ! str_contains($name, '..')
+            && ! str_contains($name, '.-') && ! str_contains($name, '-.');
     }
 
     /**
