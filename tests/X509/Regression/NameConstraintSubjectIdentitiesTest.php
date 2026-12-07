@@ -699,6 +699,81 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         ));
     }
 
+    /**
+     * When the trust anchor carries name constraints and the path does not start with it, the anchor's constraints
+     * are tried in a second run. The subject identities that this run notices are raised once, as the three options
+     * at true refuse the path.
+     *
+     * @return iterable<string, array{NameConstraintsExtension, null|NameConstraintsExtension, list<RDN>, null|GeneralNames, string}>
+     */
+    public static function trustAnchorConstraints(): iterable
+    {
+        $victimHost = self::constraint(excluded: DNSName::create('victim.example'));
+        $otherHost = self::constraint(excluded: DNSName::create('other.example'));
+
+        yield 'common name excluded by the anchor' => [$victimHost, null, [self::cn('www.victim.example')], null,
+            self::HOST_OPTION,
+        ];
+        yield 'emailAddress excluded by the anchor' => [
+            self::constraint(excluded: RFC822Name::create('victim.example')),
+            null,
+            [self::cn('Leaf'), self::email('alice@victim.example')],
+            GeneralNames::create(DNSName::create('www.good.example')),
+            self::EMAIL_OPTION,
+        ];
+        yield 'common name not permitted by the anchor' => [
+            self::constraint(permitted: DNSName::create('good.example')),
+            null,
+            [self::cn('www.evil.example')],
+            null,
+            self::HOST_OPTION,
+        ];
+        yield 'common name excluded by the anchor, the sub-CA excluding another' => [
+            $otherHost, $victimHost, [self::cn('www.other.example')], null, self::HOST_OPTION,
+        ];
+        yield 'common name excluded by the sub-CA, the anchor excluding another' => [
+            $otherHost, $victimHost, [self::cn('www.victim.example')], null, self::HOST_OPTION,
+        ];
+    }
+
+    /**
+     * @param list<RDN> $subject
+     */
+    #[Test]
+    #[DataProvider('trustAnchorConstraints')]
+    public function theNoticesOfTheTrustAnchorRunAreRaisedOnce(
+        NameConstraintsExtension $anchorConstraint,
+        ?NameConstraintsExtension $constraint,
+        array $subject,
+        ?GeneralNames $altNames,
+        string $option
+    ): void {
+        $root = self::root($anchorConstraint);
+        $ca = self::certificate([self::cn('Sub CA')], self::$caKey, 'cn=Root', self::$rootKey, self::caExtensions(
+            $constraint,
+            0
+        ));
+        $extensions = [BasicConstraintsExtension::create(true, false)];
+        if ($altNames !== null) {
+            $extensions[] = SubjectAlternativeNameExtension::create(false, $altNames);
+        }
+        $leaf = self::certificate($subject, self::$leafKey, 'cn=Sub CA', self::$caKey, Extensions::create(
+            ...$extensions
+        ));
+        $path = CertificationPath::create($ca, $leaf);
+
+        [$outcome, $notices] = self::outcome(static fn () => $path->validate(self::config($root)));
+        static::assertSame('valid', $outcome);
+        static::assertCount(1, $notices);
+        static::assertStringContainsString($option . '(true)', $notices[0]);
+        static::assertSame(['refused', []], self::outcome(static fn () => $path->validate(
+            self::config($root)
+                ->withSubjectEmailAddressesConstrained(true)
+                ->withCommonNameHostsConstrained(true)
+                ->withTrustAnchorConstraintsEnforced(true)
+        )));
+    }
+
     #[Test]
     public function aCommonNameLongerThanADNSNameIsNamedInTheRefusal(): void
     {
@@ -888,11 +963,18 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         return mb_convert_encoding($value, 'UTF-16BE', 'UTF-8');
     }
 
-    private static function root(): Certificate
+    private static function root(?NameConstraintsExtension $constraint = null): Certificate
     {
-        return self::certificate([self::cn('Root')], self::$rootKey, 'cn=Root', self::$rootKey, Extensions::create(
+        $extensions = [
             BasicConstraintsExtension::create(true, true),
-            KeyUsageExtension::create(true, KeyUsageExtension::KEY_CERT_SIGN)
+            KeyUsageExtension::create(true, KeyUsageExtension::KEY_CERT_SIGN),
+        ];
+        if ($constraint !== null) {
+            $extensions[] = $constraint;
+        }
+
+        return self::certificate([self::cn('Root')], self::$rootKey, 'cn=Root', self::$rootKey, Extensions::create(
+            ...$extensions
         ));
     }
 

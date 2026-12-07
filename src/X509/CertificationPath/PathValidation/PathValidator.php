@@ -230,6 +230,22 @@ final class PathValidator
                 E_USER_DEPRECATED
             );
         }
+        [$result, $notices] = $this->run();
+        foreach ($notices as $notice) {
+            @trigger_error($notice, E_USER_DEPRECATED);
+        }
+        return $result;
+    }
+
+    /**
+     * Run the validation, and get its result with the deprecation notices to raise now that the path is accepted.
+     *
+     * @return array{PathValidationResult, list<string>}
+     *
+     * @throws PathValidationException If the path does not validate.
+     */
+    private function run(): array
+    {
         try {
             $result = $this->process();
         } catch (StringPreparationException $e) {
@@ -238,14 +254,8 @@ final class PathValidator
                 0,
                 $e
             );
-        } finally {
-            $notices = $this->notices;
-            $this->notices = [];
         }
-        foreach ($notices as $notice) {
-            @trigger_error($notice, E_USER_DEPRECATED);
-        }
-        return $result;
+        return [$result, $this->notices];
     }
 
     /**
@@ -253,6 +263,7 @@ final class PathValidator
      */
     private function process(): PathValidationResult
     {
+        $this->notices = [];
         $this->nameConstraintComparisons = 0;
         $this->noticedComparisons = 0;
         $this->noticedChecks = [];
@@ -1328,7 +1339,9 @@ final class PathValidator
      * Tell why the constraints of the trust anchor refuse the path, or null when they do not.
      *
      * The checks of the anchor itself are cheap. The path is validated a second time, with the constraints applied,
-     * only when they may refuse it. That run reports no deprecation of its own, and what stops it is a refusal.
+     * only when they may refuse it. That run raises no deprecation of its own, and what stops it is a refusal. When it
+     * accepts the path, the notices of the subject identities it checked join those of this run, once each: they
+     * tell what applying every check would refuse.
      */
     private function trustAnchorConstraintsRefusal(): ?string
     {
@@ -1339,7 +1352,12 @@ final class PathValidator
             );
             if ($this->trustAnchorConstraintsMayRefuse($state)) {
                 $config = $this->config->withTrustAnchorConstraintsEnforced(true);
-                (new self($this->crypto, $config, ...$this->certificates))->validate();
+                [, $notices] = (new self($this->crypto, $config, ...$this->certificates))->run();
+                foreach ($notices as $notice) {
+                    if (! in_array($notice, $this->notices, true)) {
+                        $this->notices[] = $notice;
+                    }
+                }
             }
             return null;
         } catch (PathValidationException $e) {
