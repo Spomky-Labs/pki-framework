@@ -151,7 +151,7 @@ final class PathValidator
     /**
      * Notices of the checks that only raise one and whose names count in $noticedComparisons.
      *
-     * @var array<string, true>
+     * @var array<string, string>
      */
     private array $noticedChecks = [];
 
@@ -580,14 +580,14 @@ final class PathValidator
         if ($this->nameConstraintComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
             throw new PathValidationException(self::TOO_MANY_COMPARISONS);
         }
-        $this->countNoticedComparisons($comparisons, array_keys($this->noticedChecks));
+        $this->countNoticedComparisons($comparisons, $this->noticedChecks);
     }
 
     /**
      * Count comparisons among those that the checks raising only a notice would add, and raise the given notices when
      * they go past the bound.
      *
-     * @param list<string> $notices
+     * @param array<string> $notices
      */
     private function countNoticedComparisons(int $comparisons, array $notices): void
     {
@@ -744,7 +744,7 @@ final class PathValidator
                 if ($this->noticedComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
                     return;
                 }
-                $this->noticedChecks[$notice] = true;
+                $this->noticedChecks[$notice] = $notice;
             }
             $excluded = $state->excludedSubtrees();
             foreach ($identities as $name) {
