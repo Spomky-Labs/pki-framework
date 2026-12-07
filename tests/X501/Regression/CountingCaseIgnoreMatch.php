@@ -15,6 +15,8 @@ final class CountingCaseIgnoreMatch extends StringPrepMatchingRule
 {
     public static int $prepared = 0;
 
+    public static int $preparedStrictly = 0;
+
     public static function create(): self
     {
         return new self(StringPreparer::forStringType(Element::TYPE_UTF8_STRING)->withCaseFolding(true));
@@ -25,5 +27,12 @@ final class CountingCaseIgnoreMatch extends StringPrepMatchingRule
         ++self::$prepared;
 
         return parent::prepare($value);
+    }
+
+    public function prepareStrictly(string $value): string
+    {
+        ++self::$preparedStrictly;
+
+        return parent::prepareStrictly($value);
     }
 }
