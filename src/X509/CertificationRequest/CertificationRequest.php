@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\X509\CertificationRequest;
 
 use RuntimeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
+use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
@@ -62,11 +63,13 @@ final class CertificationRequest implements Stringable
      */
     public static function fromASN1(Sequence $seq): self
     {
-        self::assertSignedFields($seq, 'CertificationRequest');
-        // The elements given are the request: verify() checks the signature over their encoding rather than over a
-        // re-encoding of what the parser made of them, which would also accept a certificationRequestInfo the
-        // requester never signed as long as it parses to the same values.
-        return self::decode($seq, $seq->toDER(), $seq->at(0)->asElement()->toDER());
+        return ElementBudget::share(static function () use ($seq): self {
+            self::assertSignedFields($seq, 'CertificationRequest');
+            // The elements given are the request: verify() checks the signature over their encoding rather than over a
+            // re-encoding of what the parser made of them, which would also accept a certificationRequestInfo the
+            // requester never signed as long as it parses to the same values.
+            return self::decode($seq, $seq->toDER(), $seq->at(0)->asElement()->toDER());
+        });
     }
 
     /**
@@ -74,10 +77,12 @@ final class CertificationRequest implements Stringable
      */
     public static function fromDER(string $data): self
     {
-        [$seq, $infoDER] = self::decodeSignedDER($data, 'CertificationRequest');
-        // Keep the request exactly as it arrived, so that verify() checks the signature over the bytes the
-        // requester signed rather than over what the parser produced, and toDER() returns those bytes.
-        return self::decode($seq, $data, $infoDER);
+        return ElementBudget::share(static function () use ($data): self {
+            [$seq, $infoDER] = self::decodeSignedDER($data, 'CertificationRequest');
+            // Keep the request exactly as it arrived, so that verify() checks the signature over the bytes the
+            // requester signed rather than over what the parser produced, and toDER() returns those bytes.
+            return self::decode($seq, $data, $infoDER);
+        });
     }
 
     /**

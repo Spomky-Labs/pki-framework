@@ -9,6 +9,7 @@ use function mb_strlen;
 use function preg_match;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
+use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use function sprintf;
 use function strlen;
 use UnexpectedValueException;
@@ -56,7 +57,7 @@ final class DNParser
     public static function parseString(string $dn): array
     {
         $parser = new self($dn);
-        return $parser->parse();
+        return ElementBudget::share($parser->parse(...));
     }
 
     /**

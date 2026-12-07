@@ -1,0 +1,348 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpomkyLabs\Pki\Test\X509\Regression;
+
+use function array_fill;
+use function array_filter;
+use function array_values;
+use function base64_encode;
+use function bin2hex;
+use function chr;
+use function chunk_split;
+use const E_USER_DEPRECATED;
+use function implode;
+use function mb_strlen;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use function restore_error_handler;
+use function set_error_handler;
+use SpomkyLabs\Pki\ASN1\Element;
+use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
+use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
+use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
+use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
+use SpomkyLabs\Pki\CryptoEncoding\PEM;
+use SpomkyLabs\Pki\CryptoEncoding\PEMBundle;
+use SpomkyLabs\Pki\X501\ASN1\Name;
+use SpomkyLabs\Pki\X509\AttributeCertificate\AttributeCertificate;
+use SpomkyLabs\Pki\X509\Certificate\Certificate;
+use SpomkyLabs\Pki\X509\Certificate\Extension\SubjectAlternativeNameExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extensions;
+use SpomkyLabs\Pki\X509\CertificationRequest\CertificationRequest;
+use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
+use SpomkyLabs\Pki\X509\GeneralName\OtherName;
+use function sprintf;
+use function str_contains;
+use function str_repeat;
+use UnexpectedValueException;
+
+/**
+ * The content of a tagged element is decoded when the template asks for it, and the value of an extension is
+ * decoded out of its OCTET STRING. Both are charged to the budget of the certificate, request or attribute
+ * certificate they come from: spread over many other names, many extensions or many extension requests, the
+ * elements of one input cannot go beyond the limit, while each of these decodings is under it.
+ *
+ * @internal
+ */
+final class InputElementBudgetTest extends TestCase
+{
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        Element::setMaxElements(null);
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int}>
+     */
+    public static function otherNames(): iterable
+    {
+        yield '30 other names of 100 elements, limit 1000' => [30, 99, 1000];
+        yield '12 other names of 1000 elements, limit 10000' => [12, 999, 10000];
+        yield '3 other names of 400 elements, limit 1000' => [3, 399, 1000];
+    }
+
+    /**
+     * The shape of the review: a subjectAltName of other names, each `[0] EXPLICIT SEQUENCE { 80 00, ... }`.
+     */
+    #[Test]
+    #[DataProvider('otherNames')]
+    public function theOtherNamesOfACertificateAreChargedToIt(int $count, int $size, int $limit): void
+    {
+        $der = self::certificate(self::subjectAltName(str_repeat(self::otherName($size), $count)));
+        Element::setMaxElements($limit);
+
+        foreach ([Certificate::fromDER(...), self::fromPEM(...)] as $decode) {
+            try {
+                $decode($der);
+                static::fail('The certificate should have been refused.');
+            } catch (DecodeException $e) {
+                static::assertSame(
+                    sprintf('Maximum allowed number of %d elements exceeded while decoding.', $limit),
+                    $e->getMessage()
+                );
+            }
+            static::assertNull(ElementBudget::current());
+        }
+    }
+
+    #[Test]
+    public function aCertificateWithinTheLimitIsDecoded(): void
+    {
+        Element::setMaxElements(1000);
+        $cert = Certificate::fromDER(self::certificate(self::subjectAltName(str_repeat(self::otherName(99), 3))));
+
+        static::assertCount(3, $cert->tbsCertificate()->extensions()->subjectAlternativeName()->names());
+    }
+
+    /**
+     * Without a limit, nothing is refused: one notice for the certificate, whose other names hold 110,000
+     * elements together and 10,000 each.
+     */
+    #[Test]
+    public function theOtherNamesOfACertificateTriggerOneNotice(): void
+    {
+        $der = self::certificate(self::subjectAltName(str_repeat(self::otherName(9999), 11)));
+        [$cert, $notices] = self::collectNotices(static fn () => Certificate::fromDER($der));
+
+        static::assertCount(11, $cert->tbsCertificate()->extensions()->subjectAlternativeName()->names());
+        static::assertCount(1, $notices);
+    }
+
+    /**
+     * A repeated extension is refused once all of them are decoded: until then, the values of all the copies are
+     * held.
+     */
+    #[Test]
+    public function repeatedExtensionsAreChargedToTheCertificate(): void
+    {
+        $der = self::certificate(str_repeat(self::subjectAltName(self::otherName(99)), 30));
+        Element::setMaxElements(1000);
+
+        $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage('Maximum allowed number of 1000 elements exceeded while decoding.');
+        Certificate::fromDER($der);
+    }
+
+    /**
+     * A request may hold any number of extension requests, each with its own extensions.
+     */
+    #[Test]
+    public function theExtensionRequestsOfARequestAreChargedToIt(): void
+    {
+        $extensions = self::tlv(0x30, self::subjectAltName(self::otherName(99)));
+        $attribute = self::tlv(
+            0x30,
+            "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x09\x0e" . self::tlv(0x31, str_repeat($extensions, 30))
+        );
+        $info = self::tlv(
+            0x30,
+            "\x02\x01\x00" . self::distinguishedName() . self::publicKeyInfo() . self::tlv(0xA0, $attribute)
+        );
+        $der = self::tlv(0x30, $info . self::algorithm() . self::tlv(0x03, "\x00" . str_repeat("\x01", 256)));
+        Element::setMaxElements(1000);
+
+        $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage('Maximum allowed number of 1000 elements exceeded while decoding.');
+        CertificationRequest::fromDER($der);
+    }
+
+    /**
+     * Given a tree decoded beforehand, fromASN1() charges the extension values it decodes to one budget.
+     */
+    #[Test]
+    public function theExtensionValuesOfAnAttributeCertificateAreChargedToIt(): void
+    {
+        $value = Sequence::create(...array_fill(0, 99, ImplicitlyTaggedType::create(0, NullType::create())));
+        $names = GeneralNames::create(...array_fill(0, 30, OtherName::create('1.2.3.4', $value)));
+        $ac = AttributeCertificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ac/acme-ac.pem'));
+        $der = AttributeCertificate::create(
+            $ac->acinfo()
+                ->withExtensions(Extensions::create(SubjectAlternativeNameExtension::create(false, $names))),
+            $ac->signatureAlgorithm(),
+            $ac->signatureValue()
+        )->toDER();
+        Element::setMaxElements(1000);
+
+        foreach ([
+            AttributeCertificate::fromDER(...),
+            static fn (string $der) => AttributeCertificate::fromASN1(Sequence::fromDER($der)),
+        ] as $decode) {
+            try {
+                $decode($der);
+                static::fail('The attribute certificate should have been refused.');
+            } catch (DecodeException $e) {
+                static::assertSame(
+                    'Maximum allowed number of 1000 elements exceeded while decoding.',
+                    $e->getMessage()
+                );
+            }
+        }
+    }
+
+    /**
+     * An other name keeps its value: decoding its tagged elements later is still charged to the certificate.
+     */
+    #[Test]
+    public function theElementsACertificateKeepsStayChargedToIt(): void
+    {
+        $value = self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, str_repeat("\x05\x00", 50))));
+        $otherName = self::tlv(0xA0, "\x06\x03\x2a\x03\x04" . self::tlv(0xA0, $value));
+        Element::setMaxElements(500);
+        $cert = Certificate::fromDER(self::certificate(self::subjectAltName($otherName)));
+        $name = $cert->tbsCertificate()
+            ->extensions()
+            ->subjectAlternativeName()
+            ->names()
+            ->firstOf(0);
+        static::assertInstanceOf(OtherName::class, $name);
+        $value = $name->value();
+        static::assertInstanceOf(Sequence::class, $value);
+        $tagged = $value->getTagged(0);
+        Element::setMaxElements(null);
+
+        $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage('Maximum allowed number of 500 elements exceeded while decoding.');
+        for ($i = 0; $i < 10; ++$i) {
+            $tagged->asExplicit();
+        }
+    }
+
+    #[Test]
+    public function theHexadecimalValuesOfANameStringAreChargedToIt(): void
+    {
+        $value = '1.2.3.4=#' . bin2hex(self::tlv(0x30, str_repeat("\x05\x00", 99)));
+        Element::setMaxElements(1000);
+        static::assertCount(3, Name::fromString(implode(',', array_fill(0, 3, $value))));
+
+        try {
+            Name::fromString(implode(',', array_fill(0, 30, $value)));
+            static::fail('The name should have been refused.');
+        } catch (UnexpectedValueException $e) {
+            static::assertInstanceOf(DecodeException::class, $e->getPrevious());
+            static::assertSame(
+                'Maximum allowed number of 1000 elements exceeded while decoding.',
+                $e->getPrevious()
+                    ->getMessage()
+            );
+        }
+        static::assertNull(ElementBudget::current());
+    }
+
+    /**
+     * The certificates, requests and attribute certificates of the tests decode within a few hundred elements each.
+     */
+    #[Test]
+    public function ordinaryInputsAreWellWithinAFewHundredElements(): void
+    {
+        Element::setMaxElements(1000);
+        $decoded = 0;
+        foreach (['cacert.pem', 'certs/acme-rsa.pem', 'certs/acme-ecdsa.pem', 'certs/acme-interm-rsa.pem'] as $file) {
+            foreach (PEMBundle::fromFile(TEST_ASSETS_DIR . '/' . $file)->all() as $pem) {
+                Certificate::fromPEM($pem);
+                ++$decoded;
+            }
+        }
+        CertificationRequest::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.csr'));
+        AttributeCertificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ac/acme-ac.pem'));
+
+        static::assertGreaterThan(100, $decoded);
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(): T $decode
+     *
+     * @return array{T, list<string>}
+     */
+    private static function collectNotices(callable $decode): array
+    {
+        $notices = [];
+        set_error_handler(static function (int $errno, string $message) use (&$notices): bool {
+            $notices[] = $message;
+            return true;
+        }, E_USER_DEPRECATED);
+        try {
+            $result = $decode();
+        } finally {
+            restore_error_handler();
+        }
+
+        return [
+            $result,
+            array_values(array_filter($notices, static fn (string $notice) => str_contains($notice, 'elements'))),
+        ];
+    }
+
+    private static function fromPEM(string $der): Certificate
+    {
+        return Certificate::fromPEM(PEM::fromString(
+            "-----BEGIN CERTIFICATE-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END CERTIFICATE-----\n"
+        ));
+    }
+
+    /**
+     * `otherName [0] { 1.2.3.4, [0] EXPLICIT SEQUENCE { 80 00, ... } }`, as a GeneralName.
+     */
+    private static function otherName(int $size): string
+    {
+        $value = self::tlv(0xA0, self::tlv(0x30, str_repeat("\x80\x00", $size)));
+        return self::tlv(0xA0, "\x06\x03\x2a\x03\x04" . $value);
+    }
+
+    private static function subjectAltName(string $generalNames): string
+    {
+        return self::tlv(0x30, "\x06\x03\x55\x1d\x11" . self::tlv(0x04, self::tlv(0x30, $generalNames)));
+    }
+
+    /**
+     * A version 3 certificate with the given extensions, signed by no one: decoding does not check the signature.
+     */
+    private static function certificate(string $extensions): string
+    {
+        $validity = self::tlv(0x30, self::tlv(0x17, '250101000000Z') . self::tlv(0x17, '350101000000Z'));
+        $tbs = self::tlv(
+            0x30,
+            "\xa0\x03\x02\x01\x02\x02\x01\x01" . self::algorithm() . self::distinguishedName() . $validity
+            . self::distinguishedName() . self::publicKeyInfo() . self::tlv(0xA3, self::tlv(0x30, $extensions))
+        );
+        return self::tlv(0x30, $tbs . self::algorithm() . self::tlv(0x03, "\x00" . str_repeat("\x01", 256)));
+    }
+
+    private static function algorithm(): string
+    {
+        return "\x30\x0d\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x0b\x05\x00";
+    }
+
+    private static function distinguishedName(): string
+    {
+        return self::tlv(0x30, self::tlv(0x31, self::tlv(0x30, "\x06\x03\x55\x04\x03" . self::tlv(0x0C, 'x'))));
+    }
+
+    private static function publicKeyInfo(): string
+    {
+        return Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem'))
+            ->tbsCertificate()
+            ->subjectPublicKeyInfo()
+            ->toASN1()
+            ->toDER();
+    }
+
+    private static function tlv(int $tag, string $content): string
+    {
+        $length = mb_strlen($content, '8bit');
+        if ($length < 0x80) {
+            return chr($tag) . chr($length) . $content;
+        }
+        $octets = '';
+        for (; $length > 0; $length >>= 8) {
+            $octets = chr($length & 0xFF) . $octets;
+        }
+        return chr($tag) . chr(0x80 | mb_strlen($octets, '8bit')) . $octets . $content;
+    }
+}

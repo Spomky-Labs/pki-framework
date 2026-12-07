@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\X509\Certificate;
 
 use RuntimeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
+use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
@@ -61,11 +62,13 @@ final class Certificate implements Stringable
      */
     public static function fromASN1(Sequence $seq): self
     {
-        self::assertSignedFields($seq, 'Certificate');
-        // The elements given are the certificate: verify() checks the signature over their encoding rather than
-        // over a re-encoding of what the parser made of them, which would also accept a tbsCertificate the issuer
-        // never signed as long as it parses to the same values.
-        return self::decode($seq, $seq->toDER(), $seq->at(0)->asElement()->toDER());
+        return ElementBudget::share(static function () use ($seq): self {
+            self::assertSignedFields($seq, 'Certificate');
+            // The elements given are the certificate: verify() checks the signature over their encoding rather than
+            // over a re-encoding of what the parser made of them, which would also accept a tbsCertificate the issuer
+            // never signed as long as it parses to the same values.
+            return self::decode($seq, $seq->toDER(), $seq->at(0)->asElement()->toDER());
+        });
     }
 
     /**
@@ -73,10 +76,12 @@ final class Certificate implements Stringable
      */
     public static function fromDER(string $data): self
     {
-        [$seq, $tbsCertificateDER] = self::decodeSignedDER($data, 'Certificate');
-        // Keep the certificate exactly as it arrived, so that verify() checks the signature over the bytes the
-        // issuer signed rather than over what the parser produced, and toDER() and equals() work on those bytes.
-        return self::decode($seq, $data, $tbsCertificateDER);
+        return ElementBudget::share(static function () use ($data): self {
+            [$seq, $tbsCertificateDER] = self::decodeSignedDER($data, 'Certificate');
+            // Keep the certificate exactly as it arrived, so that verify() checks the signature over the bytes the
+            // issuer signed rather than over what the parser produced, and toDER() and equals() work on those bytes.
+            return self::decode($seq, $data, $tbsCertificateDER);
+        });
     }
 
     /**
