@@ -7,8 +7,10 @@ namespace SpomkyLabs\Pki\X501\ASN1;
 use ArrayIterator;
 use function count;
 use Countable;
+use const E_USER_DEPRECATED;
 use IteratorAggregate;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
+use SpomkyLabs\Pki\ASN1\Type\StringType;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
 use Stringable;
@@ -67,14 +69,19 @@ final class RDN implements Countable, IteratorAggregate, Stringable
 
     /**
      * Initialize from ASN.1.
+     *
+     * Attributes not in ascending order of their encodings are deprecated.
      */
     public static function fromASN1(Set $set): self
     {
         $attribs = array_map(
-            static fn (UnspecifiedType $el) => AttributeTypeAndValue::fromASN1($el->asSequence()),
+            self::attributeFromASN1(...),
             $set->elements()
         );
-        return self::create(...$attribs);
+        $rdn = self::create(...$attribs);
+        SetOfOrder::check($set, 'attributes in a relative distinguished name');
+
+        return $rdn;
     }
 
     /**
@@ -144,6 +151,29 @@ final class RDN implements Countable, IteratorAggregate, Stringable
             }
         }
         return true;
+    }
+
+    /**
+     * Decode an attribute, with a deprecation notice when its value is a constructed string.
+     *
+     * DER encodes a string as a primitive (X.690 section 10.2), and RFC 5280 section 4.1 requires DER for the names
+     * of a certificate. The value read is the concatenation of the segments, so the name compares as before, but one
+     * signed name then has many encodings.
+     */
+    private static function attributeFromASN1(UnspecifiedType $element): AttributeTypeAndValue
+    {
+        $sequence = $element->asSequence();
+        $attribute = AttributeTypeAndValue::fromASN1($sequence);
+        $value = $sequence->at(1);
+        if ($value->isConstructed() && $value->asElement() instanceof StringType) {
+            @trigger_error(
+                "A constructed string as the value of attribute {$attribute->oid()} in a name is deprecated and will "
+                . 'be refused in 2.0.0. Names must be encoded with primitive strings.',
+                E_USER_DEPRECATED
+            );
+        }
+
+        return $attribute;
     }
 
     /**

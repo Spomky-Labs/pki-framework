@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X501\DN;
 
+use const E_USER_DEPRECATED;
 use function mb_strlen;
+use function preg_match;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use function sprintf;
+use function strlen;
 use UnexpectedValueException;
 
 /**
@@ -41,6 +44,12 @@ final class DNParser
 
     /**
      * Parse distinguished name string to name-components.
+     *
+     * A leading zero in an arc of an attribute type OID, data after the encoded value of a hexstring and a quoted
+     * value with no closing quotation mark are read as before, with a deprecation notice, and will be refused in
+     * 2.0.0.
+     *
+     * @see https://tools.ietf.org/html/rfc4514#section-3
      *
      * @return list<list<array{string, string|Element}>>
      */
@@ -166,10 +175,18 @@ final class DNParser
         if ($idx < $this->_len && $this->_dn[$idx] === '#') {
             ++$idx;
             $data = $this->_parseAttrHexValue($idx);
+            $end = 0;
             try {
-                $value = Element::fromDER($data);
+                $value = Element::fromDER($data, $end);
             } catch (DecodeException $e) {
                 throw new UnexpectedValueException('Invalid DER encoding from hexstring.', 0, $e);
+            }
+            if ($end !== strlen($data)) {
+                @trigger_error(sprintf(
+                    'Data after the encoded value in the hexstring of attribute %s is deprecated and will be refused '
+                    . 'in 2.0.0. Only the first value is read.',
+                    $type
+                ), E_USER_DEPRECATED);
             }
         } else {
             $value = $this->_parseAttrStringValue($idx);
@@ -194,6 +211,12 @@ final class DNParser
             if ($type === null) {
                 throw new UnexpectedValueException('Invalid attribute type.');
             }
+        } elseif (preg_match('/(?:^|\.)0[0-9]/', $type) === 1) {
+            @trigger_error(sprintf(
+                'A leading zero in an arc of the attribute type %s is deprecated and will be refused in 2.0.0. '
+                . 'The type is kept as written.',
+                $type
+            ), E_USER_DEPRECATED);
         }
         $offset = $idx;
         return $type;
@@ -267,6 +290,7 @@ final class DNParser
     {
         $idx = $offset + 1;
         $val = '';
+        $closed = false;
         while ($idx < $this->_len) {
             $c = $this->_dn[$idx];
             if ($c === '\\') { // pair
@@ -276,10 +300,18 @@ final class DNParser
             }
             if ($c === '"') {
                 ++$idx;
+                $closed = true;
                 break;
             }
             $val .= $c;
             ++$idx;
+        }
+        if (! $closed) {
+            @trigger_error(
+                'A quoted attribute value with no closing quotation mark is deprecated and will be refused in 2.0.0. '
+                . 'The value takes the rest of the string.',
+                E_USER_DEPRECATED
+            );
         }
         $offset = $idx;
         return $val;

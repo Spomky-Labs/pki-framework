@@ -6,7 +6,6 @@ namespace SpomkyLabs\Pki\Test\X509\Unit\CertificationPath;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use LogicException;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -86,7 +85,7 @@ final class CertificationPathValidationTest extends TestCase
     #[Test]
     public function noCertsFail()
     {
-        $this->expectException(LogicException::class);
+        $this->expectException(PathValidationException::class);
         PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig());
     }
 
