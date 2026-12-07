@@ -402,7 +402,7 @@ abstract class Element implements ElementBase
      *
      * @param null|int $count Maximum number of elements, at least 1, or null for none
      */
-    public static function setMaxElements(?int $count): void
+    final public static function setMaxElements(?int $count): void
     {
         if ($count !== null && $count < 1) {
             throw new InvalidArgumentException('Maximum number of elements must be at least 1.');
@@ -413,7 +413,7 @@ abstract class Element implements ElementBase
     /**
      * Get the maximum number of elements decoded from one input, null when none has been chosen.
      */
-    public static function maxElements(): ?int
+    final public static function maxElements(): ?int
     {
         return self::$maxElements;
     }
