@@ -67,6 +67,8 @@ final class RDN implements Countable, IteratorAggregate, Stringable
 
     /**
      * Initialize from ASN.1.
+     *
+     * Attributes not in ascending order of their encodings are deprecated.
      */
     public static function fromASN1(Set $set): self
     {
@@ -74,7 +76,10 @@ final class RDN implements Countable, IteratorAggregate, Stringable
             static fn (UnspecifiedType $el) => AttributeTypeAndValue::fromASN1($el->asSequence()),
             $set->elements()
         );
-        return self::create(...$attribs);
+        $rdn = self::create(...$attribs);
+        SetOfOrder::check($set, 'attributes in a relative distinguished name');
+
+        return $rdn;
     }
 
     /**
