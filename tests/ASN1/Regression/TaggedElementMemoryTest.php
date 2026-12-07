@@ -32,14 +32,18 @@ use function str_repeat;
 final class TaggedElementMemoryTest extends TestCase
 {
     /**
-     * The classes are loaded before the measure: without opcache, compiling them would be counted as well.
+     * As many identifiers are decoded and freed before the measure, which loads the classes as well: without opcache,
+     * compiling them would be counted. Every object takes a slot in a table of the engine that doubles when it is
+     * full: a doubling in the measure, which the tests run before this one can bring about, would add 256 bytes per
+     * identifier. The identifiers freed first leave a free slot for each of the measured ones.
      */
     #[Test]
     public function aDecodedIdentifierTakesNoMoreThanItsOwnObject(): void
     {
         $count = 2048;
+        $freed = array_map(static fn (): Identifier => Identifier::fromDER("\x80"), range(1, $count));
+        unset($freed);
         $identifiers = array_fill(0, $count, null);
-        Identifier::fromDER("\x80");
         $before = memory_get_usage();
         for ($i = 0; $i < $count; ++$i) {
             $identifiers[$i] = Identifier::fromDER("\x80");
@@ -51,14 +55,17 @@ final class TaggedElementMemoryTest extends TestCase
     }
 
     /**
-     * The classes are loaded before the measure: without opcache, compiling them would be counted as well.
+     * The input is decoded and freed once before the measure, which loads the classes as well: without opcache,
+     * compiling them would be counted. Every object takes a slot in a table of the engine that doubles when it is
+     * full, and after the tests run before this one, the doubling from 64K to 128K slots fell in the measure, adding
+     * 128 bytes per element. The first decoding leaves a free slot for each object of the second.
      */
     #[Test]
     public function aDecodedTaggedElementTakesLessMemory(): void
     {
         $count = 4096;
         $der = "\x30\x82\x20\x00" . str_repeat("\x80\x00", $count);
-        Element::fromDER("\x30\x02\x80\x00");
+        Element::fromDER($der);
         $before = memory_get_usage();
         $sequence = Element::fromDER($der);
         $perElement = (memory_get_usage() - $before) / $count;
