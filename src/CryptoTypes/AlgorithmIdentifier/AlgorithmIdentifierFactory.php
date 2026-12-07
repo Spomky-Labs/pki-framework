@@ -8,6 +8,7 @@ use function array_key_exists;
 use function count;
 use const E_USER_DEPRECATED;
 use RuntimeException;
+use SpomkyLabs\Pki\ASN1\Exception\TooManyElementsException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\ECPublicKeyAlgorithmIdentifier;
@@ -188,12 +189,15 @@ final class AlgorithmIdentifierFactory
     /**
      * Until its parameters were modelled, id-RSASSA-PSS was read as a GenericAlgorithmIdentifier whatever they held.
      * A key whose parameters do not decode is still read that way; a signed structure refuses it as it did, since a
-     * generic identifier names no signature algorithm.
+     * generic identifier names no signature algorithm. An input beyond the limit of `Element::setMaxElements()` is
+     * refused, whichever value goes beyond it.
      */
     private static function parseRSASSAPSS(?UnspecifiedType $params): AlgorithmIdentifier
     {
         try {
             return RSASSAPSSAlgorithmIdentifier::fromASN1Params($params);
+        } catch (TooManyElementsException $e) {
+            throw $e;
         } catch (RuntimeException $e) {
             @trigger_error(sprintf(
                 'RSASSA-PSS parameters that cannot be decoded are deprecated and will be refused in 2.0.0. They are '

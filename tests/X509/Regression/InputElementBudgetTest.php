@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\Test\X509\Regression;
 
 use function array_fill;
 use function array_filter;
+use function array_keys;
 use function array_values;
 use function base64_encode;
 use function bin2hex;
@@ -27,6 +28,7 @@ use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoEncoding\PEMBundle;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\RSASSAPSSAlgorithmIdentifier;
 use SpomkyLabs\Pki\X501\ASN1\Name;
 use SpomkyLabs\Pki\X509\AttributeCertificate\AttributeCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
@@ -37,7 +39,6 @@ use SpomkyLabs\Pki\X509\GeneralName\OtherName;
 use function sprintf;
 use function str_contains;
 use function str_repeat;
-use UnexpectedValueException;
 
 /**
  * The content of a tagged element is decoded when the template asks for it, and the value of an extension is
@@ -314,6 +315,9 @@ final class InputElementBudgetTest extends TestCase
         static::assertNull(ElementBudget::current());
     }
 
+    /**
+     * The refusal of a hexstring is not reported as a malformed one.
+     */
     #[Test]
     public function theHexadecimalValuesOfANameStringAreChargedToIt(): void
     {
@@ -324,15 +328,56 @@ final class InputElementBudgetTest extends TestCase
         try {
             Name::fromString(implode(',', array_fill(0, 30, $value)));
             static::fail('The name should have been refused.');
-        } catch (UnexpectedValueException $e) {
-            static::assertInstanceOf(DecodeException::class, $e->getPrevious());
-            static::assertSame(
-                'Maximum allowed number of 1000 elements exceeded while decoding.',
-                $e->getPrevious()
-                    ->getMessage()
-            );
+        } catch (TooManyElementsException $e) {
+            static::assertSame('Maximum allowed number of 1000 elements exceeded while decoding.', $e->getMessage());
         }
         static::assertNull(ElementBudget::current());
+    }
+
+    /**
+     * RSASSA-PSS parameters that do not decode are kept in a GenericAlgorithmIdentifier: a refused input is not taken
+     * for them. Whatever the limit, the key of this certificate is either refused or read as RSASSA-PSS.
+     */
+    #[Test]
+    public function aRefusedInputIsNotTakenForUndecodableRSASSAPSSParameters(): void
+    {
+        $sha256 = self::tlv(0x30, "\x06\x09\x60\x86\x48\x01\x65\x03\x04\x02\x01\x05\x00");
+        $mgf1 = self::tlv(0x30, "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x08" . $sha256);
+        $parameters = self::tlv(
+            0x30,
+            self::tlv(0xA0, $sha256) . self::tlv(0xA1, $mgf1) . self::tlv(0xA2, "\x02\x01\x20")
+        );
+        $algorithm = self::tlv(0x30, "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x01\x0a" . $parameters);
+        $key = Sequence::fromDER(self::publicKeyInfo())->at(1)->asElement()->toDER();
+        $validity = self::tlv(0x30, self::tlv(0x17, '250101000000Z') . self::tlv(0x17, '350101000000Z'));
+        $tbs = self::tlv(
+            0x30,
+            "\xa0\x03\x02\x01\x02\x02\x01\x01" . self::algorithm() . self::distinguishedName() . $validity
+            . self::distinguishedName() . self::tlv(0x30, $algorithm . $key)
+        );
+        $der = self::tlv(0x30, $tbs . self::algorithm() . self::tlv(0x03, "\x00" . str_repeat("\x01", 256)));
+
+        $outcomes = [];
+        for ($limit = 1; $limit <= 60; ++$limit) {
+            Element::setMaxElements($limit);
+            [$outcome, $notices] = self::collectAllNotices(static function () use ($der): string {
+                try {
+                    return Certificate::fromDER($der)
+                        ->tbsCertificate()
+                        ->subjectPublicKeyInfo()
+                        ->algorithmIdentifier()::class;
+                } catch (TooManyElementsException) {
+                    return TooManyElementsException::class;
+                }
+            });
+            static::assertSame([], $notices);
+            $outcomes[$outcome] = true;
+        }
+
+        static::assertSame(
+            [TooManyElementsException::class, RSASSAPSSAlgorithmIdentifier::class],
+            array_keys($outcomes)
+        );
     }
 
     /**
@@ -379,6 +424,27 @@ final class InputElementBudgetTest extends TestCase
             $result,
             array_values(array_filter($notices, static fn (string $notice) => str_contains($notice, 'elements'))),
         ];
+    }
+
+    /**
+     * @param callable(): string $decode
+     *
+     * @return array{string, list<string>}
+     */
+    private static function collectAllNotices(callable $decode): array
+    {
+        $notices = [];
+        set_error_handler(static function (int $errno, string $message) use (&$notices): bool {
+            $notices[] = $message;
+            return true;
+        }, E_USER_DEPRECATED);
+        try {
+            $result = $decode();
+        } finally {
+            restore_error_handler();
+        }
+
+        return [$result, $notices];
     }
 
     private static function fromPEM(string $der): Certificate

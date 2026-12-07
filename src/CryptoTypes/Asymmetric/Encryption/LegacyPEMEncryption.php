@@ -7,6 +7,7 @@ namespace SpomkyLabs\Pki\CryptoTypes\Asymmetric\Encryption;
 use function mb_strlen;
 use function mb_substr;
 use SpomkyLabs\Pki\ASN1\Element;
+use SpomkyLabs\Pki\ASN1\Exception\TooManyElementsException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
@@ -115,6 +116,8 @@ final class LegacyPEMEncryption
             $offset = 0;
             $element = Element::fromDER($data, $offset);
             return $element instanceof Sequence && $offset === mb_strlen($data, '8bit');
+        } catch (TooManyElementsException $e) {
+            throw $e;
         } catch (Throwable) {
             return false;
         }
