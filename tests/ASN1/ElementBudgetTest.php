@@ -255,7 +255,7 @@ final class ElementBudgetTest extends TestCase
 
     /**
      * Holding a budget, or a budget of no input once its content has been decoded, does not keep tagged elements from
-     * comparing equal with == to those made in code from the same data.
+     * comparing equal to those made in code from the same data, property by property as == does.
      */
     #[Test]
     public function decodedAndCreatedTaggedElementsCompareEqual(): void
@@ -275,8 +275,6 @@ final class ElementBudgetTest extends TestCase
 
         static::assertEquals($created, Element::fromDER($der));
         static::assertEquals(Element::fromDER($der), $read);
-        static::assertTrue($created === Element::fromDER($der));
-        static::assertTrue($read === Element::fromDER($der));
     }
 
     /**
