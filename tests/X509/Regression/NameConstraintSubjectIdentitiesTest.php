@@ -90,8 +90,9 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
      * The chains of the issue and the edge cases of each check, with what each mode decides.
      *
      * Every case was also run through `openssl verify` 3.5: it refuses the paths that the enforced checks refuse, except
-     * that it accepts a common name with a wildcard or a trailing dot and a permitted common name longer than 255
-     * octets, and refuses a UTF8String emailAddress as soon as a name constraint is in force.
+     * that it accepts a common name with a wildcard or a trailing dot, a permitted common name longer than 255 octets
+     * and an emailAddress holding a control character, and refuses a UTF8String emailAddress as soon as a name
+     * constraint is in force.
      *
      * @return iterable<string, array{NameConstraintsExtension, list<RDN>, null|GeneralNames, bool, bool, null|string}>
      */
@@ -175,6 +176,22 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
             $goodEmail,
             [self::cn('Leaf'), self::emailAs(UTF8String::create('alice@good.example'))],
             GeneralNames::create(RFC822Name::create('bob@good.example')),
+            false,
+            false,
+            null,
+        ];
+        yield 'malformed emailAddress, subjectAltName' => [
+            $goodEmail,
+            [self::cn('Leaf'), self::email("alice\x01@good.example")],
+            GeneralNames::create(RFC822Name::create('bob@good.example')),
+            false,
+            true,
+            self::EMAIL_OPTION,
+        ];
+        yield 'malformed emailAddress under a dNSName constraint only, subjectAltName' => [
+            $goodHost,
+            [self::cn('Leaf'), self::email("alice\x01@evil.example")],
+            GeneralNames::create(DNSName::create('www.good.example')),
             false,
             false,
             null,

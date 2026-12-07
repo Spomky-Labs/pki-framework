@@ -301,13 +301,10 @@ final class PathValidationConfig
     }
 
     /**
-     * Get self with the emailAddress attributes of the subject checked against the rfc822Name constraints, or never
-     * checked, when the certificate has a subjectAltName.
+     * Get self with the emailAddress attributes of the subject checked against the rfc822Name constraints, or not,
+     * when the certificate has a subjectAltName, as OpenSSL does; without one they are always checked.
      *
-     * Without a subjectAltName they are always checked, as RFC 5280 section 4.2.1.10 requires. With one, RFC 5280 does
-     * not check them, OpenSSL does, and an application reading the address from the subject would take it as an
-     * identity of the certificate. Without a choice they are not checked, and a path that the check would refuse
-     * triggers a deprecation notice: they are checked by default in 2.0.0.
+     * Unset, they are not checked and a path the check would refuse raises a deprecation notice.
      */
     public function withSubjectEmailAddressesConstrained(bool $flag): self
     {

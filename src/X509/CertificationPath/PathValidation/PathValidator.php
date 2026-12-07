@@ -590,13 +590,15 @@ final class PathValidator
             return;
         }
         $costs = self::nameConstraintCosts($state);
-        $this->checkSubjectIdentity(
-            $state,
-            $costs,
-            $this->config->subjectEmailAddressesConstrained(),
-            fn (): array => $this->subjectEmailAddresses($cert),
-            self::EMAIL_ADDRESS_NOTICE
-        );
+        if (isset($costs[GeneralName::TAG_RFC822_NAME])) {
+            $this->checkSubjectIdentity(
+                $state,
+                $costs,
+                $this->config->subjectEmailAddressesConstrained(),
+                fn (): array => $this->subjectEmailAddresses($cert),
+                self::EMAIL_ADDRESS_NOTICE
+            );
+        }
         if ($state->isFinal()) {
             $this->checkSubjectIdentity(
                 $state,
