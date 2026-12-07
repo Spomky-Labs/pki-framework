@@ -358,7 +358,8 @@ final class PathValidationConfig
     /**
      * Get self with the host names in the common names of the end-entity certificate checked against the dNSName
      * constraints, or not, when its subjectAltName holds no dNSName. OpenSSL does the same, but skips a name with a
-     * wildcard or a trailing dot, which a client may still match: such names are checked here.
+     * wildcard or a trailing dot, which a client may still match: such names are checked here. A single label, such as
+     * "intranet", is no host name to either, although a client may match it too.
      *
      * Unset, they are not checked and a path the check would refuse raises a deprecation notice.
      *
