@@ -208,11 +208,11 @@ final class PathValidationConfig
     private bool $legacyV1IntermediatesTrusted;
 
     /**
-     * @param DateTimeImmutable $dateTime Reference date and time
+     * @param null|DateTimeImmutable $dateTime Reference date and time, or null to read the clock on every validation
      * @param int $maxLength Maximum certification path length
      */
     private function __construct(
-        private DateTimeImmutable $dateTime,
+        private ?DateTimeImmutable $dateTime,
         private int $maxLength
     ) {
         $this->policySet = [PolicyInformation::OID_ANY_POLICY];
@@ -233,10 +233,14 @@ final class PathValidationConfig
 
     /**
      * Get default configuration.
+     *
+     * The reference time is the instant each validation runs, until withDateTime() pins it, so that a configuration
+     * built once and shared, by a DI container or across the requests of a worker, does not keep accepting
+     * certificates that have expired since.
      */
     public static function defaultConfig(): self
     {
-        return self::create(new DateTimeImmutable(), 3);
+        return new self(null, 3);
     }
 
     /**
@@ -494,10 +498,12 @@ final class PathValidationConfig
 
     /**
      * Get reference date and time.
+     *
+     * Unless create() or withDateTime() pinned it, this is the instant of the call.
      */
     public function dateTime(): DateTimeImmutable
     {
-        return $this->dateTime;
+        return $this->dateTime ?? new DateTimeImmutable();
     }
 
     /**
