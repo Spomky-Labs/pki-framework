@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\CryptoTypes\Asymmetric;
 
+use SpomkyLabs\Pki\ASN1\Exception\TooManyElementsException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\OctetString;
@@ -186,11 +187,12 @@ final class EncryptedPrivateKeyInfo
      * Decrypt the private key.
      *
      * A plaintext that does not decode is reported as a wrong password, without the decoding error, which would
-     * describe the decrypted bytes.
+     * describe the decrypted bytes. A plaintext beyond the limit of `Element::setMaxElements()` is refused as such.
      *
      * @param int $maxIterationCount Highest PBKDF2 iteration count to compute, see `DEFAULT_MAX_ITERATION_COUNT`
      *
      * @throws InvalidPasswordException If the password is wrong, or the encrypted data was damaged
+     * @throws TooManyElementsException If the decrypted key holds more elements than the limit allows
      * @throws UnexpectedValueException If the algorithm is not supported or the structure is not valid
      */
     public function decrypt(
@@ -209,6 +211,8 @@ final class EncryptedPrivateKeyInfo
         $der = PBES2::decrypt($this->encryptedData, $password, $algo, $crypto, $maxIterationCount);
         try {
             return PrivateKeyInfo::fromDER($der);
+        } catch (TooManyElementsException $e) {
+            throw $e;
         } catch (Throwable) {
             throw new InvalidPasswordException('Invalid password or corrupted data.');
         }

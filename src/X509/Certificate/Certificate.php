@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\X509\Certificate;
 
 use RuntimeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
+use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
@@ -74,10 +75,12 @@ final class Certificate implements Stringable
      */
     public static function fromDER(string $data): self
     {
-        [$seq, $tbsCertificateDER] = self::decodeSignedDER($data, 'Certificate');
-        // Keep the certificate exactly as it arrived, so that verify() checks the signature over the bytes the
-        // issuer signed rather than over what the parser produced, and toDER() and equals() work on those bytes.
-        return self::decode($seq, $data, $tbsCertificateDER);
+        return ElementBudget::share(static function () use ($data): self {
+            [$seq, $tbsCertificateDER] = self::decodeSignedDER($data, 'Certificate');
+            // Keep the certificate exactly as it arrived, so that verify() checks the signature over the bytes the
+            // issuer signed rather than over what the parser produced, and toDER() and equals() work on those bytes.
+            return self::decode($seq, $data, $tbsCertificateDER);
+        });
     }
 
     /**

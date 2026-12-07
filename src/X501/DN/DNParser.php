@@ -9,6 +9,8 @@ use function mb_strlen;
 use function preg_match;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
+use SpomkyLabs\Pki\ASN1\Exception\TooManyElementsException;
+use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use function sprintf;
 use function strlen;
 use UnexpectedValueException;
@@ -56,7 +58,7 @@ final class DNParser
     public static function parseString(string $dn): array
     {
         $parser = new self($dn);
-        return $parser->parse();
+        return ElementBudget::share($parser->parse(...));
     }
 
     /**
@@ -178,6 +180,8 @@ final class DNParser
             $end = 0;
             try {
                 $value = Element::fromDER($data, $end);
+            } catch (TooManyElementsException $e) {
+                throw $e;
             } catch (DecodeException $e) {
                 throw new UnexpectedValueException('Invalid DER encoding from hexstring.', 0, $e);
             }
