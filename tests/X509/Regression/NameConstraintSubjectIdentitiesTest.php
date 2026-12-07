@@ -597,11 +597,11 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
     }
 
     /**
-     * The names that an enforced check counts stay counted for the next certificates of the path, and those of a check
-     * that only raises notices never are.
+     * The names of a check count for the next certificates of the path: past the bound, an enforced check refuses the
+     * path, and one left unset raises its notice.
      */
     #[Test]
-    public function theIdentitiesOfAnEnforcedCheckCountForTheNextCertificates(): void
+    public function theNamesOfACheckCountForTheNextCertificates(): void
     {
         $root = self::root();
         $ca = self::certificate(
@@ -635,7 +635,65 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         );
         $path = CertificationPath::create($ca, $innerCA, $leaf);
 
-        static::assertSame(['valid', []], self::outcome(static fn () => $path->validate(self::config($root))));
+        [$outcome, $notices] = self::outcome(static fn () => $path->validate(self::config($root)));
+        static::assertSame('valid', $outcome);
+        static::assertCount(1, $notices);
+        static::assertStringContainsString('too many comparisons', $notices[0]);
+        static::assertStringContainsString(self::EMAIL_OPTION . '(true)', $notices[0]);
+        static::assertSame(['refused', []], self::outcome(
+            static fn () => $path->validate(self::config($root)->withSubjectEmailAddressesConstrained(true))
+        ));
+        static::assertSame(['valid', []], self::outcome(
+            static fn () => $path->validate(self::config($root)->withSubjectEmailAddressesConstrained(false))
+        ));
+    }
+
+    /**
+     * Past the bound, a check left unset raises its notice once and stops, so that it takes no more work than an
+     * enforced one would: the malformed address of the leaf raises no notice of its own.
+     */
+    #[Test]
+    public function aCheckLeftUnsetStopsPastTheBound(): void
+    {
+        $root = self::root();
+        $excluded = [];
+        for ($i = 0; $i < 255; ++$i) {
+            $excluded[] = GeneralSubtree::create(RFC822Name::create("victim{$i}.example"));
+        }
+        $ca = self::certificate(
+            [self::cn('Sub CA')],
+            self::$caKey,
+            'cn=Root',
+            self::$rootKey,
+            self::caExtensions(NameConstraintsExtension::create(true, null, GeneralSubtrees::create(...$excluded)), 1)
+        );
+        $altNames = GeneralNames::create(DNSName::create('www.good.example'));
+        $subject = [self::cn('Inner CA')];
+        for ($i = 0; $i < 258; ++$i) {
+            $subject[] = self::email("alice{$i}@other{$i}.example");
+        }
+        $innerCA = self::certificate($subject, self::$leafKey, 'cn=Sub CA', self::$caKey, self::caExtensions(
+            null,
+            0,
+            $altNames
+        ));
+        $leaf = self::certificate(
+            [self::cn('Leaf'), self::email("alice\x01@victim0.example")],
+            self::$leafKey,
+            $innerCA->tbsCertificate()
+                ->subject(),
+            self::$leafKey,
+            Extensions::create(
+                BasicConstraintsExtension::create(true, false),
+                SubjectAlternativeNameExtension::create(false, $altNames)
+            )
+        );
+        $path = CertificationPath::create($ca, $innerCA, $leaf);
+
+        [$outcome, $notices] = self::outcome(static fn () => $path->validate(self::config($root)));
+        static::assertSame('valid', $outcome);
+        static::assertCount(1, $notices);
+        static::assertStringContainsString('too many comparisons', $notices[0]);
         static::assertSame(['refused', []], self::outcome(
             static fn () => $path->validate(self::config($root)->withSubjectEmailAddressesConstrained(true))
         ));

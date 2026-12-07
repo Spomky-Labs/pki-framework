@@ -112,6 +112,11 @@ final class PathValidator
     private const MAX_NAME_CONSTRAINT_COMPARISONS = 65536;
 
     /**
+     * Reason of a refusal, or of a notice, past MAX_NAME_CONSTRAINT_COMPARISONS comparisons.
+     */
+    private const TOO_MANY_COMPARISONS = 'Checking the names against the name constraints takes too many comparisons.';
+
+    /**
      * Certification path.
      *
      * @var list<Certificate>
@@ -134,6 +139,21 @@ final class PathValidator
      * Comparisons between a name and a name constraint subtree that the validation has taken so far.
      */
     private int $nameConstraintComparisons = 0;
+
+    /**
+     * The same count, with the comparisons of the checks that only raise a deprecation notice.
+     *
+     * It is the count that applying those checks would give. Once it goes past the bound, they raise their notice and
+     * stop, so that the work stays within twice the bound.
+     */
+    private int $noticedComparisons = 0;
+
+    /**
+     * Notices of the checks that only raise one and whose names count in $noticedComparisons.
+     *
+     * @var array<string, true>
+     */
+    private array $noticedChecks = [];
 
     /**
      * Whether validate() announces the fallback to the first certificate when the configuration names no trust
@@ -234,6 +254,8 @@ final class PathValidator
     private function process(): PathValidationResult
     {
         $this->nameConstraintComparisons = 0;
+        $this->noticedComparisons = 0;
+        $this->noticedChecks = [];
         $certificates = $this->pathCertificates();
         $n = count($certificates);
         $anchorConstrains = $this->appliesTrustAnchorConstraints();
@@ -496,7 +518,7 @@ final class PathValidator
         if (count($costs) === 0) {
             return;
         }
-        $this->nameConstraintComparisons = $this->comparisonsWith($costs, $this->certificateNames($cert));
+        $this->countComparisons(self::comparisons($costs, $this->certificateNames($cert)));
     }
 
     /**
@@ -523,25 +545,49 @@ final class PathValidator
     }
 
     /**
-     * Get the comparisons taken so far once the given names are checked too.
+     * Get the comparisons that checking the given names takes.
      *
      * @param array<int, int> $costs
      * @param list<GeneralName> $names
-     *
-     * @throws PathValidationException If they are more than MAX_NAME_CONSTRAINT_COMPARISONS.
      */
-    private function comparisonsWith(array $costs, array $names): int
+    private static function comparisons(array $costs, array $names): int
     {
-        $comparisons = $this->nameConstraintComparisons;
+        $comparisons = 0;
         foreach ($names as $name) {
             $comparisons += $costs[$name->tag()] ?? 0;
         }
-        if ($comparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
-            throw new PathValidationException(
-                'Checking the names against the name constraints takes too many comparisons.'
-            );
-        }
         return $comparisons;
+    }
+
+    /**
+     * Count the comparisons of names that the validation checks, and refuse the path past the bound.
+     *
+     * @throws PathValidationException If the path takes more than MAX_NAME_CONSTRAINT_COMPARISONS comparisons.
+     */
+    private function countComparisons(int $comparisons): void
+    {
+        $this->nameConstraintComparisons += $comparisons;
+        if ($this->nameConstraintComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
+            throw new PathValidationException(self::TOO_MANY_COMPARISONS);
+        }
+        $this->countNoticedComparisons($comparisons, array_keys($this->noticedChecks));
+    }
+
+    /**
+     * Count comparisons among those that the checks raising only a notice would add, and raise the given notices when
+     * they go past the bound.
+     *
+     * @param list<string> $notices
+     */
+    private function countNoticedComparisons(int $comparisons, array $notices): void
+    {
+        $within = $this->noticedComparisons <= self::MAX_NAME_CONSTRAINT_COMPARISONS;
+        $this->noticedComparisons += $comparisons;
+        if ($within && $this->noticedComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
+            foreach ($notices as $notice) {
+                $this->notices[] = sprintf($notice, self::TOO_MANY_COMPARISONS);
+            }
+        }
     }
 
     /**
@@ -657,7 +703,7 @@ final class PathValidator
      * Check names of the subject against the constraints in force, refusing the path or noting a deprecation.
      *
      * Unless the check is enforced, the names do not count towards the bound on comparisons, which would otherwise
-     * refuse a path that validates without them.
+     * refuse a path that validates without them, but towards the noticed comparisons only.
      *
      * @param array<int, int> $costs
      * @param null|bool $enforced Whether a failure refuses the path, null for a deprecation notice instead
@@ -670,14 +716,21 @@ final class PathValidator
         callable $names,
         string $notice
     ): void {
-        if ($enforced === false) {
+        if ($enforced === false
+            || ($enforced === null && $this->noticedComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS)) {
             return;
         }
         try {
             $identities = $names();
-            $comparisons = $this->comparisonsWith($costs, $identities);
+            $comparisons = self::comparisons($costs, $identities);
             if ($enforced === true) {
-                $this->nameConstraintComparisons = $comparisons;
+                $this->countComparisons($comparisons);
+            } else {
+                $this->countNoticedComparisons($comparisons, [$notice]);
+                if ($this->noticedComparisons > self::MAX_NAME_CONSTRAINT_COMPARISONS) {
+                    return;
+                }
+                $this->noticedChecks[$notice] = true;
             }
             $excluded = $state->excludedSubtrees();
             foreach ($identities as $name) {
