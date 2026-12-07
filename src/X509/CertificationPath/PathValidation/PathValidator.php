@@ -240,9 +240,8 @@ final class PathValidator
     /**
      * Run the validation, and get its result with the deprecation notices to raise now that the path is accepted.
      *
-     * @return array{PathValidationResult, list<string>}
-     *
      * @throws PathValidationException If the path does not validate.
+     * @return array{PathValidationResult, list<string>}
      */
     private function run(): array
     {
@@ -624,6 +623,8 @@ final class PathValidator
      *
      * RFC 5280 4.2.1.10: restrictions apply only when the constrained name form is present, hence a name of a type
      * that no subtree constrains is unrestricted.
+     *
+     * @throws PathValidationException If it does not.
      */
     private function checkPermittedName(GeneralName $name, GeneralSubtrees $subtrees): void
     {
@@ -662,6 +663,8 @@ final class PathValidator
      * Check that a name falls within none of the excluded subtrees.
      *
      * A name is excluded as soon as it may stand for a name of a subtree, which a wildcard does.
+     *
+     * @throws PathValidationException If it does not.
      */
     private function checkExcludedName(GeneralName $name, GeneralSubtrees $excluded): void
     {
