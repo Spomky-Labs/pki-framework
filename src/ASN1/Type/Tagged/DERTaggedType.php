@@ -25,9 +25,9 @@ use Throwable;
  *
  * May be encoded back to complete DER encoding.
  *
- * A decoded tagged element keeps the element budget of the input it was decoded from, and the content that
- * `implicit()` and `explicit()` decode is charged to it. A tagged element made with `create()` belongs to no input:
- * each decoding of its content has a budget of its own.
+ * A decoded tagged element keeps the element budget of the input it was decoded from until its content is decoded:
+ * the first decoding of that content by `implicit()` or `explicit()` is charged to the input. Each later decoding of
+ * it, and each decoding of the content of a tagged element made with `create()`, has a budget of its own.
  */
 class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTagging
 {
@@ -49,6 +49,7 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         bool $indefinite_length
     ) {
         parent::__construct($_identifier->intTag(), $indefinite_length);
+        $this->budget = ElementBudget::none();
     }
 
     public static function create(
@@ -92,6 +93,7 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         } finally {
             ElementBudget::leave($previous);
         }
+        $this->budget = ElementBudget::none();
         return $element->asUnspecified();
     }
 
@@ -111,6 +113,7 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         } finally {
             ElementBudget::leave($previous);
         }
+        $this->budget = ElementBudget::none();
         if ($element instanceof EOC) {
             throw new DecodeException('Explicitly tagged element must not hold an end-of-contents.');
         }
@@ -142,7 +145,7 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         }
         // late static binding since ApplicationType and PrivateType extend this class
         $type = static::create($identifier, $data, $offset, $value_offset, $value_length, $length->isIndefinite());
-        $type->budget = ElementBudget::current();
+        $type->budget = ElementBudget::hold();
         $offset = $idx;
         return $type;
     }

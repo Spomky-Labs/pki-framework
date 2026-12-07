@@ -24,8 +24,10 @@ use function set_error_handler;
 use SpomkyLabs\Pki\ASN1\Component\Identifier;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
+use SpomkyLabs\Pki\ASN1\Exception\TooManyElementsException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
+use SpomkyLabs\Pki\ASN1\Type\Tagged\ContextSpecificType;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\DERTaggedType;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ExplicitlyTaggedType;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
@@ -196,17 +198,85 @@ final class ElementBudgetTest extends TestCase
         $tagged->asExplicit();
     }
 
+    /**
+     * Two tagged contents of 21 elements each and the 3 elements of the input: reading the first one again and again
+     * charges nothing more to the input, so the second one is still within its limit.
+     */
     #[Test]
-    public function everyDecodingOfTheSameContentIsCharged(): void
+    public function onlyTheFirstDecodingOfAContentIsChargedToItsInput(): void
     {
-        Element::setMaxElements(2 + 3 * 21);
-        $tagged = self::firstTagged(self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", 20))));
-        for ($i = 0; $i < 3; ++$i) {
-            static::assertCount(20, $tagged->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
+        $content = str_repeat("\x05\x00", 20);
+        $seq = Sequence::fromDER(self::tlv(0x30, self::tlv(0xA0, $content) . self::tlv(0xA1, $content)));
+        Element::setMaxElements(3 + 2 * 21);
+        $seq = Sequence::fromDER($seq->toDER());
+        for ($i = 0; $i < 100; ++$i) {
+            static::assertCount(20, $seq->getTagged(0)->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
         }
 
-        $this->expectException(DecodeException::class);
+        static::assertCount(20, $seq->getTagged(1)->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
+        static::assertNull(ElementBudget::current());
+    }
+
+    /**
+     * Content decoded again is a new input: it has a budget of its own, against the limit in force at that time.
+     */
+    #[Test]
+    public function aContentDecodedAgainHasABudgetOfItsOwn(): void
+    {
+        $tagged = self::firstTagged(self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", 20))));
+        static::assertCount(20, $tagged->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
+        Element::setMaxElements(21);
+        static::assertCount(20, $tagged->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
+
+        Element::setMaxElements(20);
+        $this->expectException(TooManyElementsException::class);
+        $this->expectExceptionMessage('Maximum allowed number of 20 elements exceeded while decoding.');
         $tagged->asImplicit(Element::TYPE_SEQUENCE);
+    }
+
+    /**
+     * Reading a kept element again and again, as a long running process may, never adds up to a notice.
+     */
+    #[Test]
+    public function aContentDecodedAgainAndAgainTriggersNoNotice(): void
+    {
+        $tagged = self::firstTagged(self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, "\x05\x00"))));
+        [$decoded, $notices] = self::collectNotices(static function () use ($tagged): int {
+            $decoded = 0;
+            for ($i = 0; $i <= Element::DEFAULT_MAX_ELEMENTS / 2; ++$i) {
+                $decoded += count($tagged->asExplicit()->asSequence());
+            }
+            return $decoded;
+        });
+
+        static::assertSame(Element::DEFAULT_MAX_ELEMENTS / 2 + 1, $decoded);
+        static::assertSame([], $notices);
+    }
+
+    /**
+     * Holding a budget, or a budget of no input once its content has been decoded, does not keep tagged elements from
+     * comparing equal with == to those made in code from the same data.
+     */
+    #[Test]
+    public function decodedAndCreatedTaggedElementsCompareEqual(): void
+    {
+        $der = self::tlv(0xA0, self::tlv(0x30, str_repeat("\x05\x00", 4)));
+        $created = ContextSpecificType::create(
+            Identifier::create(Identifier::CLASS_CONTEXT_SPECIFIC, Identifier::CONSTRUCTED, 0),
+            $der,
+            1,
+            2,
+            mb_strlen($der, '8bit') - 2,
+            false
+        );
+        $read = Element::fromDER($der);
+        static::assertInstanceOf(ContextSpecificType::class, $read);
+        $read->explicit();
+
+        static::assertEquals($created, Element::fromDER($der));
+        static::assertEquals(Element::fromDER($der), $read);
+        static::assertTrue($created === Element::fromDER($der));
+        static::assertTrue($read === Element::fromDER($der));
     }
 
     /**
@@ -543,21 +613,32 @@ final class ElementBudgetTest extends TestCase
     }
 
     /**
-     * Only the tagged elements of an input hold its budget: it goes away with them.
+     * Only the tagged elements of an input whose content has not been decoded hold its budget: it goes away once they
+     * are read or gone.
      */
     #[Test]
-    public function theBudgetOfAnInputGoesAwayWithItsElements(): void
+    public function theBudgetOfAnInputGoesAwayWithItsUnreadElements(): void
     {
-        $seq = Sequence::fromDER(self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, "\x05\x00"))));
+        $budget = new ReflectionProperty(DERTaggedType::class, 'budget');
+        $der = self::tlv(0x30, str_repeat(self::tlv(0xA0, self::tlv(0x30, "\x05\x00")), 2));
+        $seq = Sequence::fromDER($der);
         static::assertNull(ElementBudget::current());
-        $budget = (new ReflectionProperty(DERTaggedType::class, 'budget'))->getValue($seq->at(0)->asElement());
-        static::assertInstanceOf(ElementBudget::class, $budget);
-        $reference = WeakReference::create($budget);
-        unset($budget);
+        $reference = WeakReference::create($budget->getValue($seq->at(0)->asElement()));
+        static::assertNotSame(ElementBudget::none(), $reference->get());
 
-        $seq->getTagged(0)
+        $seq->at(0)
+            ->asTagged()
             ->asExplicit();
+        static::assertSame(ElementBudget::none(), $budget->getValue($seq->at(0)->asElement()));
         static::assertNotNull($reference->get());
+        $seq->at(1)
+            ->asTagged()
+            ->asExplicit();
+        gc_collect_cycles();
+        static::assertNull($reference->get());
+
+        $seq = Sequence::fromDER($der);
+        $reference = WeakReference::create($budget->getValue($seq->at(0)->asElement()));
         unset($seq);
         gc_collect_cycles();
         static::assertNull($reference->get());

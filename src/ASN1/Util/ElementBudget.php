@@ -6,7 +6,7 @@ namespace SpomkyLabs\Pki\ASN1\Util;
 
 use const E_USER_DEPRECATED;
 use SpomkyLabs\Pki\ASN1\Element;
-use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
+use SpomkyLabs\Pki\ASN1\Exception\TooManyElementsException;
 use function sprintf;
 use WeakMap;
 
@@ -14,12 +14,13 @@ use WeakMap;
  * Elements decoded from one input.
  *
  * A call of `Element::fromDER()` made while no budget is in force opens one, and every element decoded until it
- * returns is charged to it. The tagged elements it decodes hold it, and the content `implicit()` and `explicit()`
- * decode later is charged to it again, so that the elements decoded from one input, in whatever order and however
- * many times, never go beyond the limit in force when the budget was opened.
+ * returns is charged to it. The tagged elements it decodes hold it until their content is decoded: the first
+ * decoding of that content by `implicit()` or `explicit()` is charged to the input, in whatever order, against the
+ * limit in force when the input began to be decoded. Content decoded again, and the content of a tagged element made
+ * in code, is a new input with a budget of its own.
  *
- * The count of a budget is kept outside the object, so that elements decoded from the same data still compare
- * equal with ==.
+ * The count of a budget is kept outside the object, and every tagged element holds a budget, so that elements decoded
+ * from the same data, or made in code from it, still compare equal with ==.
  *
  * @internal
  */
@@ -30,6 +31,13 @@ final class ElementBudget
     private static int $count = 0;
 
     private static ?int $limit = null;
+
+    /**
+     * Whether a tagged element holds the budget in force, whose count must then outlive its decoding.
+     */
+    private static bool $held = false;
+
+    private static ?self $none = null;
 
     /**
      * Count and limit of each budget that is not in force.
@@ -51,15 +59,36 @@ final class ElementBudget
     }
 
     /**
-     * Put the given budget in force, or a new one with the limit chosen now when null.
+     * Budget of no input, held by the tagged elements made in code and by those whose content has been decoded.
+     */
+    public static function none(): self
+    {
+        return self::$none ??= new self();
+    }
+
+    /**
+     * Budget for a tagged element decoded now to hold: the one in force, or none() outside of a decoding.
+     */
+    public static function hold(): self
+    {
+        self::$held = true;
+        return self::$current ?? self::none();
+    }
+
+    /**
+     * Put the given budget in force, or a new one with the limit chosen now when it is null or none().
      *
      * @return null|self The budget it replaces, to be given back to leave() once the decoding is over
      */
     public static function enter(?self $budget = null): ?self
     {
         $previous = self::$current;
-        if ($budget === null || $budget !== $previous) {
-            self::switchTo($budget ?? new self());
+        if ($budget === null || $budget === self::$none) {
+            self::pause();
+            self::open();
+        } elseif ($budget !== $previous) {
+            self::pause();
+            self::resume($budget);
         }
         return $previous;
     }
@@ -69,8 +98,16 @@ final class ElementBudget
      */
     public static function leave(?self $previous): void
     {
-        if ($previous !== self::$current) {
-            self::switchTo($previous);
+        if ($previous === self::$current) {
+            return;
+        }
+        if (self::$held) {
+            self::pause();
+        }
+        if ($previous === null) {
+            self::close();
+        } else {
+            self::resume($previous);
         }
     }
 
@@ -97,7 +134,7 @@ final class ElementBudget
     /**
      * Count one more decoded element against the budget in force, or against a new one when none is.
      *
-     * Beyond the limit, decoding stops with a DecodeException. With no limit, going beyond
+     * Beyond the limit, decoding stops with a TooManyElementsException. With no limit, going beyond
      * `Element::DEFAULT_MAX_ELEMENTS` triggers a deprecation notice, once for the input. The first element of a new
      * budget is always within it.
      *
@@ -107,12 +144,12 @@ final class ElementBudget
     {
         $opened = self::$current === null;
         if ($opened) {
-            self::switchTo(new self());
+            self::open();
         }
         ++self::$count;
         if (self::$limit !== null) {
             if (self::$count > self::$limit) {
-                throw new DecodeException(sprintf(
+                throw new TooManyElementsException(sprintf(
                     'Maximum allowed number of %d elements exceeded while decoding.',
                     self::$limit
                 ));
@@ -129,16 +166,38 @@ final class ElementBudget
         return $opened;
     }
 
-    private static function switchTo(?self $budget): void
+    private static function open(): void
+    {
+        self::$current = new self();
+        self::$count = 0;
+        self::$limit = Element::maxElements();
+        self::$held = false;
+    }
+
+    private static function resume(self $budget): void
     {
         self::$paused ??= new WeakMap();
+        self::$current = $budget;
+        [self::$count, self::$limit] = self::$paused[$budget] ?? [0, Element::maxElements()];
+        self::$held = true;
+    }
+
+    /**
+     * Keep the count of the budget in force, to be resumed later.
+     */
+    private static function pause(): void
+    {
         if (self::$current !== null) {
+            self::$paused ??= new WeakMap();
             self::$paused[self::$current] = [self::$count, self::$limit];
         }
-        self::$current = $budget;
-        [self::$count, self::$limit] = $budget === null ? [0, null] : (self::$paused[$budget] ?? [
-            0,
-            Element::maxElements(),
-        ]);
+    }
+
+    private static function close(): void
+    {
+        self::$current = null;
+        self::$count = 0;
+        self::$limit = null;
+        self::$held = false;
     }
 }

@@ -11,6 +11,7 @@ use function base64_encode;
 use function bin2hex;
 use function chr;
 use function chunk_split;
+use function count;
 use const E_USER_DEPRECATED;
 use function implode;
 use function mb_strlen;
@@ -185,10 +186,11 @@ final class InputElementBudgetTest extends TestCase
     }
 
     /**
-     * An other name keeps its value: decoding its tagged elements later is still charged to the certificate.
+     * An other name keeps its value: its tagged elements can be read again and again, each time against a budget of
+     * its own.
      */
     #[Test]
-    public function theElementsACertificateKeepsStayChargedToIt(): void
+    public function theElementsACertificateKeepsCanBeReadAgain(): void
     {
         $value = self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, str_repeat("\x05\x00", 50))));
         $otherName = self::tlv(0xA0, "\x06\x03\x2a\x03\x04" . self::tlv(0xA0, $value));
@@ -203,13 +205,37 @@ final class InputElementBudgetTest extends TestCase
         $value = $name->value();
         static::assertInstanceOf(Sequence::class, $value);
         $tagged = $value->getTagged(0);
-        Element::setMaxElements(null);
 
-        $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage('Maximum allowed number of 500 elements exceeded while decoding.');
-        for ($i = 0; $i < 10; ++$i) {
-            $tagged->asExplicit();
+        $decoded = 0;
+        for ($i = 0; $i < 1000; ++$i) {
+            $decoded += count($tagged->asExplicit()->asSequence());
         }
+        static::assertSame(50000, $decoded);
+
+        Element::setMaxElements(50);
+        $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage('Maximum allowed number of 50 elements exceeded while decoding.');
+        $tagged->asExplicit();
+    }
+
+    /**
+     * A tree decoded once can be given to fromASN1() any number of times: what it decodes again is not charged to the
+     * input the tree came from.
+     */
+    #[Test]
+    public function aDecodedTreeCanBeGivenToFromASN1AgainAndAgain(): void
+    {
+        Element::setMaxElements(1000);
+        $certificate = Sequence::fromDER(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem')->data());
+        $request = Sequence::fromDER(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.csr')->data());
+        $attributeCertificate = Sequence::fromDER(PEM::fromFile(TEST_ASSETS_DIR . '/ac/acme-ac.pem')->data());
+        for ($i = 0; $i < 100; ++$i) {
+            Certificate::fromASN1($certificate);
+            CertificationRequest::fromASN1($request);
+            AttributeCertificate::fromASN1($attributeCertificate);
+        }
+
+        static::assertNull(ElementBudget::current());
     }
 
     #[Test]
