@@ -560,6 +560,16 @@ final class ElementBudgetTest extends TestCase
     }
 
     #[Test]
+    public function aLimitOfOneDecodesASingleElement(): void
+    {
+        Element::setMaxElements(1);
+        static::assertInstanceOf(NullType::class, Element::fromDER("\x05\x00"));
+
+        $this->expectException(DecodeException::class);
+        Element::fromDER(self::flatSequence(1));
+    }
+
+    #[Test]
     public function nullRestoresTheDefault(): void
     {
         Element::setMaxElements(10);
