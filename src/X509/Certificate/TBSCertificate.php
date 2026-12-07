@@ -23,6 +23,7 @@ use SpomkyLabs\Pki\ASN1\Type\Tagged\ExplicitlyTaggedType;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSAAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
@@ -178,7 +179,10 @@ final class TBSCertificate
             $version = self::VERSION_1;
         }
         $serial = self::serialNumberFromASN1($seq->at($idx++)->asInteger());
-        $algo = AlgorithmIdentifier::fromASN1($seq->at($idx++)->asSequence());
+        $algoSeq = $seq->at($idx++)
+            ->asSequence();
+        MLDSAAlgorithmIdentifier::refuseSignatureParameters($algoSeq);
+        $algo = AlgorithmIdentifier::fromASN1($algoSeq);
         if (! $algo instanceof SignatureAlgorithmIdentifier) {
             throw new UnexpectedValueException('Unsupported signature algorithm ' . $algo->name() . '.');
         }

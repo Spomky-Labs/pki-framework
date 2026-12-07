@@ -11,6 +11,7 @@ use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
 use SpomkyLabs\Pki\X501\MatchingRule\BinaryMatch;
 use SpomkyLabs\Pki\X501\MatchingRule\MatchingRule;
 use SpomkyLabs\Pki\X501\MatchingRule\StringPrepMatchingRule;
+use SpomkyLabs\Pki\X501\StringPrep\SpaceHandlingDeprecation;
 use Stringable;
 use WeakMap;
 
@@ -32,6 +33,13 @@ final class AttributeTypeAndValue implements Stringable
      * @var null|WeakMap<self, array{null|string}>
      */
     private static ?WeakMap $comparisonKeys = null;
+
+    /**
+     * Key of each attribute found equal to another, as 2.0.0 will compute it.
+     *
+     * @var null|WeakMap<self, array{null|string}>
+     */
+    private static ?WeakMap $strictComparisonKeys = null;
 
     /**
      * @param AttributeType $type Attribute type
@@ -133,8 +141,16 @@ final class AttributeTypeAndValue implements Stringable
         // same name written as a BMPString and as a PrintableString compared as two different names, and a
         // directoryName excluded by a name constraint was reachable by re-encoding it.
         if ($matcher instanceof StringPrepMatchingRule && $otherMatcher instanceof StringPrepMatchingRule) {
-            return $matcher->prepare($this->value->stringValue())
-                === $otherMatcher->prepare($other->value->stringValue());
+            $prepared = $matcher->prepare($this->value->stringValue());
+            if ($prepared !== $otherMatcher->prepare($other->value->stringValue())) {
+                return false;
+            }
+            if (SpaceHandlingDeprecation::concerns($prepared)
+                && $this->strictComparisonKey() !== $other->strictComparisonKey()) {
+                SpaceHandlingDeprecation::trigger();
+            }
+
+            return true;
         }
 
         return $matcher->compare($this->comparedValue($matcher), $other->comparedValue($otherMatcher)) === true;
@@ -165,6 +181,33 @@ final class AttributeTypeAndValue implements Stringable
         self::$comparisonKeys[$this] = [$key];
 
         return $key;
+    }
+
+    /**
+     * Get the key comparisonKey() will return in 2.0.0, where a space followed by a combining mark is kept as it is.
+     *
+     * @internal
+     */
+    public function strictComparisonKey(): ?string
+    {
+        self::$strictComparisonKeys ??= new WeakMap();
+        self::$strictComparisonKeys[$this] ??= [$this->computeStrictComparisonKey()];
+
+        return self::$strictComparisonKeys[$this][0];
+    }
+
+    private function computeStrictComparisonKey(): ?string
+    {
+        $key = $this->comparisonKey();
+        if ($key === null || ! SpaceHandlingDeprecation::concerns($key)) {
+            return $key;
+        }
+        $matcher = $this->value->equalityMatchingRule();
+        if (! $matcher instanceof StringPrepMatchingRule) {
+            return $key;
+        }
+
+        return $this->oid() . "\0" . $matcher::class . "\0" . $matcher->prepareStrictly($this->value->stringValue());
     }
 
     /**

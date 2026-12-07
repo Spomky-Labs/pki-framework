@@ -38,6 +38,8 @@ final class PathValidationConfig
      * OpenSSLCrypto::supportsSignatureAlgorithm() answers the question up front for an application that would
      * rather narrow this set than have a chain refused later.
      *
+     * The same goes for ML-DSA, which needs PHP 8.4 and OpenSSL 3.5 or later.
+     *
      * @var string[]
      */
     public const DEFAULT_ALLOWED_SIGNATURE_ALGORITHMS = [
@@ -54,6 +56,9 @@ final class PathValidationConfig
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA512,
         AlgorithmIdentifier::OID_ED25519,
         AlgorithmIdentifier::OID_ED448,
+        AlgorithmIdentifier::OID_ML_DSA_44,
+        AlgorithmIdentifier::OID_ML_DSA_65,
+        AlgorithmIdentifier::OID_ML_DSA_87,
     ];
 
     /**
@@ -76,6 +81,9 @@ final class PathValidationConfig
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA512,
         AlgorithmIdentifier::OID_ED25519,
         AlgorithmIdentifier::OID_ED448,
+        AlgorithmIdentifier::OID_ML_DSA_44,
+        AlgorithmIdentifier::OID_ML_DSA_65,
+        AlgorithmIdentifier::OID_ML_DSA_87,
     ];
 
     /**
@@ -127,6 +135,12 @@ final class PathValidationConfig
      * If not set, path validation uses the first certificate of the path.
      */
     private ?Certificate $trustAnchor = null;
+
+    /**
+     * Whether the constraints of the trust anchor certificate apply to every path, or null when the application has
+     * not chosen.
+     */
+    private ?bool $trustAnchorConstraintsEnforced = null;
 
     /**
      * Signature algorithm OIDs accepted when verifying certificate signatures.
@@ -240,6 +254,34 @@ final class PathValidationConfig
     {
         $obj = clone $this;
         $obj->trustAnchor = $ca;
+        return $obj;
+    }
+
+    /**
+     * Get self with the constraints of the trust anchor certificate applied to every path, or ignored for every path.
+     *
+     * Either way, the anchor is not processed as a certificate of the path: its signature is not verified, it may be
+     * a version 1 certificate, and a path that starts with it is validated from the next certificate.
+     *
+     * With true, the constraints of the anchor apply as RFC 5937 describes. Its name constraints and pathLenConstraint
+     * restrict the whole path. Its certificatePolicies narrow the policy set of withPolicySet(), and a
+     * requireExplicitPolicy or inhibitPolicyMapping field of its policyConstraints, or an inhibitAnyPolicy extension,
+     * sets withExplicitPolicy(), withPolicyMappingInhibit() or withAnyPolicyInhibit() for the path. The anchor is
+     * refused when it has no subject name, when it carries a critical extension that the validator does not process,
+     * and, as OpenSSL and Go refuse a root, when it is outside its validity period or when its basicConstraints or
+     * keyUsage deny that it is a CA. With false, only its subject name and public key are used.
+     *
+     * Without a choice, the anchor's constraints apply only when the path starts with the anchor certificate, which
+     * is the case of a path built by CertificationPath::toTarget(), and then as those of a certificate of the path. A
+     * path that validates only because they did not apply as the constraints of the anchor triggers a deprecation
+     * notice: they apply to every path by default in 2.0.0.
+     *
+     * @see https://tools.ietf.org/html/rfc5937#section-3.2
+     */
+    public function withTrustAnchorConstraintsEnforced(bool $flag): self
+    {
+        $obj = clone $this;
+        $obj->trustAnchorConstraintsEnforced = $flag;
         return $obj;
     }
 
@@ -443,6 +485,15 @@ final class PathValidationConfig
             throw new LogicException('No trust anchor.');
         }
         return $this->trustAnchor;
+    }
+
+    /**
+     * Whether the constraints of the trust anchor certificate apply to every path, or null when the application has
+     * not chosen.
+     */
+    public function trustAnchorConstraintsEnforced(): ?bool
+    {
+        return $this->trustAnchorConstraintsEnforced;
     }
 
     public function policyMappingInhibit(): bool

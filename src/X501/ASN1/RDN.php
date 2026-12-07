@@ -9,12 +9,16 @@ use function count;
 use Countable;
 use const E_USER_DEPRECATED;
 use IteratorAggregate;
+use const SORT_STRING;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\ASN1\Type\StringType;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
+use SpomkyLabs\Pki\X501\StringPrep\SpaceHandlingDeprecation;
 use Stringable;
+use function strlen;
 use UnexpectedValueException;
+use WeakMap;
 
 /**
  * Implements *RelativeDistinguishedName* ASN.1 type.
@@ -29,6 +33,13 @@ final class RDN implements Countable, IteratorAggregate, Stringable
      * @var AttributeTypeAndValue[]
      */
     private readonly array $_attribs;
+
+    /**
+     * Key of each RDN found equal to another, as 2.0.0 will compute it.
+     *
+     * @var null|WeakMap<self, array{null|string}>
+     */
+    private static ?WeakMap $strictComparisonKeys = null;
 
     /**
      * @param AttributeTypeAndValue ...$attribs One or more attributes
@@ -133,24 +144,32 @@ final class RDN implements Countable, IteratorAggregate, Stringable
                 }
                 --$counts[$key];
             }
+            $strictKey = $this->strictComparisonKey();
+            if ($strictKey !== null && $strictKey !== $other->strictComparisonKey()) {
+                SpaceHandlingDeprecation::trigger();
+            }
 
             return true;
         }
-        $unmatched = $other->_attribs;
-        foreach ($this->_attribs as $tv1) {
-            $matched = false;
-            foreach ($unmatched as $idx => $tv2) {
-                if ($tv1->equals($tv2)) {
-                    unset($unmatched[$idx]);
-                    $matched = true;
-                    break;
-                }
-            }
-            if (! $matched) {
-                return false;
-            }
-        }
-        return true;
+
+        return SpaceHandlingDeprecation::deferUntilEqual(fn (): bool => $this->pairsOff($other));
+    }
+
+    /**
+     * Get the key two RDNs share when 2.0.0 will find them equal, where a space followed by a combining mark is kept
+     * as it is, or null when no attribute carries one and the key of today decides.
+     *
+     * Whether an attribute carries one is read from its key of today: two RDNs whose attributes have the same keys
+     * both get null or both get a key. Meant for an RDN whose attributes all have a key.
+     *
+     * @internal
+     */
+    public function strictComparisonKey(): ?string
+    {
+        self::$strictComparisonKeys ??= new WeakMap();
+        self::$strictComparisonKeys[$this] ??= [$this->computeStrictComparisonKey()];
+
+        return self::$strictComparisonKeys[$this][0];
     }
 
     /**
@@ -195,6 +214,45 @@ final class RDN implements Countable, IteratorAggregate, Stringable
         }
 
         return $counts;
+    }
+
+    /**
+     * Whether each attribute pairs off with an attribute of the other RDN that equals it.
+     */
+    private function pairsOff(self $other): bool
+    {
+        $unmatched = $other->_attribs;
+        foreach ($this->_attribs as $tv1) {
+            $matched = false;
+            foreach ($unmatched as $idx => $tv2) {
+                if ($tv1->equals($tv2)) {
+                    unset($unmatched[$idx]);
+                    $matched = true;
+                    break;
+                }
+            }
+            if (! $matched) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function computeStrictComparisonKey(): ?string
+    {
+        foreach ($this->_attribs as $attribute) {
+            if (SpaceHandlingDeprecation::concerns((string) $attribute->comparisonKey())) {
+                $keys = array_map(
+                    static fn (AttributeTypeAndValue $tv): string => (string) $tv->strictComparisonKey(),
+                    $this->_attribs
+                );
+                sort($keys, SORT_STRING);
+
+                return implode('', array_map(static fn (string $key): string => pack('N', strlen($key)) . $key, $keys));
+            }
+        }
+
+        return null;
     }
 
     /**
