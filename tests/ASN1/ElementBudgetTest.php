@@ -4,31 +4,46 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\ASN1;
 
+use function array_fill;
 use function base64_encode;
 use function chr;
 use function chunk_split;
+use function count;
 use const E_USER_DEPRECATED;
+use function gc_collect_cycles;
 use InvalidArgumentException;
+use LogicException;
 use function mb_strlen;
 use const PHP_INT_MAX;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use function restore_error_handler;
 use function set_error_handler;
+use SpomkyLabs\Pki\ASN1\Component\Identifier;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
+use SpomkyLabs\Pki\ASN1\Type\Tagged\DERTaggedType;
+use SpomkyLabs\Pki\ASN1\Type\Tagged\ExplicitlyTaggedType;
+use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
+use SpomkyLabs\Pki\ASN1\Type\TaggedType;
+use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\CertificationRequest\CertificationRequest;
 use function sprintf;
 use function str_repeat;
+use WeakReference;
 
 /**
  * Decoding builds the whole tree before any template looks at it, a few hundred bytes of memory per element. A flat
  * SEQUENCE of 440 KB of `80 00` ended the request with a fatal error under a 128M memory limit, out of reach of the
- * caller. A budget on the number of elements one call decodes turns it into a DecodeException.
+ * caller. A budget on the number of elements decoded from one input turns it into a DecodeException. The content of
+ * a tagged element is only decoded when the template asks for it: it is charged to the input the element comes from,
+ * so that spreading the elements over many tagged elements does not escape the budget.
  *
  * @internal
  */
@@ -47,18 +62,22 @@ final class ElementBudgetTest extends TestCase
     }
 
     #[Test]
-    public function aCallWithinTheDefaultIsDecodedWithoutNotice(): void
+    public function anInputWithinTheDefaultIsDecodedWithoutNotice(): void
     {
-        [$sequence, $notices] = self::decode(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS - 1));
+        [$sequence, $notices] = self::collectNotices(
+            static fn () => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS - 1))
+        );
 
         static::assertCount(Element::DEFAULT_MAX_ELEMENTS - 1, $sequence);
         static::assertSame([], $notices);
     }
 
     #[Test]
-    public function aCallBeyondTheDefaultIsDecodedWithOneNotice(): void
+    public function anInputBeyondTheDefaultIsDecodedWithOneNotice(): void
     {
-        [$sequence, $notices] = self::decode(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS));
+        [$sequence, $notices] = self::collectNotices(
+            static fn () => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS))
+        );
 
         static::assertCount(Element::DEFAULT_MAX_ELEMENTS, $sequence);
         static::assertSame([self::notice()], $notices);
@@ -68,7 +87,9 @@ final class ElementBudgetTest extends TestCase
     public function aChosenLimitReplacesTheNotice(): void
     {
         Element::setMaxElements(PHP_INT_MAX);
-        [$sequence, $notices] = self::decode(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS + 1));
+        [$sequence, $notices] = self::collectNotices(
+            static fn () => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS + 1))
+        );
 
         static::assertCount(Element::DEFAULT_MAX_ELEMENTS + 1, $sequence);
         static::assertSame([], $notices);
@@ -117,7 +138,7 @@ final class ElementBudgetTest extends TestCase
     }
 
     #[Test]
-    public function eachCallHasABudgetOfItsOwn(): void
+    public function eachInputHasABudgetOfItsOwn(): void
     {
         Element::setMaxElements(10);
         for ($i = 0; $i < 3; ++$i) {
@@ -126,7 +147,7 @@ final class ElementBudgetTest extends TestCase
     }
 
     /**
-     * A refused call must not leave its count to the next one.
+     * A refused input must not leave its count to the next one.
      */
     #[Test]
     public function theCountIsRestartedAfterFailure(): void
@@ -135,44 +156,363 @@ final class ElementBudgetTest extends TestCase
         for ($i = 0; $i < 3; ++$i) {
             try {
                 Element::fromDER(self::flatSequence(100));
-                static::fail('A call beyond the budget should have been refused.');
+                static::fail('An input beyond the budget should have been refused.');
             } catch (DecodeException) {
             }
+            static::assertNull(ElementBudget::current());
         }
         static::assertCount(9, Element::fromDER(self::flatSequence(9)));
     }
 
     /**
-     * The content of an implicitly tagged element is only decoded when the template asks for it, with a budget of
-     * its own: one element for the implicit SEQUENCE, one for each of its elements.
+     * The SEQUENCE and the tagged element are decoded with the input, the implicit SEQUENCE and its 20 elements
+     * when the template asks for them: 23 elements.
      */
     #[Test]
-    public function theContentOfAnImplicitlyTaggedElementHasABudget(): void
+    public function theContentOfAnImplicitlyTaggedElementIsChargedToItsInput(): void
     {
-        $der = "\x30\x2a\xa0\x28" . str_repeat("\x05\x00", 20);
-        Element::setMaxElements(21);
-        $tagged = Element::fromDER($der)->asUnspecified()->asSequence()->getTagged(0);
-        static::assertCount(20, $tagged->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
+        $der = self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", 20)));
+        Element::setMaxElements(23);
+        static::assertCount(20, self::firstTagged($der)->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
 
-        Element::setMaxElements(20);
-        $tagged = Element::fromDER($der)->asUnspecified()->asSequence()->getTagged(0);
+        Element::setMaxElements(22);
+        $tagged = self::firstTagged($der);
         $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage('Maximum allowed number of 20 elements exceeded while decoding.');
+        $this->expectExceptionMessage('Maximum allowed number of 22 elements exceeded while decoding.');
         $tagged->asImplicit(Element::TYPE_SEQUENCE);
     }
 
     #[Test]
-    public function theContentOfAnExplicitlyTaggedElementHasABudget(): void
+    public function theContentOfAnExplicitlyTaggedElementIsChargedToItsInput(): void
     {
-        $der = "\x30\x2c\xa0\x2a\x30\x28" . str_repeat("\x05\x00", 20);
-        Element::setMaxElements(21);
-        $tagged = Element::fromDER($der)->asUnspecified()->asSequence()->getTagged(0);
-        static::assertCount(20, $tagged->asExplicit()->asSequence());
+        $der = self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, str_repeat("\x05\x00", 20))));
+        Element::setMaxElements(23);
+        static::assertCount(20, self::firstTagged($der)->asExplicit()->asSequence());
 
-        Element::setMaxElements(20);
-        $tagged = Element::fromDER($der)->asUnspecified()->asSequence()->getTagged(0);
+        Element::setMaxElements(22);
+        $tagged = self::firstTagged($der);
         $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage('Maximum allowed number of 22 elements exceeded while decoding.');
         $tagged->asExplicit();
+    }
+
+    #[Test]
+    public function everyDecodingOfTheSameContentIsCharged(): void
+    {
+        Element::setMaxElements(2 + 3 * 21);
+        $tagged = self::firstTagged(self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", 20))));
+        for ($i = 0; $i < 3; ++$i) {
+            static::assertCount(20, $tagged->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
+        }
+
+        $this->expectException(DecodeException::class);
+        $tagged->asImplicit(Element::TYPE_SEQUENCE);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function orders(): iterable
+    {
+        yield 'implicit first' => [true];
+        yield 'explicit first' => [false];
+    }
+
+    /**
+     * Three elements with the input, eleven for each tagged content: the one decoded last goes beyond 24.
+     */
+    #[Test]
+    #[DataProvider('orders')]
+    public function theBudgetDoesNotDependOnTheOrderOfTheDecodings(bool $implicitFirst): void
+    {
+        $der = self::tlv(
+            0x30,
+            self::tlv(0xA0, str_repeat("\x05\x00", 10)) . self::tlv(0xA1, self::tlv(0x30, str_repeat("\x05\x00", 10)))
+        );
+        $decodings = [
+            static fn (Sequence $seq) => $seq->getTagged(0)
+                ->asImplicit(Element::TYPE_SEQUENCE),
+            static fn (Sequence $seq) => $seq->getTagged(1)
+                ->asExplicit(),
+        ];
+        [$first, $last] = $implicitFirst ? $decodings : [$decodings[1], $decodings[0]];
+
+        Element::setMaxElements(25);
+        $seq = Sequence::fromDER($der);
+        $first($seq);
+        $last($seq);
+
+        Element::setMaxElements(24);
+        $seq = Sequence::fromDER($der);
+        $first($seq);
+        $this->expectException(DecodeException::class);
+        $last($seq);
+    }
+
+    /**
+     * The tagged element found in the content of another one comes from the same input.
+     */
+    #[Test]
+    public function nestedTaggedElementsAreChargedToTheSameInput(): void
+    {
+        $explicit = self::tlv(0x30, self::tlv(0xA0, self::tlv(0xA1, self::tlv(0x30, str_repeat("\x05\x00", 10)))));
+        $implicit = self::tlv(0x30, self::tlv(0xA0, self::tlv(0xA1, str_repeat("\x05\x00", 10))));
+        $decodeExplicit = static fn () => self::firstTagged($explicit)->asExplicit()
+            ->asTagged()
+            ->asExplicit();
+        $decodeImplicit = static fn () => self::firstTagged($implicit)->asImplicit(Element::TYPE_SEQUENCE)
+            ->asSequence()
+            ->getTagged(1)
+            ->asImplicit(Element::TYPE_SEQUENCE);
+
+        Element::setMaxElements(14);
+        static::assertCount(10, $decodeExplicit()->asSequence());
+        Element::setMaxElements(15);
+        static::assertCount(10, $decodeImplicit()->asSequence());
+
+        Element::setMaxElements(14);
+        try {
+            $decodeImplicit();
+            static::fail('The nested implicit content should have been refused.');
+        } catch (DecodeException) {
+        }
+        Element::setMaxElements(13);
+        $this->expectException(DecodeException::class);
+        $decodeExplicit();
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int}>
+     */
+    public static function spreadInputs(): iterable
+    {
+        yield '30 contents of 100 elements, limit 1000' => [30, 99, 1000];
+        yield '12 contents of 1000 elements, limit 10000' => [12, 999, 10000];
+        yield '3 contents of 400 elements, limit 1000' => [3, 399, 1000];
+    }
+
+    /**
+     * The shape of the review: each tagged content is under the limit, all of them together are not.
+     */
+    #[Test]
+    #[DataProvider('spreadInputs')]
+    public function elementsSpreadOverTaggedContentsAreChargedToTheInput(int $count, int $size, int $limit): void
+    {
+        $der = self::tlv(0x30, str_repeat(self::tlv(0xA0, self::tlv(0x30, str_repeat("\x80\x00", $size))), $count));
+        Element::setMaxElements($limit);
+        $seq = Sequence::fromDER($der);
+
+        $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage(
+            sprintf('Maximum allowed number of %d elements exceeded while decoding.', $limit)
+        );
+        foreach ($seq->elements() as $element) {
+            $element->asTagged()
+                ->asExplicit();
+        }
+    }
+
+    /**
+     * Each tagged content is under the default, all of them together are not.
+     */
+    #[Test]
+    public function elementsSpreadOverTaggedContentsTriggerOneNotice(): void
+    {
+        $der = self::tlv(0x30, str_repeat(self::tlv(0xA0, self::tlv(0x30, str_repeat("\x80\x00", 9999))), 11));
+        [$decoded, $notices] = self::collectNotices(static function () use ($der): int {
+            $decoded = 0;
+            foreach (Sequence::fromDER($der)->elements() as $element) {
+                $decoded += count($element->asTagged()->asExplicit()->asSequence());
+            }
+            return $decoded;
+        });
+
+        static::assertSame(11 * 9999, $decoded);
+        static::assertSame([self::notice()], $notices);
+    }
+
+    #[Test]
+    public function theLimitInForceWhenTheInputIsDecodedHolds(): void
+    {
+        $der = self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", 20)));
+        Element::setMaxElements(null);
+        $unlimited = self::firstTagged($der);
+        Element::setMaxElements(22);
+        $limited = self::firstTagged($der);
+        Element::setMaxElements(null);
+
+        static::assertCount(20, $unlimited->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
+        $this->expectException(DecodeException::class);
+        $this->expectExceptionMessage('Maximum allowed number of 22 elements exceeded while decoding.');
+        $limited->asImplicit(Element::TYPE_SEQUENCE);
+    }
+
+    /**
+     * @return iterable<string, array{callable(): mixed, null|int}>
+     */
+    public static function failures(): iterable
+    {
+        $implicit = self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", 20)));
+        $explicit = self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, str_repeat("\x05\x00", 20))));
+        yield 'budget exceeded by the input' => [
+            static fn () => Element::fromDER(self::flatSequence(30)),
+            21,
+        ];
+        yield 'budget exceeded by an explicit content' => [
+            static fn () => self::firstTagged($explicit)->asExplicit(),
+            21,
+        ];
+        yield 'budget exceeded by an implicit content' => [
+            static fn () => self::firstTagged($implicit)->asImplicit(Element::TYPE_SEQUENCE),
+            21,
+        ];
+        yield 'malformed implicit content' => [
+            static fn () => self::firstTagged(self::tlv(0x30, "\x80\x01\x05"))->asImplicit(Element::TYPE_NULL),
+            21,
+        ];
+        yield 'malformed explicit content' => [
+            static fn () => self::firstTagged(self::tlv(0x30, "\xa0\x03\x30\x05\x05"))->asExplicit(),
+            21,
+        ];
+        yield 'a deprecation handler that throws, in the input' => [
+            static fn () => self::throwingHandler(
+                static fn () => Element::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS))
+            ),
+            null,
+        ];
+        yield 'a deprecation handler that throws, in an explicit content' => [
+            static fn () => self::throwingHandler(
+                static fn () => self::firstTagged(
+                    self::tlv(0x30, self::tlv(0xA0, self::flatSequence(Element::DEFAULT_MAX_ELEMENTS)))
+                )->asExplicit()
+            ),
+            null,
+        ];
+        yield 'a deprecation handler that throws, in an implicit content' => [
+            static fn () => self::throwingHandler(
+                static fn () => self::firstTagged(
+                    self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", Element::DEFAULT_MAX_ELEMENTS)))
+                )->asImplicit(Element::TYPE_SEQUENCE)
+            ),
+            null,
+        ];
+    }
+
+    /**
+     * After any failure, no budget is left in force and the next input has its whole budget.
+     */
+    #[Test]
+    #[DataProvider('failures')]
+    public function noBudgetIsLeftInForceAfterAFailure(callable $decode, ?int $limit): void
+    {
+        Element::setMaxElements($limit);
+        $failed = false;
+        try {
+            $decode();
+        } catch (DecodeException) {
+            $failed = true;
+        }
+
+        static::assertTrue($failed);
+        static::assertNull(ElementBudget::current());
+        Element::setMaxElements(21);
+        static::assertCount(20, Element::fromDER(self::flatSequence(20)));
+    }
+
+    #[Test]
+    public function aDeferredDecodingPutsBackTheBudgetItReplaced(): void
+    {
+        $tagged = self::firstTagged(self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, "\x05\x00"))));
+        $previous = ElementBudget::enter();
+        $inForce = ElementBudget::current();
+        try {
+            $tagged->asExplicit();
+            static::assertSame($inForce, ElementBudget::current());
+            try {
+                $tagged->asImplicit(Element::TYPE_NULL);
+            } catch (DecodeException) {
+            }
+            static::assertSame($inForce, ElementBudget::current());
+        } finally {
+            ElementBudget::leave($previous);
+        }
+        static::assertNull(ElementBudget::current());
+    }
+
+    /**
+     * Wrappers built in code hold their element and decode nothing.
+     */
+    #[Test]
+    public function elementsBuiltInCodeAreNotCharged(): void
+    {
+        Element::setMaxElements(23);
+        $tagged = self::firstTagged(self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", 20))));
+        $sequence = Sequence::create(...array_fill(0, 30, NullType::create()));
+        for ($i = 0; $i < 3; ++$i) {
+            ExplicitlyTaggedType::create(0, $sequence)->explicit();
+            ImplicitlyTaggedType::create(0, $sequence)->implicit(Element::TYPE_SEQUENCE);
+        }
+
+        static::assertCount(20, $tagged->asImplicit(Element::TYPE_SEQUENCE)->asSequence());
+    }
+
+    /**
+     * A tagged element made with create() is not decoded from an input: each decoding of its content has a budget of
+     * its own, and charges nothing to the input decoded at the same time.
+     */
+    #[Test]
+    public function aTaggedElementCreatedInCodeHasABudgetForEachDecoding(): void
+    {
+        Element::setMaxElements(5);
+        $input = self::firstTagged(self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, str_repeat("\x05\x00", 2)))));
+        $created = self::createdTagged();
+        for ($i = 0; $i < 3; ++$i) {
+            static::assertCount(4, $created->explicit()->asSequence());
+        }
+
+        static::assertCount(2, $input->asExplicit()->asSequence());
+    }
+
+    /**
+     * A tagged element made with create() while an input is being decoded, as a deprecation handler could, does not
+     * take the budget of that input.
+     */
+    #[Test]
+    public function aTaggedElementCreatedDuringADecodingDoesNotTakeItsBudget(): void
+    {
+        Element::setMaxElements(5);
+        $previous = ElementBudget::enter();
+        try {
+            for ($i = 0; $i < 5; ++$i) {
+                ElementBudget::charge();
+            }
+            $created = self::createdTagged();
+        } finally {
+            ElementBudget::leave($previous);
+        }
+
+        static::assertCount(4, $created->explicit()->asSequence());
+    }
+
+    /**
+     * Only the tagged elements of an input hold its budget: it goes away with them.
+     */
+    #[Test]
+    public function theBudgetOfAnInputGoesAwayWithItsElements(): void
+    {
+        $seq = Sequence::fromDER(self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, "\x05\x00"))));
+        static::assertNull(ElementBudget::current());
+        $budget = (new ReflectionProperty(DERTaggedType::class, 'budget'))->getValue($seq->at(0)->asElement());
+        static::assertInstanceOf(ElementBudget::class, $budget);
+        $reference = WeakReference::create($budget);
+        unset($budget);
+
+        $seq->getTagged(0)
+            ->asExplicit();
+        static::assertNotNull($reference->get());
+        unset($seq);
+        gc_collect_cycles();
+        static::assertNull($reference->get());
     }
 
     /**
@@ -183,9 +523,7 @@ final class ElementBudgetTest extends TestCase
         yield 'Element::fromDER()' => [
             static fn (string $der) => Element::fromDER($der),
         ];
-        yield 'Certificate::fromDER()' => [
-            Certificate::fromDER(...),
-        ];
+        yield 'Certificate::fromDER()' => [Certificate::fromDER(...)];
         yield 'Certificate::fromPEM()' => [
             static fn (string $der) => Certificate::fromPEM(PEM::fromString(self::pem('CERTIFICATE', $der))),
         ];
@@ -232,9 +570,13 @@ final class ElementBudgetTest extends TestCase
     }
 
     /**
-     * @return array{Sequence, list<string>}
+     * @template T
+     *
+     * @param callable(): T $decode
+     *
+     * @return array{T, list<string>}
      */
-    private static function decode(string $der): array
+    private static function collectNotices(callable $decode): array
     {
         $notices = [];
         set_error_handler(static function (int $errno, string $message) use (&$notices): bool {
@@ -243,20 +585,54 @@ final class ElementBudgetTest extends TestCase
         }, E_USER_DEPRECATED);
 
         try {
-            $sequence = Sequence::fromDER($der);
+            $result = $decode();
         } finally {
             restore_error_handler();
         }
 
-        return [$sequence, $notices];
+        return [$result, $notices];
+    }
+
+    private static function throwingHandler(callable $decode): mixed
+    {
+        set_error_handler(static function (): never {
+            throw new LogicException('Deprecations are errors here.');
+        }, E_USER_DEPRECATED);
+
+        try {
+            return $decode();
+        } finally {
+            restore_error_handler();
+        }
     }
 
     private static function notice(): string
     {
         return sprintf(
-            'Decoding more than %d elements in one call is deprecated and will be refused by default in 2.0.0. '
+            'Decoding more than %d elements from one input is deprecated and will be refused by default in 2.0.0. '
             . 'Cap the size of the input, or call Element::setMaxElements() to choose the limit.',
             Element::DEFAULT_MAX_ELEMENTS
+        );
+    }
+
+    private static function firstTagged(string $der): TaggedType
+    {
+        return Sequence::fromDER($der)->at(0)->asTagged();
+    }
+
+    /**
+     * `[0] { SEQUENCE { NULL, NULL, NULL, NULL } }` made with create(), as no decoder would.
+     */
+    private static function createdTagged(): DERTaggedType
+    {
+        $der = self::tlv(0xA0, self::tlv(0x30, str_repeat("\x05\x00", 4)));
+        return DERTaggedType::create(
+            Identifier::create(Identifier::CLASS_CONTEXT_SPECIFIC, Identifier::CONSTRUCTED, 0),
+            $der,
+            1,
+            2,
+            mb_strlen($der, '8bit') - 2,
+            false
         );
     }
 
@@ -265,16 +641,20 @@ final class ElementBudgetTest extends TestCase
      */
     private static function flatSequence(int $count): string
     {
-        $content = str_repeat("\x05\x00", $count);
+        return self::tlv(0x30, str_repeat("\x05\x00", $count));
+    }
+
+    private static function tlv(int $tag, string $content): string
+    {
         $length = mb_strlen($content, '8bit');
         if ($length < 0x80) {
-            return "\x30" . chr($length) . $content;
+            return chr($tag) . chr($length) . $content;
         }
         $octets = '';
         for (; $length > 0; $length >>= 8) {
             $octets = chr($length & 0xFF) . $octets;
         }
-        return "\x30" . chr(0x80 | mb_strlen($octets, '8bit')) . $octets . $content;
+        return chr($tag) . chr(0x80 | mb_strlen($octets, '8bit')) . $octets . $content;
     }
 
     private static function pem(string $label, string $der): string
