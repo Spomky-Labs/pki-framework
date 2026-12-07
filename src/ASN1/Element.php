@@ -400,8 +400,9 @@ abstract class Element implements ElementBase
      * signature, a private key, the encoding a certificate keeps. Each is one value, so a template that decodes the
      * same content twice decodes at most twice the limit.
      *
-     * Each block of a PEM bundle, of a certificate chain, or of concatenated encodings is an input: only a cap on the
-     * size of the data protects those.
+     * Each block given to `CertificateBundle::fromPEMBundle()` or `CertificateChain::fromPEMString()`, and each of the
+     * concatenated encodings read with the offset of `Element::fromDER()`, is an input with a budget of its own: only a
+     * cap on the size of the data protects those.
      *
      * With null, no limit applies, and an input that goes beyond `DEFAULT_MAX_ELEMENTS` triggers a deprecation notice.
      *
