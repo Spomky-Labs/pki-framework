@@ -8,6 +8,7 @@ use function array_intersect;
 use function array_slice;
 use function array_values;
 use function count;
+use DateTimeImmutable;
 use const E_USER_DEPRECATED;
 use function in_array;
 use RuntimeException;
@@ -193,19 +194,20 @@ final class PathValidator
     private function process(): PathValidationResult
     {
         $this->nameConstraintComparisons = 0;
+        $validationTime = $this->config->dateTime();
         $certificates = $this->pathCertificates();
         $n = count($certificates);
         $anchorConstrains = $this->appliesTrustAnchorConstraints();
         $inputs = $anchorConstrains ? $this->trustAnchorPolicyInputs() : $this->config;
         $state = ValidatorState::initialize($inputs, $this->trustAnchor, $n);
         if ($anchorConstrains) {
-            $state = $this->processTrustAnchor($state);
+            $state = $this->processTrustAnchor($state, $validationTime);
         }
         foreach ($certificates as $i => $iValue) {
             $state = $state->withIndex($i + 1);
             $cert = $iValue;
             // process certificate (section 6.1.3.)
-            $state = $this->processCertificate($state, $cert);
+            $state = $this->processCertificate($state, $cert, $validationTime);
             if (! $state->isFinal()) {
                 // prepare next certificate (section 6.1.4.)
                 $state = $this->prepareNext($state, $cert);
@@ -216,7 +218,7 @@ final class PathValidator
         }
         // wrap-up (section 6.1.5.)
         $state = $this->wrapUp($state, $cert, $inputs->policySet());
-        $this->announceIgnoredTrustAnchorConstraints();
+        $this->announceIgnoredTrustAnchorConstraints($validationTime);
         // return outputs
         return $state->getResult($certificates);
     }
@@ -226,12 +228,15 @@ final class PathValidator
      *
      * @see https://tools.ietf.org/html/rfc5280#section-6.1.3
      */
-    private function processCertificate(ValidatorState $state, Certificate $cert): ValidatorState
-    {
+    private function processCertificate(
+        ValidatorState $state,
+        Certificate $cert,
+        DateTimeImmutable $validationTime
+    ): ValidatorState {
         // (a.1) verify signature
         $this->verifySignature($state, $cert);
         // (a.2) check validity period
-        $this->checkValidity($cert);
+        $this->checkValidity($cert, $validationTime);
         // (a.3) check that certificate is not revoked
         $this->checkRevocation();
         // (a.4) check issuer
@@ -412,9 +417,8 @@ final class PathValidator
     /**
      * Check certificate validity.
      */
-    private function checkValidity(Certificate $cert): void
+    private function checkValidity(Certificate $cert, DateTimeImmutable $refdt): void
     {
-        $refdt = $this->config->dateTime();
         $validity = $cert->tbsCertificate()
             ->validity();
         if ($validity->notBefore()->dateTime()->diff($refdt)->invert !== 0) {
@@ -916,13 +920,13 @@ final class PathValidator
      * @see https://tools.ietf.org/html/rfc5937#section-2
      * @see https://tools.ietf.org/html/rfc5937#section-3.2
      */
-    private function processTrustAnchor(ValidatorState $state): ValidatorState
+    private function processTrustAnchor(ValidatorState $state, DateTimeImmutable $validationTime): ValidatorState
     {
         $anchor = $this->trustAnchor;
         if (count($anchor->tbsCertificate()->subject()) === 0) {
             throw new PathValidationException('The trust anchor certificate has no subject name.');
         }
-        $this->checkValidity($anchor);
+        $this->checkValidity($anchor, $validationTime);
         $extensions = $anchor->tbsCertificate()
             ->extensions();
         if ($extensions->hasBasicConstraints() && ! $extensions->basicConstraints()->isCA()) {
@@ -997,12 +1001,12 @@ final class PathValidator
     /**
      * Announce a path that validates only because the constraints of its trust anchor did not apply to it as such.
      */
-    private function announceIgnoredTrustAnchorConstraints(): void
+    private function announceIgnoredTrustAnchorConstraints(DateTimeImmutable $validationTime): void
     {
         if ($this->config->trustAnchorConstraintsEnforced() !== null || ! $this->trustAnchorAnchorsPath()) {
             return;
         }
-        $refusal = $this->trustAnchorConstraintsRefusal();
+        $refusal = $this->trustAnchorConstraintsRefusal($validationTime);
         if ($refusal === null) {
             return;
         }
@@ -1023,17 +1027,20 @@ final class PathValidator
      * Tell why the constraints of the trust anchor refuse the path, or null when they do not.
      *
      * The checks of the anchor itself are cheap. The path is validated a second time, with the constraints applied,
-     * only when they may refuse it. That run reports no deprecation of its own, and what stops it is a refusal.
+     * only when they may refuse it, at the reference time of the first run. That run reports no deprecation of its
+     * own, and what stops it is a refusal.
      */
-    private function trustAnchorConstraintsRefusal(): ?string
+    private function trustAnchorConstraintsRefusal(DateTimeImmutable $validationTime): ?string
     {
         set_error_handler(static fn (): bool => true, E_USER_DEPRECATED);
         try {
             $state = $this->processTrustAnchor(
-                ValidatorState::initialize($this->config, $this->trustAnchor, count($this->certificates))
+                ValidatorState::initialize($this->config, $this->trustAnchor, count($this->certificates)),
+                $validationTime
             );
             if ($this->trustAnchorConstraintsMayRefuse($state)) {
-                $config = $this->config->withTrustAnchorConstraintsEnforced(true);
+                $config = $this->config->withTrustAnchorConstraintsEnforced(true)
+                    ->withDateTime($validationTime);
                 (new self($this->crypto, $config, ...$this->certificates))->validate();
             }
             return null;
