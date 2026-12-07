@@ -17,9 +17,11 @@ use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\ECPublicKeyAlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSAAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\AlgorithmIdentifierType;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\Attribute\OneAsymmetricKeyAttributes;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\EC\ECPrivateKey;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\MLDSA\MLDSAPrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\Ed25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\X25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\Ed448PrivateKey;
@@ -229,6 +231,15 @@ class OneAsymmetricKey
             case AlgorithmIdentifier::OID_X448:
                 $pubkey = $this->publicKeyData?->string();
                 return X448PrivateKey::fromOctetString(OctetString::fromDER($this->privateKeyData), $pubkey)
+                    ->withVersion($this->version)
+                    ->withAttributes($this->attributes);
+            case AlgorithmIdentifier::OID_ML_DSA_44:
+            case AlgorithmIdentifier::OID_ML_DSA_65:
+            case AlgorithmIdentifier::OID_ML_DSA_87:
+                if (! $algo instanceof MLDSAAlgorithmIdentifier) {
+                    throw new UnexpectedValueException('Not an ML-DSA algorithm.');
+                }
+                return MLDSAPrivateKey::fromDER($algo, $this->privateKeyData, $this->publicKeyData?->string())
                     ->withVersion($this->version)
                     ->withAttributes($this->attributes);
             default:

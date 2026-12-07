@@ -114,6 +114,25 @@ path built by `CertificationPath::create()` raises a deprecation notice when it 
 the call sites before the fallback is removed in the next major release. A path built by `toTarget()` is already
 headed by a certificate from the trust list you gave it and needs neither.
 
+## Checking the host of a server certificate
+
+Path validation does not look at the host a certificate was issued for. Check the target against the host you
+connect to, as RFC 9525 describes:
+
+```php
+use SpomkyLabs\Pki\X509\Certificate\HostNameMatcher;
+
+$matcher = HostNameMatcher::create();
+$matcher->matches($leafFromPeer, 'mail.example.com'); // dNSName entries, "*.example.com" included
+$matcher->matches($leafFromPeer, '2001:db8::1');      // iPAddress entries only
+```
+
+Only the subject alternative names are read. An internationalized name is given in its ASCII form, as
+`idn_to_ascii()` returns it, and a host that is neither a host name nor an IP address throws an
+`InvalidArgumentException`. `withLegacyCommonNameFallback(true)` also accepts the common name of a certificate whose
+subject alternative names hold no host, as RFC 6125 did. The library opens no connection: fetching the chain of a
+server is left to the application.
+
 ## Security
 
 Path validation checks that a chain is well-formed and leads to a trust anchor you named. It does **not** check

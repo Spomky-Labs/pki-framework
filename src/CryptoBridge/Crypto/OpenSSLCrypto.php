@@ -23,6 +23,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\BlockCipherAlgorithmId
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\CipherAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\RC2CBCAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\RSASSAPSSAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Signature\Signature;
@@ -125,6 +126,9 @@ final class OpenSSLCrypto extends Crypto
         SignatureAlgorithmIdentifier $algo
     ): Signature {
         $this->_checkSignatureAlgoAndKey($algo, $privkey_info->algorithmIdentifier());
+        if (OpenSSLMLDSA::handles($algo->oid())) {
+            return Signature::fromSignatureData(OpenSSLMLDSA::sign($data, $privkey_info, $algo), $algo);
+        }
         if (array_key_exists($algo->oid(), self::MAP_EDDSA) && ! self::opensslSupportsEdDSA($algo->oid())) {
             // ext-sodium could sign Ed25519, but it cannot produce an Ed448 signature and this is not the place
             // to grow a second signing engine: say plainly that the runtime cannot do it.
@@ -147,6 +151,12 @@ final class OpenSSLCrypto extends Crypto
         SignatureAlgorithmIdentifier $algo
     ): bool {
         $this->_checkSignatureAlgoAndKey($algo, $pubkey_info->algorithmIdentifier());
+        if ($algo instanceof RSASSAPSSAlgorithmIdentifier) {
+            return RSASSAPSSVerifier::verify($data, $signature->bitString()->string(), $pubkey_info, $algo);
+        }
+        if (OpenSSLMLDSA::handles($algo->oid())) {
+            return OpenSSLMLDSA::verify($data, $signature->bitString()->string(), $pubkey_info, $algo);
+        }
         if (array_key_exists($algo->oid(), self::MAP_EDDSA)) {
             return $this->verifyEdDSA($data, $signature, $pubkey_info, $algo);
         }
@@ -238,7 +248,13 @@ final class OpenSSLCrypto extends Crypto
      */
     public function supportsSignatureAlgorithm(SignatureAlgorithmIdentifier $algo): bool
     {
+        if ($algo instanceof RSASSAPSSAlgorithmIdentifier) {
+            return RSASSAPSSVerifier::supports($algo);
+        }
         $oid = $algo->oid();
+        if (OpenSSLMLDSA::handles($oid)) {
+            return OpenSSLMLDSA::isSupported($oid);
+        }
         if (array_key_exists($oid, self::MAP_EDDSA)) {
             return self::opensslSupportsEdDSA($oid)
                 || ($oid === AlgorithmIdentifier::OID_ED25519
