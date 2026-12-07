@@ -62,6 +62,13 @@ abstract class AlgorithmIdentifier implements AlgorithmIdentifierType
 
     final public const OID_ED448 = '1.3.101.113';
 
+    // ML-DSA from RFC 9881, each OID naming both the key and the signature algorithm
+    final public const OID_ML_DSA_44 = '2.16.840.1.101.3.4.3.17';
+
+    final public const OID_ML_DSA_65 = '2.16.840.1.101.3.4.3.18';
+
+    final public const OID_ML_DSA_87 = '2.16.840.1.101.3.4.3.19';
+
     // Cipher algorithms
     final public const OID_DES_CBC = '1.3.14.3.2.7';
 

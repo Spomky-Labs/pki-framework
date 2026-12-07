@@ -38,6 +38,8 @@ final class PathValidationConfig
      * OpenSSLCrypto::supportsSignatureAlgorithm() answers the question up front for an application that would
      * rather narrow this set than have a chain refused later.
      *
+     * The same goes for ML-DSA, which needs PHP 8.4 and OpenSSL 3.5 or later.
+     *
      * @var string[]
      */
     public const DEFAULT_ALLOWED_SIGNATURE_ALGORITHMS = [
@@ -54,6 +56,9 @@ final class PathValidationConfig
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA512,
         AlgorithmIdentifier::OID_ED25519,
         AlgorithmIdentifier::OID_ED448,
+        AlgorithmIdentifier::OID_ML_DSA_44,
+        AlgorithmIdentifier::OID_ML_DSA_65,
+        AlgorithmIdentifier::OID_ML_DSA_87,
     ];
 
     /**
@@ -76,6 +81,9 @@ final class PathValidationConfig
         AlgorithmIdentifier::OID_ECDSA_WITH_SHA512,
         AlgorithmIdentifier::OID_ED25519,
         AlgorithmIdentifier::OID_ED448,
+        AlgorithmIdentifier::OID_ML_DSA_44,
+        AlgorithmIdentifier::OID_ML_DSA_65,
+        AlgorithmIdentifier::OID_ML_DSA_87,
     ];
 
     /**

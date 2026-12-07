@@ -16,8 +16,10 @@ use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\ECPublicKeyAlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSAAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\AlgorithmIdentifierType;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\EC\ECPublicKey;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\MLDSA\MLDSAPublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\Ed25519PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\X25519PublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\Ed448PublicKey;
@@ -147,6 +149,13 @@ final class PublicKeyInfo
                 // X448
             case AlgorithmIdentifier::OID_X448:
                 return X448PublicKey::create($this->publicKey->string());
+            case AlgorithmIdentifier::OID_ML_DSA_44:
+            case AlgorithmIdentifier::OID_ML_DSA_65:
+            case AlgorithmIdentifier::OID_ML_DSA_87:
+                if (! $algo instanceof MLDSAAlgorithmIdentifier) {
+                    throw new UnexpectedValueException('Not an ML-DSA algorithm.');
+                }
+                return MLDSAPublicKey::create($algo, $this->publicKey->string());
         }
         throw new RuntimeException('Public key ' . $algo->name() . ' not supported.');
     }
