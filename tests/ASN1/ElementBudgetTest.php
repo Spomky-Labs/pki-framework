@@ -178,7 +178,7 @@ final class ElementBudgetTest extends TestCase
         Element::setMaxElements(22);
         $tagged = self::firstTagged($der);
         $this->expectException(DecodeException::class);
-        $this->expectExceptionMessage('Maximum allowed number of 22 elements exceeded while decoding.');
+        $this->expectExceptionMessageMatches('/^Maximum allowed number of 22 elements exceeded while decoding\.$/');
         $tagged->asImplicit(Element::TYPE_SEQUENCE);
     }
 
@@ -492,6 +492,54 @@ final class ElementBudgetTest extends TestCase
         }
 
         static::assertCount(4, $created->explicit()->asSequence());
+    }
+
+    /**
+     * The content of a tagged element made with create() and decoded while an input is being decoded is not charged
+     * to that input.
+     */
+    #[Test]
+    public function aTaggedElementCreatedInCodeIsNotChargedToTheBudgetInForce(): void
+    {
+        Element::setMaxElements(5);
+        $created = self::createdTagged();
+        $counts = ElementBudget::share(static function () use ($created): array {
+            $counts = [];
+            for ($i = 0; $i < 3; ++$i) {
+                $counts[] = count($created->explicit()->asSequence());
+            }
+            $counts[] = count(Element::fromDER(self::flatSequence(4)));
+            return $counts;
+        });
+
+        static::assertSame([4, 4, 4, 4], $counts);
+    }
+
+    /**
+     * A nesting refused within a decoding, and caught there, leaves the budget of the decoding in force.
+     */
+    #[Test]
+    public function aNestingRefusedDuringADecodingKeepsItsBudgetInForce(): void
+    {
+        Element::setMaxNestingDepth(1);
+        try {
+            [$refused, $kept] = ElementBudget::share(static function (): array {
+                $budget = ElementBudget::current();
+                $refused = false;
+                try {
+                    Element::fromDER(self::flatSequence(1));
+                } catch (DecodeException) {
+                    $refused = true;
+                }
+                return [$refused, ElementBudget::current() === $budget];
+            });
+        } finally {
+            Element::setMaxNestingDepth(Element::DEFAULT_MAX_NESTING_DEPTH);
+        }
+
+        static::assertTrue($refused);
+        static::assertTrue($kept);
+        static::assertNull(ElementBudget::current());
     }
 
     /**
