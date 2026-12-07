@@ -11,6 +11,7 @@ use LogicException;
 use RuntimeException;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
+use SpomkyLabs\Pki\X501\ASN1\AttributeTypeAndValue;
 use SpomkyLabs\Pki\X501\StringPrep\Exception\StringPreparationException;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
@@ -22,7 +23,6 @@ use SpomkyLabs\Pki\X509\GeneralName\DirectoryName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralName;
 use SpomkyLabs\Pki\X509\GeneralName\RFC822Name;
 use function sprintf;
-use UnexpectedValueException;
 
 /**
  * Implements certification path validation.
@@ -530,20 +530,28 @@ final class PathValidator
         }
         foreach ($subject->all() as $rdn) {
             foreach ($rdn->allOf(self::ATTR_EMAIL_ADDRESS) as $attribute) {
-                // a value that is not a valid rfc822Name (a BMPString, a control character) cannot be checked
-                // against the constraints and fails the validation rather than escaping it
-                try {
-                    $names[] = RFC822Name::create($attribute->value()->stringValue());
-                } catch (UnexpectedValueException $e) {
-                    throw new PathValidationException(
-                        'Subject emailAddress is not a valid rfc822Name: ' . $e->getMessage(),
-                        0,
-                        $e
-                    );
-                }
+                $names[] = self::emailAddressName($attribute);
             }
         }
         return $names;
+    }
+
+    /**
+     * Read an emailAddress attribute of the subject as an rfc822Name.
+     *
+     * @throws PathValidationException If the address cannot be an rfc822Name.
+     */
+    private static function emailAddressName(AttributeTypeAndValue $attribute): RFC822Name
+    {
+        try {
+            return RFC822Name::create($attribute->value()->stringValue());
+        } catch (RuntimeException $e) {
+            throw new PathValidationException(
+                'An emailAddress of the subject cannot be checked against the name constraints: ' . $e->getMessage(),
+                0,
+                $e
+            );
+        }
     }
 
     /**
