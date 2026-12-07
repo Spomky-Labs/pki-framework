@@ -618,6 +618,68 @@ final class ElementBudgetTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function interruptions(): iterable
+    {
+        yield 'a tagged element made in code' => ['created'];
+        yield 'the first decoding of a tagged content of another input' => ['other input'];
+        yield 'a nested decoding of the same input' => ['nested'];
+    }
+
+    /**
+     * Four elements of the input, then the decoding of a content with a budget of its own, or a nested decoding of the
+     * same input: the count of the input carries on from four, and the two elements that follow go beyond five.
+     */
+    #[Test]
+    #[DataProvider('interruptions')]
+    public function theCountOfAnInputCarriesOnAfterAnotherDecoding(string $interruption): void
+    {
+        $other = self::firstTagged(self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, "\x05\x00"))));
+        $created = self::createdTagged();
+        Element::setMaxElements(5);
+        $refused = ElementBudget::share(static function () use ($interruption, $other, $created): bool {
+            Element::fromDER(self::flatSequence(3));
+            if ($interruption === 'created') {
+                $created->explicit();
+            } elseif ($interruption === 'other input') {
+                $other->asExplicit();
+            } else {
+                ElementBudget::share(static fn (): int => 0);
+            }
+            try {
+                Element::fromDER(self::flatSequence(1));
+            } catch (TooManyElementsException) {
+                return true;
+            }
+            return false;
+        });
+
+        static::assertTrue($refused);
+        static::assertNull(ElementBudget::current());
+    }
+
+    /**
+     * A tagged element unserialized before its content is read holds a budget of no input: its content has a budget of
+     * its own, against the limit in force.
+     */
+    #[Test]
+    public function anUnreadTaggedElementUnserializedHasABudgetOfItsOwn(): void
+    {
+        $data = serialize(Element::fromDER(self::tlv(0xA0, self::tlv(0x30, "\x05\x00"))));
+        Element::setMaxElements(2);
+        $unserialized = unserialize($data);
+        static::assertInstanceOf(ContextSpecificType::class, $unserialized);
+        static::assertCount(1, $unserialized->explicit()->asSequence());
+
+        Element::setMaxElements(1);
+        $refused = unserialize($data);
+        static::assertInstanceOf(ContextSpecificType::class, $refused);
+        $this->expectException(TooManyElementsException::class);
+        $refused->explicit();
+    }
+
+    /**
      * A nesting refused within a decoding, and caught there, leaves the budget of the decoding in force.
      */
     #[Test]
