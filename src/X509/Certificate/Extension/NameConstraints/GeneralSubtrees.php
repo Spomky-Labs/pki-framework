@@ -75,6 +75,8 @@ final class GeneralSubtrees implements Countable, IteratorAggregate
      * A name is only ever compared with the subtrees of its own form, so the name constraint checks look the form
      * up here instead of walking every subtree for every name.
      *
+     * @internal
+     *
      * @return array<int, list<GeneralSubtree>>
      */
     public function forms(): array
