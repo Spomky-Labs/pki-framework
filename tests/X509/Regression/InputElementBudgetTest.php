@@ -22,19 +22,17 @@ use function restore_error_handler;
 use function set_error_handler;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
+use SpomkyLabs\Pki\ASN1\Exception\TooManyElementsException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
-use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
-use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
 use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoEncoding\PEMBundle;
 use SpomkyLabs\Pki\X501\ASN1\Name;
 use SpomkyLabs\Pki\X509\AttributeCertificate\AttributeCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
-use SpomkyLabs\Pki\X509\Certificate\Extension\SubjectAlternativeNameExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extensions;
+use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\CertificationRequest\CertificationRequest;
-use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
 use SpomkyLabs\Pki\X509\GeneralName\OtherName;
 use function sprintf;
 use function str_contains;
@@ -153,20 +151,45 @@ final class InputElementBudgetTest extends TestCase
     }
 
     /**
-     * Given a tree decoded beforehand, fromASN1() charges the extension values it decodes to one budget.
+     * @return iterable<string, array{callable(string): mixed}>
+     */
+    public static function treesOfACertificate(): iterable
+    {
+        yield 'Extensions::fromASN1()' => [
+            static fn (string $der) => Extensions::fromASN1(
+                Sequence::fromDER($der)->at(0)->asSequence()->getTagged(3)->asExplicit()->asSequence()
+            ),
+        ];
+        yield 'TBSCertificate::fromASN1()' => [
+            static fn (string $der) => TBSCertificate::fromASN1(Sequence::fromDER($der)->at(0)->asSequence()),
+        ];
+        yield 'Certificate::fromASN1()' => [
+            static fn (string $der) => Certificate::fromASN1(Sequence::fromDER($der)),
+        ];
+    }
+
+    /**
+     * Given a tree decoded beforehand, the values of the extensions are charged to one budget: all the copies of a
+     * repeated extension are decoded before it is refused.
+     */
+    #[Test]
+    #[DataProvider('treesOfACertificate')]
+    public function theExtensionValuesOfATreeShareABudget(callable $decode): void
+    {
+        $der = self::certificate(str_repeat(self::subjectAltName(self::otherName(99)), 30));
+        Element::setMaxElements(1000);
+
+        $this->expectException(TooManyElementsException::class);
+        $decode($der);
+    }
+
+    /**
+     * Thirty copies of an extension in an attribute certificate, read from DER or from a tree decoded beforehand.
      */
     #[Test]
     public function theExtensionValuesOfAnAttributeCertificateAreChargedToIt(): void
     {
-        $value = Sequence::create(...array_fill(0, 99, ImplicitlyTaggedType::create(0, NullType::create())));
-        $names = GeneralNames::create(...array_fill(0, 30, OtherName::create('1.2.3.4', $value)));
-        $ac = AttributeCertificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ac/acme-ac.pem'));
-        $der = AttributeCertificate::create(
-            $ac->acinfo()
-                ->withExtensions(Extensions::create(SubjectAlternativeNameExtension::create(false, $names))),
-            $ac->signatureAlgorithm(),
-            $ac->signatureValue()
-        )->toDER();
+        $der = self::attributeCertificate(0, str_repeat(self::subjectAltName(self::otherName(99)), 30));
         Element::setMaxElements(1000);
 
         foreach ([
@@ -176,12 +199,65 @@ final class InputElementBudgetTest extends TestCase
             try {
                 $decode($der);
                 static::fail('The attribute certificate should have been refused.');
-            } catch (DecodeException $e) {
+            } catch (TooManyElementsException $e) {
                 static::assertSame(
                     'Maximum allowed number of 1000 elements exceeded while decoding.',
                     $e->getMessage()
                 );
             }
+        }
+    }
+
+    /**
+     * Thirty extension requests in a request read from a tree decoded beforehand: their extension values are charged
+     * to one budget.
+     */
+    #[Test]
+    public function theExtensionRequestsOfARequestTreeShareABudget(): void
+    {
+        $der = self::request(self::distinguishedName(), self::subjectAltName(self::otherName(99)), 30);
+        Element::setMaxElements(1000);
+
+        $this->expectException(TooManyElementsException::class);
+        CertificationRequest::fromASN1(Sequence::fromDER($der));
+    }
+
+    /**
+     * Read from DER, the tree of a certificate, request or attribute certificate and its extension values are charged
+     * to one budget. A tree decoded beforehand is an input of its own: given to fromASN1(), the extension values it
+     * holds have a budget of their own, so that each of the two is within the limit.
+     */
+    #[Test]
+    public function theTreeAndTheExtensionValuesOfAnInputShareItsBudget(): void
+    {
+        $values = self::subjectAltName(self::otherName(300));
+        $inputs = [
+            'certificate' => [
+                Certificate::fromDER(...),
+                Certificate::fromASN1(...),
+                self::certificate($values, self::largeName(150)),
+            ],
+            'request' => [
+                CertificationRequest::fromDER(...),
+                CertificationRequest::fromASN1(...),
+                self::request(self::largeName(150), $values, 1),
+            ],
+            'attribute certificate' => [
+                AttributeCertificate::fromDER(...),
+                AttributeCertificate::fromASN1(...),
+                self::attributeCertificate(600, $values),
+            ],
+        ];
+        Element::setMaxElements(800);
+
+        foreach ($inputs as $name => [$fromDER, $fromASN1, $der]) {
+            $fromASN1(Sequence::fromDER($der));
+            try {
+                $fromDER($der);
+                static::fail(sprintf('The %s should have been refused.', $name));
+            } catch (TooManyElementsException) {
+            }
+            static::assertNull(ElementBudget::current());
         }
     }
 
@@ -329,15 +405,64 @@ final class InputElementBudgetTest extends TestCase
     /**
      * A version 3 certificate with the given extensions, signed by no one: decoding does not check the signature.
      */
-    private static function certificate(string $extensions): string
+    private static function certificate(string $extensions, ?string $subject = null): string
     {
         $validity = self::tlv(0x30, self::tlv(0x17, '250101000000Z') . self::tlv(0x17, '350101000000Z'));
         $tbs = self::tlv(
             0x30,
             "\xa0\x03\x02\x01\x02\x02\x01\x01" . self::algorithm() . self::distinguishedName() . $validity
-            . self::distinguishedName() . self::publicKeyInfo() . self::tlv(0xA3, self::tlv(0x30, $extensions))
+            . ($subject ?? self::distinguishedName()) . self::publicKeyInfo()
+            . self::tlv(0xA3, self::tlv(0x30, $extensions))
         );
         return self::tlv(0x30, $tbs . self::algorithm() . self::tlv(0x03, "\x00" . str_repeat("\x01", 256)));
+    }
+
+    /**
+     * A request whose attributes hold one extension request with the given number of values, each of the given
+     * extensions.
+     */
+    private static function request(string $subject, string $extensions, int $values): string
+    {
+        $attribute = self::tlv(
+            0x30,
+            "\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x09\x0e"
+            . self::tlv(0x31, str_repeat(self::tlv(0x30, $extensions), $values))
+        );
+        $info = self::tlv(0x30, "\x02\x01\x00" . $subject . self::publicKeyInfo() . self::tlv(0xA0, $attribute));
+        return self::tlv(0x30, $info . self::algorithm() . self::tlv(0x03, "\x00" . str_repeat("\x01", 256)));
+    }
+
+    /**
+     * The attribute certificate of the tests with the given extensions, and one more attribute holding a SEQUENCE of
+     * the given number of NULL.
+     */
+    private static function attributeCertificate(int $nulls, string $extensions): string
+    {
+        $ac = Sequence::fromDER(PEM::fromFile(TEST_ASSETS_DIR . '/ac/acme-ac.pem')->data());
+        $info = $ac->at(0)
+            ->asSequence();
+        $attribute = Sequence::fromDER(self::tlv(
+            0x30,
+            "\x06\x03\x2a\x03\x04" . self::tlv(0x31, self::tlv(0x30, str_repeat("\x05\x00", $nulls)))
+        ));
+        $info = $info->withReplaced(6, $info->at(6)->asSequence()->withAppended($attribute));
+        $extensions = Sequence::fromDER(self::tlv(0x30, $extensions));
+        $info = count($info) > 7 ? $info->withReplaced(count($info) - 1, $extensions) : $info->withAppended(
+            $extensions
+        );
+        return $ac->withReplaced(0, $info)
+            ->toDER();
+    }
+
+    /**
+     * A name of the given number of organizational units.
+     */
+    private static function largeName(int $units): string
+    {
+        return self::tlv(
+            0x30,
+            str_repeat(self::tlv(0x31, self::tlv(0x30, "\x06\x03\x55\x04\x0b" . self::tlv(0x0C, 'x'))), $units)
+        );
     }
 
     private static function algorithm(): string

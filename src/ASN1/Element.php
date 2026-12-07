@@ -387,16 +387,21 @@ abstract class Element implements ElementBase
     /**
      * Set the maximum number of elements decoded from one input.
      *
-     * An input is the data given to fromDER(), to fromDER(), fromPEM() or fromASN1() of a certificate, a
-     * certification request or an attribute certificate, or to `Name::fromString()`. Every element decoded from it
-     * is charged to one budget: nested or not, the end-of-contents marker of an indefinite length encoding included,
-     * the content its tagged elements decode later with `implicit()` or `explicit()`, in whatever order and however
-     * many times, and, for the X.509 types, the extension values. Decoding stops with a `DecodeException` at the first
+     * An input is the data given to `Element::fromDER()`, to fromDER() or fromPEM() of a certificate, a certification
+     * request or an attribute certificate, or to `Name::fromString()`. Every element decoded from it is charged to one
+     * budget: nested or not, the end-of-contents marker of an indefinite length encoding included, the first decoding
+     * of the content of its tagged elements by `implicit()` or `explicit()`, in whatever order, and, for the X.509
+     * types, the extension values. Decoding stops with a `TooManyElementsException`, a `DecodeException`, at the first
      * element beyond the limit in force when the input began to be decoded.
      *
-     * Data that a decoded object decodes later on its own, such as a public key, a signature, a private key or the
-     * encoding a certificate keeps, is a new input with a budget of its own: one field or a copy of an input, decoded
-     * on each call, whose elements the object does not keep.
+     * Given elements outside of a decoding, `Extensions::fromASN1()` and the attributes of a certification request
+     * charge the extension values they decode to one budget of their own. Data decoded again, or later on its own, is
+     * a new input with a budget of its own: the content of a tagged element decoded a second time, a public key, a
+     * signature, a private key, the encoding a certificate keeps. Each is one value, so a template that decodes the
+     * same content twice decodes at most twice the limit.
+     *
+     * Each block of a PEM bundle, of a certificate chain, or of concatenated encodings is an input: only a cap on the
+     * size of the data protects those.
      *
      * With null, no limit applies, and an input that goes beyond `DEFAULT_MAX_ELEMENTS` triggers a deprecation notice.
      *

@@ -63,13 +63,11 @@ final class Certificate implements Stringable
      */
     public static function fromASN1(Sequence $seq): self
     {
-        return ElementBudget::share(static function () use ($seq): self {
-            self::assertSignedFields($seq, 'Certificate');
-            // The elements given are the certificate: verify() checks the signature over their encoding rather than
-            // over a re-encoding of what the parser made of them, which would also accept a tbsCertificate the issuer
-            // never signed as long as it parses to the same values.
-            return self::decode($seq, $seq->toDER(), $seq->at(0)->asElement()->toDER());
-        });
+        self::assertSignedFields($seq, 'Certificate');
+        // The elements given are the certificate: verify() checks the signature over their encoding rather than
+        // over a re-encoding of what the parser made of them, which would also accept a tbsCertificate the issuer
+        // never signed as long as it parses to the same values.
+        return self::decode($seq, $seq->toDER(), $seq->at(0)->asElement()->toDER());
     }
 
     /**
