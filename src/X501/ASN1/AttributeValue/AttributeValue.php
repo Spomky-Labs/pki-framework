@@ -65,7 +65,9 @@ abstract class AttributeValue implements Stringable
     abstract public function toASN1(): Element;
 
     /**
-     * Get attribute value as a string.
+     * Get the content octets of the attribute value, in the encoding of its string type: UTF-16 for a BMPString,
+     * UTF-32 for a UniversalString, ISO 8859-1 for a TeletexString. They are not text in general. Use the string cast
+     * to get the value as an UTF-8 string.
      */
     abstract public function stringValue(): string;
 

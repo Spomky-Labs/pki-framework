@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X501\DN;
 
+use function count;
 use const E_USER_DEPRECATED;
 use function mb_strlen;
 use function preg_match;
+use const PREG_SPLIT_DELIM_CAPTURE;
+use const PREG_SPLIT_NO_EMPTY;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Exception\TooManyElementsException;
@@ -29,6 +32,11 @@ final class DNParser
      * @var string
      */
     public const SPECIAL_CHARS = ',=+<>#;';
+
+    /**
+     * One well-formed UTF-8 sequence, matched on octets.
+     */
+    private const VALID_UTF8 = '(?:[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})';
 
     /**
      * DN string length.
@@ -68,12 +76,50 @@ final class DNParser
      */
     public static function escapeString(string $str): string
     {
+        // The preg_replace() calls below fail on a string that is not valid UTF-8. Each octet that is not part of
+        // a valid UTF-8 sequence is written as a "\XX" pair, and the rest of the string is escaped as usual.
+        if (preg_match('//u', $str) !== 1) {
+            $parts = preg_split(
+                '/(' . self::VALID_UTF8 . '+)/',
+                $str,
+                -1,
+                PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY
+            );
+            if ($parts === false) {
+                $parts = [$str];
+            }
+            $last = count($parts) - 1;
+            $escaped = '';
+            foreach ($parts as $index => $part) {
+                if (preg_match('//u', $part) === 1) {
+                    $escaped .= self::escapeValidString($part, $index === 0, $index === $last);
+                } else {
+                    foreach (str_split($part) as $octet) {
+                        $escaped .= '\\' . mb_strtoupper(bin2hex($octet), '8bit');
+                    }
+                }
+            }
+            return $escaped;
+        }
+        return self::escapeValidString($str, true, true);
+    }
+
+    /**
+     * @param bool $first Whether the string starts the value
+     * @param bool $last Whether the string ends the value
+     */
+    private static function escapeValidString(string $str, bool $first, bool $last): string
+    {
         // one of the characters ",", "+", """, "\", "<", ">" or ";"
         $str = preg_replace('/([,\+"\\\<\>;])/u', '\\\\$1', $str);
         // a space character occurring at the end of the string
-        $str = preg_replace('/( )$/u', '\\\\$1', (string) $str);
+        if ($last) {
+            $str = preg_replace('/( )$/u', '\\\\$1', (string) $str);
+        }
         // a space or "#" character occurring at the beginning of the string
-        $str = preg_replace('/^([ #])/u', '\\\\$1', (string) $str);
+        if ($first) {
+            $str = preg_replace('/^([ #])/u', '\\\\$1', (string) $str);
+        }
         // implementation specific special characters
         $str = preg_replace_callback(
             '/([\pC])/u',
@@ -83,7 +129,7 @@ final class DNParser
             },
             (string) $str
         );
-        return $str;
+        return (string) $str;
     }
 
     /**
