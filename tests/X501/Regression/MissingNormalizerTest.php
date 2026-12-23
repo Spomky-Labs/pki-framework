@@ -11,7 +11,6 @@ use PHPUnit\Framework\TestCase;
 use SpomkyLabs\Pki\X501\StringPrep\Exception\StringPreparationException;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationResult;
-use function sprintf;
 use UnexpectedValueException;
 
 /**
@@ -88,20 +87,40 @@ final class MissingNormalizerTest extends TestCase
     /**
      * Runs the child script once per autoloader and returns what one of its scenarios produced.
      *
+     * The child prints its JSON on stdout and any diagnostic on stderr (display_errors=stderr), read apart: a notice,
+     * a deprecation or a debugger message the child prints cannot corrupt the JSON, and both outputs are shown when
+     * the child fails or prints no JSON.
+     *
      * @return array{returned: mixed, thrown: ?string, message: ?string, previous: ?string}
      */
     private static function outcome(string $autoload, string $scenario): array
     {
         if (! isset(self::$outcomes[$autoload])) {
-            exec(sprintf(
-                '%s -d disable_functions=normalizer_normalize %s %s 2>&1',
-                escapeshellarg(PHP_BINARY),
-                escapeshellarg(__DIR__ . '/without-normalizer.php'),
-                escapeshellarg($autoload)
-            ), $lines, $code);
-            $output = implode("\n", $lines);
-            static::assertSame(0, $code, $output);
-            self::$outcomes[$autoload] = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+            $process = proc_open(
+                [
+                    PHP_BINARY,
+                    '-d',
+                    'disable_functions=normalizer_normalize',
+                    '-d',
+                    'display_errors=stderr',
+                    __DIR__ . '/without-normalizer.php',
+                    $autoload,
+                ],
+                [
+                    1 => ['pipe', 'w'],
+                    2 => ['pipe', 'w'],
+                ],
+                $pipes
+            );
+            static::assertIsResource($process);
+            $output = (string) stream_get_contents($pipes[1]);
+            $errors = (string) stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            static::assertSame(0, proc_close($process), $output . $errors);
+            $outcomes = json_decode($output, true);
+            static::assertIsArray($outcomes, $output . $errors);
+            self::$outcomes[$autoload] = $outcomes;
         }
 
         return self::$outcomes[$autoload][$scenario];
