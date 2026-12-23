@@ -16,8 +16,8 @@ use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use SpomkyLabs\Pki\X501\ASN1\AttributeTypeAndValue;
 use SpomkyLabs\Pki\X501\StringPrep\Exception\StringPreparationException;
-use SpomkyLabs\Pki\X501\StringPrep\TranscodeStep;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
+use SpomkyLabs\Pki\X509\Certificate\CommonNameHost;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePoliciesExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
@@ -826,8 +826,8 @@ final class PathValidator
         foreach ($tbsCert->subject()->all() as $rdn) {
             foreach ($rdn->allOf(self::ATTR_COMMON_NAME) as $attribute) {
                 $text = self::commonNameText($attribute);
-                $host = $text !== null && str_ends_with($text, '.') ? substr($text, 0, -1) : $text;
-                if (! $constrained || $host === null || ! self::isHostName($host)) {
+                $host = $text === null ? null : CommonNameHost::host($text);
+                if (! $constrained || $host === null) {
                     continue;
                 }
                 if (mb_strlen($host, '8bit') > GeneralName::MAX_DNS_NAME_LENGTH) {
@@ -844,19 +844,6 @@ final class PathValidator
     }
 
     /**
-     * Whether a common name has the syntax of a host name: two labels or more, of letters, digits, underscores and
-     * wildcards, with hyphens inside a label. OpenSSL takes no wildcard, but a client may match one.
-     *
-     * The neighbours of the dots and hyphens are checked without a backtracking pattern, as the name has no bound.
-     */
-    private static function isHostName(string $name): bool
-    {
-        return preg_match('/\A[A-Za-z0-9_*.-]++\z/', $name) === 1 && trim($name, '.-') === $name
-            && str_contains($name, '.') && ! str_contains($name, '..')
-            && ! str_contains($name, '.-') && ! str_contains($name, '-.');
-    }
-
-    /**
      * Read a common name as text, whatever its string type, without its trailing NUL characters.
      *
      * A value that is no character string, or none that reads as text, cannot be a host name.
@@ -865,18 +852,8 @@ final class PathValidator
      */
     private static function commonNameText(AttributeTypeAndValue $attribute): ?string
     {
-        $value = $attribute->value();
-        $tag = $value->toASN1()
-            ->tag();
-        if (! TranscodeStep::isTypeSupported($tag)) {
-            return null;
-        }
-        try {
-            $text = rtrim(TranscodeStep::create($tag)->apply($value->stringValue()), "\0");
-        } catch (StringPreparationException) {
-            return null;
-        }
-        if (str_contains($text, "\0")) {
+        $text = CommonNameHost::text($attribute);
+        if ($text !== null && str_contains($text, "\0")) {
             throw new PathValidationException(
                 'A common name of the subject holds a NUL character and cannot be checked against the name constraints.'
             );
