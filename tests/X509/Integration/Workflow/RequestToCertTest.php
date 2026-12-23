@@ -54,7 +54,7 @@ final class RequestToCertTest extends TestCase
     public function createCA(): Certificate
     {
         $name = Name::fromString('cn=Issuer');
-        $validity = Validity::fromStrings('2016-05-02 12:00:00', '2016-05-03 12:00:00');
+        $validity = Validity::fromStrings('2016-05-02 12:00:00', '2016-05-03 12:00:00', 'UTC');
         $pki = self::$_issuerKey->publicKeyInfo();
         $tbs_cert = TBSCertificate::create($name, $pki, $name, $validity);
         $tbs_cert = $tbs_cert->withExtensions(
@@ -89,7 +89,7 @@ final class RequestToCertTest extends TestCase
     public function issueCertificate(CertificationRequest $csr, Certificate $ca_cert): Certificate
     {
         $tbs_cert = TBSCertificate::fromCSR($csr)->withIssuerCertificate($ca_cert);
-        $validity = Validity::fromStrings('2016-05-02 12:00:00', '2016-05-02 13:00:00');
+        $validity = Validity::fromStrings('2016-05-02 12:00:00', '2016-05-02 13:00:00', 'UTC');
         $tbs_cert = $tbs_cert->withValidity($validity);
         $tbs_cert = $tbs_cert->withAdditionalExtensions(
             KeyUsageExtension::create(true, KeyUsageExtension::DIGITAL_SIGNATURE | KeyUsageExtension::KEY_ENCIPHERMENT),

@@ -21,6 +21,7 @@ use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePoliciesExtension;
 use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtree;
 use SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
@@ -383,6 +384,9 @@ final class PathValidator
     /**
      * Apply wrap-up procedure according to RFC 5280 section 6.1.5.
      *
+     * A requireExplicitPolicy below 0 in the end-entity certificate counts as 0, as a value below 0 does in the
+     * certificates before it.
+     *
      * @see https://tools.ietf.org/html/rfc5280#section-6.1.5
      *
      * @param string[] $initial_policies The user-initial-policy-set
@@ -399,7 +403,7 @@ final class PathValidator
         if ($extensions->hasPolicyConstraints()) {
             $ext = $extensions->policyConstraints();
             if ($ext->hasRequireExplicitPolicy() &&
-                $ext->requireExplicitPolicy() === 0) {
+                $ext->requireExplicitPolicy() <= 0) {
                 $state = $state->withExplicitPolicy(0);
             }
         }
@@ -606,51 +610,65 @@ final class PathValidator
 
     /**
      * Check that every name of the certificate falls within the permitted subtrees.
+     *
+     * The state holds the intersection of the constraints of each certificate processed so far, so a name must fall
+     * within every one of them. RFC 5280 4.2.1.10: restrictions apply only when the constrained name form is present,
+     * hence a certificate that lays down no subtree of the form of a name leaves that name unrestricted.
+     *
+     * The subtrees of each certificate are first sorted by form, so that a name only meets the certificates that
+     * constrain its form, and within them the subtrees of its form. That is the work countNameConstraintComparisons()
+     * bounds: a name of another form than every subtree costs nothing.
      */
     private function checkPermittedSubtrees(ValidatorState $state, Certificate $cert): void
     {
-        $permitted = $state->permittedSubtrees();
-        if (count($permitted) === 0) {
+        $forms = self::permittedSubtreesByForm($state);
+        if (count($forms) === 0) {
             return;
         }
         foreach ($this->certificateNames($cert) as $name) {
-            // the state holds the intersection of the constraints of each certificate processed so far,
-            // so the name must fall within every one of them
-            foreach ($permitted as $subtrees) {
-                $this->checkPermittedName($name, $subtrees);
+            foreach ($forms[$name->tag()] ?? [] as $sameForm) {
+                $this->checkPermittedName($name, $sameForm);
             }
         }
     }
 
     /**
-     * Check that a name falls within one of the subtrees constraining its own type.
+     * Get the permitted subtrees in force, grouped by form, then by the certificate that laid them down.
      *
-     * RFC 5280 4.2.1.10: restrictions apply only when the constrained name form is present, hence a name of a type
-     * that no subtree constrains is unrestricted.
+     * @return array<int, list<list<GeneralSubtree>>>
+     */
+    private static function permittedSubtreesByForm(ValidatorState $state): array
+    {
+        $forms = [];
+        foreach ($state->permittedSubtrees() as $subtrees) {
+            foreach ($subtrees->forms() as $tag => $sameForm) {
+                $forms[$tag][] = $sameForm;
+            }
+        }
+        return $forms;
+    }
+
+    /**
+     * Check that a name falls within one of the subtrees of its own form that one certificate laid down.
+     *
+     * @param list<GeneralSubtree> $subtrees The subtrees of one certificate that have the form of the name
      *
      * @throws PathValidationException If it does not.
      */
-    private function checkPermittedName(GeneralName $name, GeneralSubtrees $subtrees): void
+    private function checkPermittedName(GeneralName $name, array $subtrees): void
     {
-        $constrained = false;
-        foreach ($subtrees->all() as $subtree) {
-            if ($subtree->base()->tag() !== $name->tag()) {
-                continue;
-            }
-            $constrained = true;
+        foreach ($subtrees as $subtree) {
             if (NameConstraintsMatcher::matches($subtree, $name)) {
                 return;
             }
         }
-        if ($constrained) {
-            throw new PathValidationException(
-                "Name '{$name->string()}' is not within the permitted subtrees."
-            );
-        }
+        throw new PathValidationException("Name '{$name->string()}' is not within the permitted subtrees.");
     }
 
     /**
      * Check that no name of the certificate falls within the excluded subtrees.
+     *
+     * Only the subtrees of the form of a name are visited, as countNameConstraintComparisons() counts.
      */
     private function checkExcludedSubtrees(ValidatorState $state, Certificate $cert): void
     {
@@ -658,24 +676,24 @@ final class PathValidator
         if ($excluded === null) {
             return;
         }
+        $forms = $excluded->forms();
         foreach ($this->certificateNames($cert) as $name) {
-            $this->checkExcludedName($name, $excluded);
+            $this->checkExcludedName($name, $forms[$name->tag()] ?? []);
         }
     }
 
     /**
-     * Check that a name falls within none of the excluded subtrees.
+     * Check that a name falls within none of the excluded subtrees of its own form.
      *
      * A name is excluded as soon as it may stand for a name of a subtree, which a wildcard does.
      *
+     * @param list<GeneralSubtree> $subtrees The excluded subtrees that have the form of the name
+     *
      * @throws PathValidationException If it does not.
      */
-    private function checkExcludedName(GeneralName $name, GeneralSubtrees $excluded): void
+    private function checkExcludedName(GeneralName $name, array $subtrees): void
     {
-        foreach ($excluded->all() as $subtree) {
-            if ($subtree->base()->tag() !== $name->tag()) {
-                continue;
-            }
+        foreach ($subtrees as $subtree) {
             if (NameConstraintsMatcher::intersects($subtree, $name)) {
                 throw new PathValidationException("Name '{$name->string()}' is within an excluded subtree.");
             }
@@ -750,14 +768,13 @@ final class PathValidator
                 }
                 $this->noticedChecks[$notice] = $notice;
             }
-            $excluded = $state->excludedSubtrees();
+            $permitted = self::permittedSubtreesByForm($state);
+            $excluded = $state->excludedSubtrees()?->forms() ?? [];
             foreach ($identities as $name) {
-                foreach ($state->permittedSubtrees() as $subtrees) {
-                    $this->checkPermittedName($name, $subtrees);
+                foreach ($permitted[$name->tag()] ?? [] as $sameForm) {
+                    $this->checkPermittedName($name, $sameForm);
                 }
-                if ($excluded !== null) {
-                    $this->checkExcludedName($name, $excluded);
-                }
+                $this->checkExcludedName($name, $excluded[$name->tag()] ?? []);
             }
         } catch (PathValidationException $e) {
             if ($enforced === true) {

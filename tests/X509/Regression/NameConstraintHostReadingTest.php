@@ -109,6 +109,7 @@ final class NameConstraintHostReadingTest extends TestCase
     public static function urisNamingAnAddress(): iterable
     {
         yield 'dotted decimal' => ['https://10.1.2.3/'];
+        yield 'dotted decimal with a port' => ['https://10.1.2.3:8443/'];
         yield 'shortened' => ['https://127.1/'];
         yield 'a single number' => ['https://2130706433/'];
         yield 'hexadecimal' => ['https://0x7f.1/'];
@@ -124,7 +125,7 @@ final class NameConstraintHostReadingTest extends TestCase
     {
         // RFC 5280 4.2.1.10: such a URI is rejected whenever a uniformResourceIdentifier constraint applies
         $this->expectException(PathValidationException::class);
-        $this->expectExceptionMessage('cannot be matched against a name constraint');
+        $this->expectExceptionMessage('names its host by an IP address');
         NameConstraintsMatcher::matches(
             GeneralSubtree::create(UniformResourceIdentifier::create('.good.tld')),
             UniformResourceIdentifier::create($uri)
