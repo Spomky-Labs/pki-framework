@@ -7,3 +7,17 @@ for unit testing.
 
     openssl genpkey -out private_key.pem -algorithm RSA &&
     openssl rsa -in private_key.pem -pubout -out public_key.pem
+
+## Generate RSASSA-PSS keys
+
+Without parameters, the key may be used with any RSASSA-PSS parameters:
+
+    openssl genpkey -algorithm RSA-PSS -pkeyopt rsa_keygen_bits:2048 -out rsassa_pss_private_key.pem &&
+    openssl pkey -in rsassa_pss_private_key.pem -pubout -out rsassa_pss_public_key.pem
+
+With parameters, restricted to SHA-256, MGF1 with SHA-256 and a salt of at least 32 octets:
+
+    openssl genpkey -algorithm RSA-PSS -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_pss_keygen_md:sha256 \
+        -pkeyopt rsa_pss_keygen_mgf1_md:sha256 -pkeyopt rsa_pss_keygen_saltlen:32 \
+        -out rsassa_pss_params_private_key.pem &&
+    openssl pkey -in rsassa_pss_params_private_key.pem -pubout -out rsassa_pss_params_public_key.pem
