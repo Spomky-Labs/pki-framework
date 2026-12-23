@@ -76,13 +76,17 @@ final class UnknownAttributeValue extends AttributeValue
      * restricts the string representation to: a value whose octets are not valid UTF-8 is written in the number sign
      * form, the hexadecimal form of its BER encoding, as a value that is not a string. Name::fromString() reads it back
      * to the same encoding (RFC 4514 section 5.2). A value that is valid UTF-8 keeps its escaped form.
+     *
+     * A TeletexString, whose character set is not settled, is always written in the number sign form, in the primitive
+     * or the constructed form it was read in, as DirectoryString writes it for the attribute types that have a value
+     * class. Escaping that form instead wrote a string that reads back as a UTF8String.
      */
     public function rfc2253String(): string
     {
         $str = $this->_transcodedString();
         // if value has a string representation
         if ($this->_element->isType(Element::TYPE_STRING)) {
-            if (preg_match('//u', $str) !== 1) {
+            if ($this->_element->tag() === Element::TYPE_T61_STRING || preg_match('//u', $str) !== 1) {
                 return '#' . bin2hex($this->_element->toDER());
             }
             $str = DNParser::escapeString($str);
