@@ -24,6 +24,7 @@ use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\Ed25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\X25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\Ed448PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\X448PrivateKey;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\RFC8410PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSAPrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSASSAPSSPrivateKey;
 use UnexpectedValueException;
@@ -131,9 +132,16 @@ class OneAsymmetricKey
      * Note that `OneAsymmetricKey` <-> `PrivateKey` conversions may not be bidirectional with all key types, since
      * `OneAsymmetricKey` may include attributes as well the public key that are not conveyed in a specific `PrivateKey`
      * object.
+     *
+     * An RFC 8410 key does convey them, and its privateKey field holds a `CurvePrivateKey`, an OCTET STRING of its
+     * own, rather than the raw key `privateKeyData()` returns: the structure is the one its `toPEM()` writes, version,
+     * attributes and public key included.
      */
     public static function fromPrivateKey(PrivateKey $private_key): static
     {
+        if ($private_key instanceof RFC8410PrivateKey) {
+            return static::fromDER($private_key->toPEM()->data());
+        }
         return static::create($private_key->algorithmIdentifier(), $private_key->privateKeyData());
     }
 
@@ -186,7 +194,7 @@ class OneAsymmetricKey
                 return RSAPrivateKey::fromDER($this->privateKeyData);
                 // RSASSA-PSS
             case AlgorithmIdentifier::OID_RSASSA_PSS_ENCRYPTION:
-                return RSASSAPSSPrivateKey::fromDER($this->privateKeyData);
+                return RSASSAPSSPrivateKey::fromDER($this->privateKeyData)->withAlgorithmIdentifier($algo);
                 // elliptic curve
             case AlgorithmIdentifier::OID_EC_PUBLIC_KEY:
                 $pk = ECPrivateKey::fromDER($this->privateKeyData);
