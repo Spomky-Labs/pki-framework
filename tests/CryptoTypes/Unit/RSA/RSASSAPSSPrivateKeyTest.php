@@ -19,6 +19,8 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\Ed25519AlgorithmId
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\RSAEncryptionAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKey;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSAPrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSAPublicKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSASSAPSSPrivateKey;
@@ -183,6 +185,69 @@ final class RSASSAPSSPrivateKeyTest extends TestCase
         );
     }
 
+    /**
+     * RFC 4055 section 1.2 restricts a public key to RSASSA-PSS with id-RSASSA-PSS in the algorithm field of its
+     * PublicKeyInfo, with parameters absent or RSASSA-PSS-params (section 3.1), and encodes the key as the same
+     * RSAPublicKey as with rsaEncryption. The PublicKeyInfo this library writes for the key is read back as that key.
+     */
+    #[Test]
+    #[DataProvider('keyProvider')]
+    public function thePublicKeyInfoWrittenForTheKeyIsReadBackAsAnRSAPublicKey(string $name): void
+    {
+        // Given
+        $pem = self::privateKeyPEM($name);
+        $pk = RSASSAPSSPrivateKey::fromPEM($pem);
+        $written = $pk->publicKey()
+            ->publicKeyInfo();
+
+        // When
+        $read = [
+            'PrivateKeyInfo::publicKeyInfo()' => PrivateKeyInfo::fromPEM($pem)->publicKeyInfo()->publicKey(),
+            'PublicKeyInfo::fromDER()' => PublicKeyInfo::fromDER($written->toDER())->publicKey(),
+            'PublicKey::fromPEM()' => PublicKey::fromPEM($written->toPEM()),
+        ];
+
+        // Then
+        foreach ($read as $how => $public) {
+            self::assertSameRSAPSSPublicKey($pk, self::publicKeyPEM($name), $public, $how);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('keyProvider')]
+    public function thePublicKeyOpenSSLDerivesIsReadAsAnRSAPublicKey(string $name): void
+    {
+        // Given
+        $pk = RSASSAPSSPrivateKey::fromPEM(self::privateKeyPEM($name));
+        $pem = self::publicKeyPEM($name);
+
+        // When
+        $read = [
+            'PublicKey::fromPEM()' => PublicKey::fromPEM($pem),
+            'PublicKeyInfo::publicKey()' => PublicKeyInfo::fromPEM($pem)->publicKey(),
+        ];
+
+        // Then
+        foreach ($read as $how => $public) {
+            self::assertSameRSAPSSPublicKey($pk, $pem, $public, $how);
+        }
+    }
+
+    #[Test]
+    public function anRSAEncryptionPublicKeyInfoIsStillReadWithoutRestriction(): void
+    {
+        // Given
+        $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/public_key.pem');
+
+        // When
+        $public = PublicKey::fromPEM($pem);
+
+        // Then
+        static::assertInstanceOf(RSAPublicKey::class, $public);
+        static::assertSame(AlgorithmIdentifier::OID_RSA_ENCRYPTION, $public->algorithmIdentifier()->oid());
+        static::assertSame(bin2hex($pem->data()), bin2hex($public->publicKeyInfo()->toDER()));
+    }
+
     #[Test]
     #[DataProvider('keyProvider')]
     public function toDERIsStillTheRSAPrivateKeyStructure(string $name): void
@@ -310,6 +375,31 @@ final class RSASSAPSSPrivateKeyTest extends TestCase
     private static function privateKeyPEM(string $name): PEM
     {
         return PEM::fromFile(TEST_ASSETS_DIR . '/rsa/' . $name . '_private_key.pem');
+    }
+
+    /**
+     * The public key OpenSSL derived from the private key (`openssl pkey -pubout`).
+     */
+    private static function publicKeyPEM(string $name): PEM
+    {
+        return PEM::fromFile(TEST_ASSETS_DIR . '/rsa/' . $name . '_public_key.pem');
+    }
+
+    /**
+     * The public key read is an RSAPublicKey with the numbers of the private key, whose PublicKeyInfo is the one
+     * OpenSSL derives, id-RSASSA-PSS and parameters included.
+     */
+    private static function assertSameRSAPSSPublicKey(
+        RSASSAPSSPrivateKey $pk,
+        PEM $expected,
+        PublicKey $public,
+        string $how
+    ): void {
+        static::assertInstanceOf(RSAPublicKey::class, $public, $how);
+        static::assertSame($pk->modulus(), $public->modulus(), $how);
+        static::assertSame($pk->publicExponent(), $public->publicExponent(), $how);
+        static::assertSame(AlgorithmIdentifier::OID_RSASSA_PSS_ENCRYPTION, $public->algorithmIdentifier()->oid(), $how);
+        static::assertSame(bin2hex($expected->data()), bin2hex($public->publicKeyInfo()->toDER()), $how);
     }
 
     /**

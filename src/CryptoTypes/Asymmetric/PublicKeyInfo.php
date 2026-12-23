@@ -102,6 +102,11 @@ final class PublicKeyInfo
 
     /**
      * Get public key.
+     *
+     * A key restricted to RSASSA-PSS is the same RSAPublicKey as an rsaEncryption key, only the algorithm identifier
+     * differs (RFC 4055 section 1.2): it is read as an RSAPublicKey that keeps id-RSASSA-PSS and its parameters.
+     *
+     * @see https://datatracker.ietf.org/doc/html/rfc4055#section-1.2
      */
     public function publicKey(): PublicKey
     {
@@ -110,6 +115,8 @@ final class PublicKeyInfo
             // RSA
             case AlgorithmIdentifier::OID_RSA_ENCRYPTION:
                 return RSAPublicKey::fromDER($this->publicKey->string());
+            case AlgorithmIdentifier::OID_RSASSA_PSS_ENCRYPTION:
+                return RSAPublicKey::fromDER($this->publicKey->string())->withAlgorithmIdentifier($algo);
                 // Elliptic Curve
             case AlgorithmIdentifier::OID_EC_PUBLIC_KEY:
                 if (! $algo instanceof ECPublicKeyAlgorithmIdentifier) {
