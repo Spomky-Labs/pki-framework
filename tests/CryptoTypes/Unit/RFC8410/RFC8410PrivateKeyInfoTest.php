@@ -13,6 +13,7 @@ use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\OneAsymmetricKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\Ed25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve25519\X25519PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RFC8410\Curve448\Ed448PrivateKey;
@@ -52,6 +53,32 @@ final class RFC8410PrivateKeyInfoTest extends TestCase
         yield 'X25519' => [X25519PrivateKey::create(str_repeat("\x02", 32))];
         yield 'Ed448' => [Ed448PrivateKey::create(str_repeat("\x03", 57))];
         yield 'X448' => [X448PrivateKey::create(str_repeat("\x04", 56))];
+    }
+
+    /**
+     * Keys created from the private and public keys of the fixtures, so that both halves belong together.
+     *
+     * @return Iterator<string, array{RFC8410PrivateKey}>
+     */
+    public static function createdKeyWithPublicKeyProvider(): Iterator
+    {
+        yield 'Ed25519' => [Ed25519PrivateKey::create(...self::keyPair('ed25519'))];
+        yield 'X25519' => [X25519PrivateKey::create(...self::keyPair('x25519'))];
+        yield 'Ed448' => [Ed448PrivateKey::create(...self::keyPair('ed448'))];
+        yield 'X448' => [X448PrivateKey::create(...self::keyPair('x448'))];
+    }
+
+    /**
+     * Fixtures without public key, which are version 1.
+     *
+     * @return Iterator<string, array{string}>
+     */
+    public static function version1KeyProvider(): Iterator
+    {
+        yield 'Ed25519' => ['ed25519_private_key'];
+        yield 'X25519' => ['x25519_private_key'];
+        yield 'Ed448' => ['ed448_private_key'];
+        yield 'X448' => ['x448_private_key'];
     }
 
     /**
@@ -150,6 +177,63 @@ final class RFC8410PrivateKeyInfoTest extends TestCase
         static::assertSame(bin2hex($pk->toDER()), bin2hex($info->privateKeyData()));
     }
 
+    /**
+     * RFC 5958 section 2: "If publicKey is present, then version is set to v2 else version is set to v1."
+     */
+    #[Test]
+    #[DataProvider('createdKeyProvider')]
+    public function aKeyCreatedWithoutItsPublicKeyIsWrittenAsVersion1(RFC8410PrivateKey $pk): void
+    {
+        // When
+        $info = $pk->privateKeyInfo();
+        $written = OneAsymmetricKey::fromDER($pk->toPEM()->data());
+
+        // Then
+        static::assertFalse($info->hasPublicKeyData());
+        static::assertSame(OneAsymmetricKey::VERSION_1, $info->version());
+        static::assertFalse($written->hasPublicKeyData());
+        static::assertSame(OneAsymmetricKey::VERSION_1, $written->version());
+        static::assertSame(OneAsymmetricKey::VERSION_1, OneAsymmetricKey::fromPrivateKey($pk)->version());
+    }
+
+    #[Test]
+    #[DataProvider('createdKeyWithPublicKeyProvider')]
+    public function aKeyCreatedWithItsPublicKeyIsStillWrittenAsVersion2(RFC8410PrivateKey $pk): void
+    {
+        // When
+        $info = $pk->privateKeyInfo();
+        $written = OneAsymmetricKey::fromDER($pk->toPEM()->data());
+
+        // Then
+        static::assertTrue($info->hasPublicKeyData());
+        static::assertSame(OneAsymmetricKey::VERSION_2, $info->version());
+        static::assertTrue($written->hasPublicKeyData());
+        static::assertSame(OneAsymmetricKey::VERSION_2, $written->version());
+        static::assertSame(bin2hex($pk->toPEM()->data()), bin2hex($info->toDER()));
+    }
+
+    /**
+     * A key read from a structure is written back with the version it was read with, even the version 2 without
+     * public key that earlier versions of this library wrote for a key created without it.
+     */
+    #[Test]
+    #[DataProvider('version1KeyProvider')]
+    public function aReadKeyKeepsTheVersionItWasReadWith(string $name): void
+    {
+        // Given
+        $version1 = self::pem($name)->data();
+        $version2 = OneAsymmetricKey::fromDER($version1)->withVersion(OneAsymmetricKey::VERSION_2)->toDER();
+
+        foreach ([$version1, $version2] as $der) {
+            // When
+            $pk = PrivateKeyInfo::fromDER($der)->privateKey();
+
+            // Then
+            static::assertSame(bin2hex($der), bin2hex($pk->privateKeyInfo()->toDER()));
+            static::assertSame(bin2hex($der), bin2hex($pk->toPEM()->data()));
+        }
+    }
+
     #[Test]
     #[DataProvider('createdKeyProvider')]
     public function openSSLLoadsThePrivateKeyInfoOfACreatedKey(RFC8410PrivateKey $pk): void
@@ -174,6 +258,19 @@ final class RFC8410PrivateKeyInfoTest extends TestCase
     private static function pem(string $name): PEM
     {
         return PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/' . $name . '.pem');
+    }
+
+    /**
+     * The raw private and public keys of the fixtures of an algorithm.
+     *
+     * @return array{string, string}
+     */
+    private static function keyPair(string $algorithm): array
+    {
+        return [
+            PrivateKey::fromPEM(self::pem($algorithm . '_private_key'))->privateKeyData(),
+            PublicKeyInfo::fromPEM(self::pem($algorithm . '_public_key'))->publicKeyData()->string(),
+        ];
     }
 
     /**

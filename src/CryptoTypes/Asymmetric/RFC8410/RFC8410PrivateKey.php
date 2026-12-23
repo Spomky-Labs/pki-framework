@@ -23,6 +23,11 @@ abstract class RFC8410PrivateKey extends PrivateKey
 {
     /**
      * Version for OneAsymmetricKey.
+     *
+     * A key created from its components is v2 with a public key and v1 without one, as RFC 5958 section 2 sets it. A
+     * key read from a structure keeps the version it was read with, through `withVersion()`.
+     *
+     * @see https://datatracker.ietf.org/doc/html/rfc5958#section-2
      */
     protected int $_version;
 
@@ -39,7 +44,7 @@ abstract class RFC8410PrivateKey extends PrivateKey
         protected string $_privateKeyData,
         protected ?string $_publicKeyData = null
     ) {
-        $this->_version = OneAsymmetricKey::VERSION_2;
+        $this->_version = $_publicKeyData === null ? OneAsymmetricKey::VERSION_1 : OneAsymmetricKey::VERSION_2;
         $this->_attributes = null;
     }
 
