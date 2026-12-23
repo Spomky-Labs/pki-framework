@@ -45,6 +45,18 @@ final class RFC8410PrivateKeyInfoTest extends TestCase
     }
 
     /**
+     * The keys of keyProvider(), for the tests that only need the name of the fixture.
+     *
+     * @return Iterator<string, array{string}>
+     */
+    public static function keyNameProvider(): Iterator
+    {
+        foreach (self::keyProvider() as $label => [$name]) {
+            yield $label => [$name];
+        }
+    }
+
+    /**
      * @return Iterator<string, array{RFC8410PrivateKey}>
      */
     public static function createdKeyProvider(): Iterator
@@ -138,7 +150,7 @@ final class RFC8410PrivateKeyInfoTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('keyProvider')]
+    #[DataProvider('keyNameProvider')]
     public function privateKeyDataIsStillTheRawKey(string $name): void
     {
         // Given
@@ -154,7 +166,7 @@ final class RFC8410PrivateKeyInfoTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('keyProvider')]
+    #[DataProvider('keyNameProvider')]
     public function openSSLLoadsThePrivateKeyInfoAsTheSameKey(string $name): void
     {
         // Given
