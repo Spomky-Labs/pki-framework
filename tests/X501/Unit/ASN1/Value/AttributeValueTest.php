@@ -10,8 +10,12 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\ConstructedString;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\BMPString;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\IA5String;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\PrintableString;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\T61String;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\UniversalString;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\UTF8String;
 use SpomkyLabs\Pki\X501\ASN1\Attribute;
 use SpomkyLabs\Pki\X501\ASN1\AttributeType;
@@ -59,6 +63,16 @@ final class AttributeValueTest extends TestCase
     }
 
     #[Test]
+    public function aPrintableStringSerialNumberIsWrittenBackAsAPrintableString(): void
+    {
+        $element = PrintableString::create('Example 123');
+        $value = AttributeValue::fromASN1ByOID(AttributeType::OID_SERIAL_NUMBER, $element->asUnspecified());
+
+        static::assertSame($element->toDER(), $value->toASN1()->toDER());
+        static::assertEquals(SerialNumberValue::create('Example 123'), $value);
+    }
+
+    #[Test]
     public function aUtf8SerialNumberOutsidePrintableStringIsPreserved(): void
     {
         $element = UTF8String::create('N° 123_45');
@@ -84,6 +98,9 @@ final class AttributeValueTest extends TestCase
     {
         yield 'integer' => [Integer::create(123)];
         yield 'ia5String' => [IA5String::create('123')];
+        yield 'teletexString' => [T61String::create('123')];
+        yield 'bmpString' => [BMPString::create("\x001\x002\x003")];
+        yield 'universalString' => [UniversalString::create("\x00\x00\x001\x00\x00\x002\x00\x00\x003")];
         yield 'constructedUtf8String' => [
             ConstructedString::createWithTag(Element::TYPE_UTF8_STRING, UTF8String::create('123')),
         ];

@@ -15,6 +15,10 @@ use SpomkyLabs\Pki\X501\MatchingRule\MatchingRule;
 /**
  * 'serialNumber' attribute value.
  *
+ * X.520 and RFC 5280 (Appendix A.1, X520SerialNumber) give serialNumber the PrintableString syntax, and create()
+ * writes one. A primitive UTF8String, which some deployed CAs write instead, is read too and written back as a
+ * UTF8String, so that a name read from a certificate re-encodes to the bytes its issuer signed.
+ *
  * @see https://www.itu.int/ITU-T/formal-language/itu-t/x/x520/2012/SelectedAttributeTypes.html#SelectedAttributeTypes.serialNumber
  */
 final class SerialNumberValue extends PrintableStringValue
@@ -35,9 +39,14 @@ final class SerialNumberValue extends PrintableStringValue
         return new self($value);
     }
 
+    /**
+     * Read a PrintableString, or a primitive UTF8String.
+     *
+     * Only UTF8String is accepted besides PrintableString: its octets are already UTF-8, so the string forms and the
+     * comparison need no transcoding. Any other type is refused, as before.
+     */
     public static function fromASN1(UnspecifiedType $el): self
     {
-        // Some deployed CAs use UTF8String for serialNumber instead of the PrintableString defined by X.520.
         $element = $el->asElement();
         if ($element instanceof UTF8String) {
             return new self($element->string(), Element::TYPE_UTF8_STRING);
@@ -45,6 +54,9 @@ final class SerialNumberValue extends PrintableStringValue
         return self::create($el->asPrintableString()->string());
     }
 
+    /**
+     * Write the value back under the string type it was read in.
+     */
     public function toASN1(): Element
     {
         if ($this->stringTag === Element::TYPE_UTF8_STRING) {
@@ -53,6 +65,9 @@ final class SerialNumberValue extends PrintableStringValue
         return parent::toASN1();
     }
 
+    /**
+     * Prepare the value under its own string type (RFC 4518 section 2.1).
+     */
     public function equalityMatchingRule(): MatchingRule
     {
         return CaseIgnoreMatch::create($this->stringTag);
