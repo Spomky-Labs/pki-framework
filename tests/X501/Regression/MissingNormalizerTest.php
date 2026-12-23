@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\X501\Regression;
 
+use Composer\InstalledVersions;
 use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 use PHPUnit\Framework\Attributes\Test;
@@ -82,6 +83,18 @@ final class MissingNormalizerTest extends TestCase
         static::assertSame(' file ', self::outcome('composer', 'preparer')['returned']);
         static::assertTrue(self::outcome('composer', 'name')['returned']);
         static::assertSame(PathValidationResult::class, self::outcome('composer', 'path')['returned']);
+    }
+
+    /**
+     * An application installing the library only gets what its require section lists. symfony/string also brings
+     * the polyfill through require-dev, so the cases above stay green in this repository even when composer.json no
+     * longer requires it: this one asks Composer whether the polyfill is installed for the library itself, and not
+     * only for its development.
+     */
+    #[Test]
+    public function thePolyfillIsARuntimeDependency(): void
+    {
+        static::assertTrue(InstalledVersions::isInstalled('symfony/polyfill-intl-normalizer', false));
     }
 
     /**
