@@ -304,6 +304,10 @@ final class AttributeValuePreparationTest extends TestCase
         static::assertSame('#1404' . bin2hex('name'), (string) $value);
     }
 
+    /**
+     * The preparation of the values for comparison leaves their string form alone. The TeletexString is written in the
+     * number sign form, not escaped: an escaped "\#" read back as a UTF8String (#231).
+     */
     #[Test]
     public function theStringFormOfAValueWithoutAClassIsUnchanged(): void
     {
@@ -313,7 +317,7 @@ final class AttributeValuePreparationTest extends TestCase
             RDN::create(self::atv(self::PRIVATE_TYPE, T61String::create('abc')))
         );
 
-        static::assertSame('1.3.6.1.4.1.99999.1=\#1403616263,dc=Victim,dc=com', $name->toString());
+        static::assertSame('1.3.6.1.4.1.99999.1=#1403616263,dc=Victim,dc=com', $name->toString());
     }
 
     private static function dn(string $oid, Element $value): Name
