@@ -13,8 +13,8 @@ use UnexpectedValueException;
 /**
  * Distinguished Name parsing conforming to RFC 4514, RFC 2253 and RFC 1779.
  *
- * An unquoted attribute value is read with the RFC 4514 grammar, which obsoletes RFC 2253: it may carry "=", and "#"
- * anywhere but as its first character, unescaped, as escapeString() writes them.
+ * An unquoted attribute value may carry "=", and "#" anywhere but as its first character, unescaped, as the grammar of
+ * RFC 4514, which obsoletes RFC 2253, allows and as escapeString() writes them.
  *
  * @see https://tools.ietf.org/html/rfc1779
  * @see https://tools.ietf.org/html/rfc2253

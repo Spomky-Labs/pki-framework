@@ -22,7 +22,7 @@ use UnexpectedValueException;
  * DNParser::escapeString() follows RFC 4514 and leaves "=" and a "#" that is not the first character of a value
  * unescaped, but DNParser::parseString() followed the RFC 2253 grammar, where both are special characters a value
  * may only carry escaped. Name::fromString() therefore refused the string Name::toString() writes for such a value.
- * RFC 4514 obsoletes RFC 2253: the parser now reads an unquoted value with its grammar, and only accepts more input.
+ * RFC 4514 obsoletes RFC 2253: the parser now reads both unescaped, as its grammar allows, and only accepts more input.
  *
  * @see https://github.com/Spomky-Labs/pki-framework/issues/229
  * @see https://tools.ietf.org/html/rfc4514#section-3
