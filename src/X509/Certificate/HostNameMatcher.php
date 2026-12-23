@@ -16,6 +16,7 @@ use SpomkyLabs\Pki\X509\GeneralName\GeneralName;
 use SpomkyLabs\Pki\X509\GeneralName\IPv4Address;
 use SpomkyLabs\Pki\X509\GeneralName\IPv6Address;
 use SpomkyLabs\Pki\X509\GeneralName\OtherName;
+use function str_contains;
 use function str_ends_with;
 use function str_starts_with;
 use function strpos;
@@ -85,6 +86,10 @@ final class HostNameMatcher
      * A host name is then also matched against the common names of the subject, when the subject alternative name
      * extension presents no dNSName, iPAddress, uniformResourceIdentifier nor SRV name. RFC 9525 removed this fallback:
      * only enable it for certificates issued before the extension was required.
+     *
+     * A common name is read as text in its string type, and only one that has the syntax of a host name of two labels
+     * or more is matched: the common names that PathValidationConfig::withCommonNameHostsConstrained(true) checks
+     * against the name constraints, and no other. A single-label name such as "localhost" is never matched this way.
      */
     public function withLegacyCommonNameFallback(bool $flag): self
     {
@@ -174,7 +179,9 @@ final class HostNameMatcher
     {
         foreach ($certificate->tbsCertificate()->subject()->all() as $rdn) {
             foreach ($rdn->allOf(AttributeType::OID_COMMON_NAME) as $commonName) {
-                if (self::matchesDNSName($commonName->value()->stringValue(), $host)) {
+                $text = CommonNameHost::text($commonName);
+                $presented = $text === null || str_contains($text, "\0") ? null : CommonNameHost::host($text);
+                if ($presented !== null && self::matchesDNSName($presented, $host)) {
                     return true;
                 }
             }
