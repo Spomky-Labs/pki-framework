@@ -59,6 +59,9 @@ class OneAsymmetricKey
     private int $version;
 
     /**
+     * Without a version, the key has the one RFC 5958 section 2 gives it: "If publicKey is present, then version is set
+     * to v2 else version is set to v1."
+     *
      * @param AlgorithmIdentifierType $algo Algorithm
      * @param null|OneAsymmetricKeyAttributes $attributes Optional attributes
      * @param null|BitString $publicKeyData Optional public key
@@ -70,7 +73,7 @@ class OneAsymmetricKey
         protected ?BitString $publicKeyData = null,
         ?int $version = null
     ) {
-        $this->version = $version ?? self::VERSION_2;
+        $this->version = $version ?? ($publicKeyData === null ? self::VERSION_1 : self::VERSION_2);
     }
 
     public static function create(
