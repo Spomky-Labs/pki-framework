@@ -11,13 +11,26 @@ use function sprintf;
 use UnexpectedValueException;
 
 /**
- * Distinguished Name parsing conforming to RFC 2253 and RFC 1779.
+ * Distinguished Name parsing conforming to RFC 4514, RFC 2253 and RFC 1779.
+ *
+ * An unquoted attribute value may carry "=", and "#" anywhere but as its first character, unescaped, as the grammar of
+ * RFC 4514, which obsoletes RFC 2253, allows and as escapeString() writes them.
  *
  * @see https://tools.ietf.org/html/rfc1779
  * @see https://tools.ietf.org/html/rfc2253
+ * @see https://tools.ietf.org/html/rfc4514#section-3
  */
 final class DNParser
 {
+    /**
+     * Characters that end an unquoted attribute value: the RFC 4514 "escaped" characters, which a value only carries
+     * in a pair, but for the quotation mark, which is refused.
+     *
+     * "=" and "#" are not among them: RFC 4514 lets a value carry both unescaped, but for a leading "#", which
+     * introduces a hexstring before a string value is read.
+     */
+    private const VALUE_END_CHARS = ',+;<>';
+
     /**
      * RFC 2253 special characters.
      *
@@ -219,6 +232,10 @@ final class DNParser
 
     /**
      * Parse plain 'attributeValue' string.
+     *
+     * string = [ ( leadchar / pair ) [ *( stringchar / pair ) ( trailchar / pair ) ] ]
+     *
+     * @see https://tools.ietf.org/html/rfc4514#section-3
      */
     private function _parseAttrString(int &$offset): string
     {
@@ -237,7 +254,7 @@ final class DNParser
             if ($c === '"') {
                 throw new UnexpectedValueException('Unexpected quotation.');
             }
-            if (str_contains(self::SPECIAL_CHARS, $c)) {
+            if (str_contains(self::VALUE_END_CHARS, $c)) {
                 break;
             }
             // keep track of the first consecutive whitespace
