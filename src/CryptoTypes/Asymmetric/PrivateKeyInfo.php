@@ -28,14 +28,17 @@ use UnexpectedValueException;
  */
 final class PrivateKeyInfo extends OneAsymmetricKey
 {
-    // PrivateKeyInfo has version 1 by default
+    /**
+     * A key without its public key is version 1, the PrivateKeyInfo of RFC 5208, and a key with its public key is
+     * version 2, whose syntax alone has the publicKey field (RFC 5958 section 2).
+     */
     public static function create(
         AlgorithmIdentifierType $algo,
         string $key,
         ?OneAsymmetricKeyAttributes $attributes = null,
         ?BitString $public_key = null,
     ): self {
-        return new self($algo, $key, $attributes, $public_key, parent::VERSION_1);
+        return new self($algo, $key, $attributes, $public_key);
     }
 
     /**
