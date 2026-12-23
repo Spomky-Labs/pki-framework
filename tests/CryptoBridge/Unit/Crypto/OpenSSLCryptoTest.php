@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\Test\CryptoBridge\Unit\Crypto;
 
 use BadMethodCallException;
+use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use SpomkyLabs\Pki\ASN1\Element;
+use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\CryptoBridge\Crypto\OpenSSLCrypto;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
@@ -38,9 +42,11 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA512WithRSAEncryp
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\SpecificAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\OneAsymmetricKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSAPrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Signature\RSASignature;
 use SpomkyLabs\Pki\CryptoTypes\Signature\Signature;
+use function strlen;
 use UnexpectedValueException;
 
 /**
@@ -134,6 +140,45 @@ final class OpenSSLCryptoTest extends TestCase
         $pk = self::$_ecPrivKeyInfo->privateKey()->publicKey();
         $this->expectException(RuntimeException::class);
         self::$_crypto->verify(self::DATA, $signature, $pk->publicKeyInfo(), $algo);
+    }
+
+    /**
+     * @return Iterator<string, array{string}>
+     */
+    public static function provideUnloadablePublicKey(): Iterator
+    {
+        yield 'RSAPublicKey with a third INTEGER' => ['rsa'];
+        yield 'EC point off the curve' => ['ec'];
+    }
+
+    /**
+     * A public key OpenSSL cannot load is an engine failure: verify() reports it with the RuntimeException that the
+     * verify() predicates of the X.509 objects turn into false, instead of the warning of openssl_verify().
+     */
+    #[Test]
+    #[DataProvider('provideUnloadablePublicKey')]
+    public function verifyThrowsOnAPublicKeyOpenSSLCannotLoad(string $type): void
+    {
+        $privateKey = $type === 'rsa' ? self::$_rsaPrivKeyInfo : self::$_ecPrivKeyInfo;
+        $algo = $type === 'rsa'
+            ? SHA256WithRSAEncryptionAlgorithmIdentifier::create()
+            : ECDSAWithSHA256AlgorithmIdentifier::create();
+        $signature = self::$_crypto->sign(self::DATA, $privateKey, $algo);
+        $publicKey = $privateKey->publicKeyInfo();
+        $data = $publicKey->publicKeyData()
+            ->string();
+        if ($type === 'rsa') {
+            $rsa = UnspecifiedType::fromDER($data)->asSequence();
+            $data = Sequence::create($rsa->at(0)->asElement(), $rsa->at(1)->asElement(), Integer::create(1))->toDER();
+        } else {
+            $coordinate = str_repeat("\x00", intdiv(strlen($data) - 1, 2) - 1) . "\x01";
+            $data = "\x04" . $coordinate . $coordinate;
+        }
+        $unloadable = PublicKeyInfo::create($publicKey->algorithmIdentifier(), BitString::create($data));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Failed to load the public key');
+        self::$_crypto->verify(self::DATA, $signature, $unloadable, $algo);
     }
 
     /**

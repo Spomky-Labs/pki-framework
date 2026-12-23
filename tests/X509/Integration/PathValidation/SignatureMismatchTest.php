@@ -13,6 +13,8 @@ use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\X501\ASN1\Name;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
+use SpomkyLabs\Pki\X509\Certificate\Extension\BasicConstraintsExtension;
+use SpomkyLabs\Pki\X509\Certificate\Extension\KeyUsageExtension;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Validity;
 use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
@@ -53,6 +55,10 @@ final class SignatureMismatchTest extends TestCase
             Name::fromString(self::CA_NAME),
             Validity::fromStrings(null, 'now + 1 hour')
         );
+        $tbs = $tbs->withAdditionalExtensions(
+            BasicConstraintsExtension::create(true, true),
+            KeyUsageExtension::create(true, KeyUsageExtension::KEY_CERT_SIGN)
+        );
         self::$_ca = $tbs->sign(SHA1WithRSAEncryptionAlgorithmIdentifier::create(), self::$_caKey);
         // create end-entity certificate
         $tbs = TBSCertificate::create(
@@ -78,6 +84,7 @@ final class SignatureMismatchTest extends TestCase
     {
         $path = CertificationPath::create(self::$_ca, self::$_cert);
         $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage('Certificate signature doesn\'t match.');
         $path->validate(PathValidationConfig::create(new DateTimeImmutable(), 3));
     }
 }

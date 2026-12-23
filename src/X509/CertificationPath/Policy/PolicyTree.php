@@ -102,13 +102,17 @@ final class PolicyTree
 
     /**
      * Process policy mappings from the certificate.
+     *
+     * The mappings are applied while policy_mapping is above 0, and the nodes of the mapped policies are deleted once
+     * it has reached 0. A negative inhibitPolicyMapping sets policy_mapping below 0, and such a value counts as 0, as
+     * it already does for explicit_policy and inhibit_anyPolicy.
      */
     public function processMappings(ValidatorState $state, Certificate $cert): ValidatorState
     {
         $tree = clone $this;
         if ($state->policyMapping() > 0) {
             $tree->_applyMappings($cert, $state);
-        } elseif ($state->policyMapping() === 0) {
+        } else {
             $tree->_deleteMappings($cert, $state);
         }
         // if whole tree is pruned

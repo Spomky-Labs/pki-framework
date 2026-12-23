@@ -15,7 +15,10 @@ use const OPENSSL_ALGO_SHA256;
 use const OPENSSL_ALGO_SHA384;
 use const OPENSSL_ALGO_SHA512;
 use const OPENSSL_RAW_DATA;
+use const OPENSSL_VERSION_NUMBER;
 use const OPENSSL_ZERO_PADDING;
+use OpenSSLAsymmetricKey;
+use const PHP_VERSION_ID;
 use RuntimeException;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
@@ -137,7 +140,8 @@ final class OpenSSLCrypto extends Crypto
                 $algo->name()
             ));
         }
-        $result = openssl_sign($data, $signature, (string) $privkey_info->toPEM(), $this->_algoToDigest($algo));
+        $digest = $this->_algoToDigest($algo);
+        $result = @openssl_sign($data, $signature, $this->loadPrivateKey($privkey_info), $digest);
         if ($result === false) {
             throw new RuntimeException('openssl_sign() failed: ' . $this->_getLastError());
         }
@@ -160,14 +164,14 @@ final class OpenSSLCrypto extends Crypto
         if (array_key_exists($algo->oid(), self::MAP_EDDSA)) {
             return $this->verifyEdDSA($data, $signature, $pubkey_info, $algo);
         }
-        $result = openssl_verify(
+        $result = @openssl_verify(
             $data,
             $signature->bitString()
                 ->string(),
-            (string) $pubkey_info->toPEM(),
+            $this->loadPublicKey($pubkey_info),
             $this->_algoToDigest($algo)
         );
-        if ($result === -1) {
+        if ($result !== 1 && $result !== 0) {
             throw new RuntimeException('openssl_verify() failed: ' . $this->_getLastError());
         }
         return $result === 1;
@@ -240,6 +244,38 @@ final class OpenSSLCrypto extends Crypto
     }
 
     /**
+     * Load a private key for openssl_sign().
+     *
+     * openssl_sign() raises a warning for a key OpenSSL cannot load, which an application error handler may turn
+     * into an ErrorException instead of the RuntimeException sign() reports an engine failure with. Loading the
+     * key first, with the warning suppressed, reports that case as that RuntimeException.
+     */
+    private function loadPrivateKey(PrivateKeyInfo $privkey_info): OpenSSLAsymmetricKey
+    {
+        $key = @openssl_pkey_get_private((string) $privkey_info->toPEM());
+        if ($key === false) {
+            throw new RuntimeException('Failed to load the private key: ' . $this->_getLastError());
+        }
+        return $key;
+    }
+
+    /**
+     * Load a public key for openssl_verify().
+     *
+     * openssl_verify() raises a warning for a key OpenSSL cannot load, which an application error handler may turn
+     * into an ErrorException that escapes the verify() predicates. Loading the key first, with the warning
+     * suppressed, reports that case as the RuntimeException those predicates expect.
+     */
+    private function loadPublicKey(PublicKeyInfo $pubkey_info): OpenSSLAsymmetricKey
+    {
+        $key = @openssl_pkey_get_public((string) $pubkey_info->toPEM());
+        if ($key === false) {
+            throw new RuntimeException('Failed to load the public key: ' . $this->_getLastError());
+        }
+        return $key;
+    }
+
+    /**
      * Whether this engine can check a signature made with the given algorithm.
      *
      * PathValidationConfig advertises Ed25519 and Ed448 in its default allowed set, but whether they can actually
@@ -266,8 +302,9 @@ final class OpenSSLCrypto extends Crypto
     /**
      * Verify an EdDSA signature.
      *
-     * PHP 8.5 verifies it through openssl_verify() with 0 as the digest method. Older runtimes have no EdDSA in
-     * the OpenSSL extension at all, so Ed25519 goes through ext-sodium, which has been bundled since PHP 7.2.
+     * PHP 8.4 and later, built against OpenSSL 3.0 or later, verify it through openssl_verify() with 0 as the digest
+     * method. Other runtimes have no EdDSA in the OpenSSL extension at all, so Ed25519 goes through ext-sodium, which
+     * has been bundled since PHP 7.2.
      */
     private function verifyEdDSA(
         string $data,
@@ -279,8 +316,8 @@ final class OpenSSLCrypto extends Crypto
         $sig = $signature->bitString()
             ->string();
         if (self::opensslSupportsEdDSA($oid)) {
-            $result = openssl_verify($data, $sig, (string) $pubkey_info->toPEM(), 0);
-            if ($result === -1) {
+            $result = @openssl_verify($data, $sig, $this->loadPublicKey($pubkey_info), 0);
+            if ($result !== 1 && $result !== 0) {
                 throw new RuntimeException('openssl_verify() failed: ' . $this->_getLastError());
             }
             return $result === 1;
@@ -313,9 +350,17 @@ final class OpenSSLCrypto extends Crypto
      * Answered once per algorithm, by verifying RFC 8032's known good test vector for it. An extension without
      * EdDSA reports the vector as invalid rather than raising, which is exactly the failure mode this guards
      * against: the two curves are probed separately, since a runtime may well have one and not the other.
+     *
+     * openssl_verify() only takes 0 as the digest method since PHP 8.4, and only when PHP is built against OpenSSL
+     * 3.0 or later. Other runtimes refuse it with an "Unknown digest algorithm" warning, so the probe can only answer
+     * no there, and its warning, silenced with @, still reaches an error handler that does not check
+     * error_reporting(). They are not probed.
      */
     private static function opensslSupportsEdDSA(string $oid): bool
     {
+        if (PHP_VERSION_ID < 80400 || OPENSSL_VERSION_NUMBER < 0x30000000) {
+            return false;
+        }
         if (! array_key_exists($oid, self::$opensslEdDSASupport)) {
             $pem = "-----BEGIN PUBLIC KEY-----\n" .
                 trim(chunk_split(base64_encode((string) hex2bin(self::MAP_EDDSA[$oid]['spki'])), 64, "\n")) .

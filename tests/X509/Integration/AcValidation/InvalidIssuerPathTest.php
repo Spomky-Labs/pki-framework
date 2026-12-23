@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\Test\X509\Integration\AcValidation;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
@@ -49,7 +51,7 @@ final class InvalidIssuerPathTest extends TestCase
         $aci = AttributeCertificateInfo::create(
             Holder::fromPKC($holder),
             AttCertIssuer::fromPKC($issuer),
-            AttCertValidityPeriod::fromStrings('now', 'now + 1 hour'),
+            AttCertValidityPeriod::fromStrings('2025-01-01', '2025-01-01 + 1 hour', 'UTC'),
             Attributes::create()
         );
         self::$_ac = $aci->sign(ECDSAWithSHA256AlgorithmIdentifier::create(), $issuer_pk);
@@ -62,12 +64,23 @@ final class InvalidIssuerPathTest extends TestCase
         self::$_ac = null;
     }
 
+    /**
+     * The message is the same for every failure of the issuer path, an expired PKC included, so the cause is checked
+     * as well: without its intermediate CA, the signature of the issuer PKC cannot be verified.
+     */
     #[Test]
     public function validate()
     {
-        $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath);
+        $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath)
+            ->withEvaluationTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')));
         $validator = ACValidator::create(self::$_ac, $config);
         $this->expectException(X509ValidationException::class);
-        $validator->validate();
+        $this->expectExceptionMessage('Failed to validate issuer PKC\'s certification path.');
+        try {
+            $validator->validate();
+        } catch (X509ValidationException $e) {
+            static::assertSame("Certificate signature doesn't match.", $e->getPrevious()?->getMessage());
+            throw $e;
+        }
     }
 }
