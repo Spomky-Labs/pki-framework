@@ -56,7 +56,6 @@
     "require-dev": {
         "ext-gmp": "*",
         "ext-openssl": "*",
-        "roave/security-advisories": "dev-latest",
         "symfony/string": "^6.4|^7.0|^8.0",
         "symfony/var-dumper": "^6.4|^7.0|^8.0"
     },
