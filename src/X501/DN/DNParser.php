@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X501\DN;
 
-use function count;
 use function mb_strlen;
 use function preg_match;
-use const PREG_SPLIT_DELIM_CAPTURE;
-use const PREG_SPLIT_NO_EMPTY;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use function sprintf;
@@ -43,11 +40,6 @@ final class DNParser
     public const SPECIAL_CHARS = ',=+<>#;';
 
     /**
-     * One well-formed UTF-8 sequence, matched on octets.
-     */
-    private const VALID_UTF8 = '(?:[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})';
-
-    /**
      * DN string length.
      */
     private readonly int $_len;
@@ -73,56 +65,32 @@ final class DNParser
     }
 
     /**
-     * Escape a AttributeValue string conforming to RFC 2253.
+     * Escape an AttributeValue string conforming to RFC 4514 section 2.4.
      *
-     * @see https://tools.ietf.org/html/rfc2253#section-2.4
+     * RFC 4514 section 3 restricts the string representation of a distinguished name to UTF-8 encoded Unicode
+     * characters, and a hexpair only stands for an octet of a character (section 4). Octets that are not valid UTF-8
+     * therefore have no escaped form: the attribute values write such a value in the number sign form, "#" followed by
+     * the hexadecimal form of its BER encoding (section 2.4), and never pass it to this method.
+     *
+     * @see https://www.rfc-editor.org/rfc/rfc4514#section-2.4
+     * @see https://www.rfc-editor.org/rfc/rfc4514#section-3
+     *
+     * @throws UnexpectedValueException If the string is not valid UTF-8
      */
     public static function escapeString(string $str): string
     {
-        // The preg_replace() calls below fail on a string that is not valid UTF-8. Each octet that is not part of
-        // a valid UTF-8 sequence is written as a "\XX" pair, and the rest of the string is escaped as usual.
         if (preg_match('//u', $str) !== 1) {
-            $parts = preg_split(
-                '/(' . self::VALID_UTF8 . '+)/',
-                $str,
-                -1,
-                PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY
+            throw new UnexpectedValueException(
+                'The string is not valid UTF-8, which the string representation of a distinguished name is restricted '
+                . 'to (RFC 4514 section 3): write the value in the number sign form of its BER encoding instead.'
             );
-            if ($parts === false) {
-                $parts = [$str];
-            }
-            $last = count($parts) - 1;
-            $escaped = '';
-            foreach ($parts as $index => $part) {
-                if (preg_match('//u', $part) === 1) {
-                    $escaped .= self::escapeValidString($part, $index === 0, $index === $last);
-                } else {
-                    foreach (str_split($part) as $octet) {
-                        $escaped .= '\\' . mb_strtoupper(bin2hex($octet), '8bit');
-                    }
-                }
-            }
-            return $escaped;
         }
-        return self::escapeValidString($str, true, true);
-    }
-
-    /**
-     * @param bool $first Whether the string starts the value
-     * @param bool $last Whether the string ends the value
-     */
-    private static function escapeValidString(string $str, bool $first, bool $last): string
-    {
         // one of the characters ",", "+", """, "\", "<", ">" or ";"
         $str = preg_replace('/([,\+"\\\<\>;])/u', '\\\\$1', $str);
         // a space character occurring at the end of the string
-        if ($last) {
-            $str = preg_replace('/( )$/u', '\\\\$1', (string) $str);
-        }
+        $str = preg_replace('/( )$/u', '\\\\$1', (string) $str);
         // a space or "#" character occurring at the beginning of the string
-        if ($first) {
-            $str = preg_replace('/^([ #])/u', '\\\\$1', (string) $str);
-        }
+        $str = preg_replace('/^([ #])/u', '\\\\$1', (string) $str);
         // implementation specific special characters
         $str = preg_replace_callback(
             '/([\pC])/u',
