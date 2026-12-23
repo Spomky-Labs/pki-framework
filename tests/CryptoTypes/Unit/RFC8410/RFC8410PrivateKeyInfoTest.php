@@ -56,6 +56,20 @@ final class RFC8410PrivateKeyInfoTest extends TestCase
     }
 
     /**
+     * Created keys, each with the fixture of its algorithm, which tells whether the OpenSSL extension of this runtime
+     * supports that algorithm.
+     *
+     * @return Iterator<string, array{RFC8410PrivateKey, string}>
+     */
+    public static function createdKeyAndReferenceProvider(): Iterator
+    {
+        yield 'Ed25519' => [Ed25519PrivateKey::create(str_repeat("\x01", 32)), 'ed25519_private_key'];
+        yield 'X25519' => [X25519PrivateKey::create(str_repeat("\x02", 32)), 'x25519_private_key'];
+        yield 'Ed448' => [Ed448PrivateKey::create(str_repeat("\x03", 57)), 'ed448_private_key'];
+        yield 'X448' => [X448PrivateKey::create(str_repeat("\x04", 56)), 'x448_private_key'];
+    }
+
+    /**
      * Keys created from the private and public keys of the fixtures, so that both halves belong together.
      *
      * @return Iterator<string, array{RFC8410PrivateKey}>
@@ -234,25 +248,30 @@ final class RFC8410PrivateKeyInfoTest extends TestCase
         }
     }
 
+    /**
+     * Whether the runtime supports the algorithm is asked of a fixture, never of the code under test, so that a key
+     * this library writes wrong fails instead of being skipped.
+     */
     #[Test]
-    #[DataProvider('createdKeyProvider')]
-    public function openSSLLoadsThePrivateKeyInfoOfACreatedKey(RFC8410PrivateKey $pk): void
+    #[DataProvider('createdKeyAndReferenceProvider')]
+    public function openSSLLoadsThePrivateKeyInfoOfACreatedKey(RFC8410PrivateKey $pk, string $reference): void
     {
         // Given
-        if (@openssl_pkey_get_private($pk->toPEM()->string()) === false) {
+        if (@openssl_pkey_get_private(self::pem($reference)->string()) === false) {
             static::markTestSkipped(sprintf(
-                'The OpenSSL extension of this runtime cannot load %s keys: %s',
-                $pk->algorithmIdentifier()
-                    ->name(),
+                'The OpenSSL extension of this runtime cannot load %s: %s',
+                $reference,
                 self::openSSLErrors()
             ));
         }
 
-        // When
-        $key = @openssl_pkey_get_private($pk->privateKeyInfo()->toPEM()->string());
+        foreach ([$pk->toPEM(), $pk->privateKeyInfo()->toPEM()] as $written) {
+            // When
+            $key = @openssl_pkey_get_private($written->string());
 
-        // Then
-        static::assertNotFalse($key, 'OpenSSL refuses the key: ' . self::openSSLErrors());
+            // Then
+            static::assertNotFalse($key, 'OpenSSL refuses the key: ' . self::openSSLErrors());
+        }
     }
 
     private static function pem(string $name): PEM
