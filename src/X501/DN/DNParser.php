@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\X501\DN;
 
 use function mb_strlen;
+use function preg_match;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use function sprintf;
@@ -64,12 +65,26 @@ final class DNParser
     }
 
     /**
-     * Escape a AttributeValue string conforming to RFC 2253.
+     * Escape an AttributeValue string conforming to RFC 4514 section 2.4.
      *
-     * @see https://tools.ietf.org/html/rfc2253#section-2.4
+     * RFC 4514 section 3 restricts the string representation of a distinguished name to UTF-8 encoded Unicode
+     * characters, and a hexpair only stands for an octet of a character (section 4). Octets that are not valid UTF-8
+     * therefore have no escaped form: the attribute values write such a value in the number sign form, "#" followed by
+     * the hexadecimal form of its BER encoding (section 2.4), and never pass it to this method.
+     *
+     * @see https://www.rfc-editor.org/rfc/rfc4514#section-2.4
+     * @see https://www.rfc-editor.org/rfc/rfc4514#section-3
+     *
+     * @throws UnexpectedValueException If the string is not valid UTF-8
      */
     public static function escapeString(string $str): string
     {
+        if (preg_match('//u', $str) !== 1) {
+            throw new UnexpectedValueException(
+                'The string is not valid UTF-8, which the string representation of a distinguished name is restricted '
+                . 'to (RFC 4514 section 3): write the value in the number sign form of its BER encoding instead.'
+            );
+        }
         // one of the characters ",", "+", """, "\", "<", ">" or ";"
         $str = preg_replace('/([,\+"\\\<\>;])/u', '\\\\$1', $str);
         // a space character occurring at the end of the string
@@ -85,7 +100,7 @@ final class DNParser
             },
             (string) $str
         );
-        return $str;
+        return (string) $str;
     }
 
     /**
