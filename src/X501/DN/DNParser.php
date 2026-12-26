@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X501\DN;
 
+use function mb_strlen;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Feature\ElementBase;
-use UnexpectedValueException;
-use function mb_strlen;
 use function sprintf;
+use UnexpectedValueException;
 
 /**
  * Distinguished Name parsing conforming to RFC 2253 and RFC 1779.
@@ -24,7 +24,7 @@ final class DNParser
      *
      * @var string
      */
-    final public const SPECIAL_CHARS = ',=+<>#;';
+    public const SPECIAL_CHARS = ',=+<>#;';
 
     /**
      * DN string length.
@@ -238,14 +238,12 @@ final class DNParser
             if ($c === '"') {
                 throw new UnexpectedValueException('Unexpected quotation.');
             }
-            if (mb_strpos(self::SPECIAL_CHARS, $c, 0, '8bit') !== false) {
+            if (str_contains(self::SPECIAL_CHARS, $c)) {
                 break;
             }
             // keep track of the first consecutive whitespace
             if ($c === ' ') {
-                if ($wsidx === null) {
-                    $wsidx = $idx;
-                }
+                $wsidx ??= $idx;
             } else {
                 $wsidx = null;
             }
@@ -314,7 +312,7 @@ final class DNParser
         }
         $c = $this->_dn[$idx++];
         // special | \ | " | SPACE
-        if (mb_strpos(self::SPECIAL_CHARS . '\\" ', $c, 0, '8bit') !== false) {
+        if (str_contains(self::SPECIAL_CHARS . '\\" ', $c)) {
             $val = $c;
         } else { // hexpair
             if ($idx >= $this->_len) {
