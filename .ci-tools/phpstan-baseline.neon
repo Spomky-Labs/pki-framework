@@ -115,6 +115,12 @@ parameters:
 			path: ../src/ASN1/Type/Constructed/Set.php
 
 		-
+			rawMessage: 'Parameter #1 $bytes of static method Brick\Math\BigInteger::fromBytes() expects non-empty-string, string given.'
+			identifier: argument.type
+			count: 1
+			path: ../src/ASN1/Type/Primitive/Real.php
+
+		-
 			rawMessage: 'Method SpomkyLabs\Pki\ASN1\Type\PrimitiveString::decodeFromDER() should return static(SpomkyLabs\Pki\ASN1\Type\PrimitiveString) but returns SpomkyLabs\Pki\ASN1\Type\PrimitiveString.'
 			identifier: return.type
 			count: 1
@@ -149,6 +155,18 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: ../src/ASN1/Type/Structure.php
+
+		-
+			rawMessage: 'Parameter #1 $bytes of static method Brick\Math\BigInteger::fromBytes() expects non-empty-string, string given.'
+			identifier: argument.type
+			count: 2
+			path: ../src/ASN1/Util/BigInt.php
+
+		-
+			rawMessage: 'Parameter #1 $bytes of static method Brick\Math\BigInteger::fromBytes() expects non-empty-string, string given.'
+			identifier: argument.type
+			count: 2
+			path: ../src/ASN1/Util/Flags.php
 
 		-
 			rawMessage: 'Parameter #1 $data of static method SpomkyLabs\Pki\CryptoTypes\Signature\Signature::fromSignatureData() expects string, mixed given.'
@@ -217,18 +235,6 @@ parameters:
 			path: ../src/CryptoTypes/AlgorithmIdentifier/Cipher/DESEDE3CBCAlgorithmIdentifier.php
 
 		-
-			rawMessage: 'Cannot access offset int<min, 255> on mixed.'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 1
-			path: ../src/CryptoTypes/AlgorithmIdentifier/Cipher/RC2CBCAlgorithmIdentifier.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\RC2CBCAlgorithmIdentifier::_versionToEKB() should return int but returns mixed.'
-			identifier: return.type
-			count: 1
-			path: ../src/CryptoTypes/AlgorithmIdentifier/Cipher/RC2CBCAlgorithmIdentifier.php
-
-		-
 			rawMessage: 'Parameter #1 $iv of method SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Cipher\CipherAlgorithmIdentifier::_checkIVSize() expects string, string|null given.'
 			identifier: argument.type
 			count: 1
@@ -251,6 +257,12 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../src/CryptoTypes/AlgorithmIdentifier/Hash/RFC4231HMACAlgorithmIdentifier.php
+
+		-
+			rawMessage: 'Parameter #1 $bytes of static method Brick\Math\BigInteger::fromBytes() expects non-empty-string, string given.'
+			identifier: argument.type
+			count: 1
+			path: ../src/CryptoTypes/Asymmetric/EC/ECConversion.php
 
 		-
 			rawMessage: 'Method SpomkyLabs\Pki\CryptoTypes\Asymmetric\EC\ECPrivateKey::namedCurve() should return string but returns string|null.'
@@ -325,18 +337,6 @@ parameters:
 			path: ../src/CryptoTypes/Asymmetric/RFC8410/Curve448/X448PrivateKey.php
 
 		-
-			rawMessage: 'Parameter #1 $idx of method SpomkyLabs\Pki\ASN1\Type\Structure::at() expects int, mixed given.'
-			identifier: argument.type
-			count: 1
-			path: ../src/CryptoTypes/Asymmetric/RSA/RSAPrivateKey.php
-
-		-
-			rawMessage: 'Parameter #1 $idx of method SpomkyLabs\Pki\ASN1\Type\Structure::at() expects int, mixed given.'
-			identifier: argument.type
-			count: 1
-			path: ../src/CryptoTypes/Asymmetric/RSA/RSASSAPSSPrivateKey.php
-
-		-
 			rawMessage: 'Parameter #1 $string of static method SpomkyLabs\Pki\ASN1\Type\Primitive\BitString::create() expects string, string|null given.'
 			identifier: argument.type
 			count: 1
@@ -361,12 +361,6 @@ parameters:
 			path: ../src/X501/ASN1/Attribute.php
 
 		-
-			rawMessage: 'Method SpomkyLabs\Pki\X501\ASN1\AttributeType::_oidReverseMap() should return array<string> but returns mixed.'
-			identifier: return.type
-			count: 1
-			path: ../src/X501/ASN1/AttributeType.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\X501\ASN1\AttributeValue\Feature\DirectoryString::toASN1() should return SpomkyLabs\Pki\ASN1\Element but returns mixed.'
 			identifier: return.type
 			count: 1
@@ -389,6 +383,12 @@ parameters:
 			identifier: new.staticInAbstractClassStaticMethod
 			count: 1
 			path: ../src/X501/ASN1/Collection/AttributeCollection.php
+
+		-
+			rawMessage: Cannot use array destructuring on string.
+			identifier: offsetAccess.nonArray
+			count: 1
+			path: ../src/X501/ASN1/Name.php
 
 		-
 			rawMessage: 'Class SpomkyLabs\Pki\X501\ASN1\Name implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
@@ -511,6 +511,12 @@ parameters:
 			path: ../src/X509/AttributeCertificate/AttributeCertificateInfo.php
 
 		-
+			rawMessage: Value of variable $idx after ++ is never read.
+			identifier: postInc.unused
+			count: 1
+			path: ../src/X509/AttributeCertificate/AttributeCertificateInfo.php
+
+		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\AttributeCertificate\Attributes::accessIdentity() should return SpomkyLabs\Pki\X509\AttributeCertificate\Attribute\AccessIdentityAttributeValue but returns SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue.'
 			identifier: return.type
 			count: 1
@@ -621,6 +627,12 @@ parameters:
 		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\AAControlsExtension::permittedAttrs() should return array<string> but returns array<string>|null.'
 			identifier: return.type
+			count: 1
+			path: ../src/X509/Certificate/Extension/AAControlsExtension.php
+
+		-
+			rawMessage: Value of variable $idx after ++ is never read.
+			identifier: postInc.unused
 			count: 1
 			path: ../src/X509/Certificate/Extension/AAControlsExtension.php
 
@@ -973,6 +985,12 @@ parameters:
 			path: ../src/X509/Certificate/TBSCertificate.php
 
 		-
+			rawMessage: Value of variable $idx after ++ is never read.
+			identifier: postInc.unused
+			count: 1
+			path: ../src/X509/Certificate/TBSCertificate.php
+
+		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Time::roundDownFractionalSeconds() should return DateTimeImmutable but returns DateTimeImmutable|false.'
 			identifier: return.type
 			count: 1
@@ -1009,7 +1027,7 @@ parameters:
 			path: ../src/X509/CertificationPath/PathValidation/PathValidationConfig.php
 
 		-
-			rawMessage: Binary operation "+" between int|string and 1 results in an error.
+			rawMessage: 'Binary operation "+" between int<0, max>|string and 1 results in an error.'
 			identifier: binaryOp.invalid
 			count: 1
 			path: ../src/X509/CertificationPath/PathValidation/PathValidator.php
@@ -1035,6 +1053,12 @@ parameters:
 		-
 			rawMessage: 'Parameter #2 $trust_anchor of static method SpomkyLabs\Pki\X509\CertificationPath\PathValidation\ValidatorState::initialize() expects SpomkyLabs\Pki\X509\Certificate\Certificate, SpomkyLabs\Pki\X509\Certificate\Certificate|null given.'
 			identifier: argument.type
+			count: 1
+			path: ../src/X509/CertificationPath/PathValidation/PathValidator.php
+
+		-
+			rawMessage: 'Property SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidator::$trustAnchor (SpomkyLabs\Pki\X509\Certificate\Certificate|null) is never assigned null so it can be removed from the property type.'
+			identifier: property.unusedType
 			count: 1
 			path: ../src/X509/CertificationPath/PathValidation/PathValidator.php
 
@@ -1151,6 +1175,12 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../src/X509/GeneralName/IPAddress.php
+
+		-
+			rawMessage: 'Parameter #2 $array of function implode expects array<string>, array given.'
+			identifier: argument.type
+			count: 3
+			path: ../src/X509/GeneralName/IPv4Address.php
 
 		-
 			rawMessage: 'Parameter #1 $words of static method SpomkyLabs\Pki\X509\GeneralName\IPv6Address::wordsToIPv6String() expects array<int>, array given.'
