@@ -21,3 +21,9 @@
 
 # sandbox
 /demo/
+
+# QA tools (castor and the phpqa image)
+/.castor.stub.php
+/.ci-tools/coverage/
+/infection.txt
+/tmp-phpqa/
