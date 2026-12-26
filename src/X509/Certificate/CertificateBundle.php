@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\X509\Certificate;
 
 use ArrayIterator;
+use function count;
 use Countable;
 use IteratorAggregate;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoEncoding\PEMBundle;
-use function count;
 
 /**
  * Implements a list of certificates.
@@ -175,9 +175,7 @@ final class CertificateBundle implements Countable, IteratorAggregate
             $this->keyIdMap = [];
             foreach ($this->certs as $cert) {
                 $id = self::_getCertKeyId($cert);
-                if (! isset($this->keyIdMap[$id])) {
-                    $this->keyIdMap[$id] = [];
-                }
+                $this->keyIdMap[$id] ??= [];
                 array_push($this->keyIdMap[$id], $cert);
             }
         }

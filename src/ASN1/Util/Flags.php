@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\ASN1\Util;
 
-use Brick\Math\BigInteger;
-use OutOfBoundsException;
-use RuntimeException;
-use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
 use function assert;
+use Brick\Math\BigInteger;
 use function count;
 use function is_array;
 use function ord;
+use OutOfBoundsException;
+use RuntimeException;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
 
 /**
  * Class to handle a bit string as a field of flags.
@@ -25,7 +25,6 @@ final class Flags
     private string $_flags;
 
     /**
-     * @param BigInteger|int|string $flags Flags
      * @param int $_width The number of flags. If width is larger than
      * number of bits in $flags, zeroes are prepended
      * to flag field.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\Test\X509\Unit\CertificationPath;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use LogicException;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
@@ -43,7 +44,9 @@ final class CertificationPathValidationTest extends TestCase
     #[Test]
     public function validateDefault(): PathValidationResult
     {
-        $result = self::$_path->validate(PathValidationConfig::defaultConfig());
+        $config = PathValidationConfig::defaultConfig()
+            ->withDateTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')));
+        $result = self::$_path->validate($config);
         static::assertInstanceOf(PathValidationResult::class, $result);
         return $result;
     }
@@ -59,7 +62,7 @@ final class CertificationPathValidationTest extends TestCase
     #[Test]
     public function validateExpired()
     {
-        $config = PathValidationConfig::defaultConfig()->withDateTime(new DateTimeImmutable('2026-01-03'));
+        $config = PathValidationConfig::defaultConfig()->withDateTime(new DateTimeImmutable('2026-01-03', new DateTimeZone('UTC')));
         $this->expectException(PathValidationException::class);
         self::$_path->validate($config);
     }
@@ -67,7 +70,7 @@ final class CertificationPathValidationTest extends TestCase
     #[Test]
     public function validateNotBeforeFail()
     {
-        $config = PathValidationConfig::defaultConfig()->withDateTime(new DateTimeImmutable('2015-12-31'));
+        $config = PathValidationConfig::defaultConfig()->withDateTime(new DateTimeImmutable('2015-12-31', new DateTimeZone('UTC')));
         $this->expectException(PathValidationException::class);
         self::$_path->validate($config);
     }
@@ -75,8 +78,11 @@ final class CertificationPathValidationTest extends TestCase
     #[Test]
     public function validatePathLengthFail()
     {
-        $config = PathValidationConfig::defaultConfig()->withMaxLength(0);
+        $config = PathValidationConfig::defaultConfig()
+            ->withDateTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')))
+            ->withMaxLength(0);
         $this->expectException(PathValidationException::class);
+        $this->expectExceptionMessage('Certification path length exceeded.');
         self::$_path->validate($config);
     }
 
@@ -90,7 +96,9 @@ final class CertificationPathValidationTest extends TestCase
     #[Test]
     public function explicitTrustAnchor()
     {
-        $config = PathValidationConfig::defaultConfig()->withTrustAnchor(self::$_path->certificates()[0]);
+        $config = PathValidationConfig::defaultConfig()
+            ->withTrustAnchor(self::$_path->certificates()[0])
+            ->withDateTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')));
         $validator = PathValidator::create(Crypto::getDefault(), $config, ...self::$_path->certificates());
         static::assertInstanceOf(PathValidationResult::class, $validator->validate());
     }
@@ -100,7 +108,9 @@ final class CertificationPathValidationTest extends TestCase
     {
         $trustAnchor = self::$_path->certificates()[1];
         $certs = [self::$_path->certificates()[2]];
-        $config = PathValidationConfig::defaultConfig()->withTrustAnchor($trustAnchor);
+        $config = PathValidationConfig::defaultConfig()
+            ->withTrustAnchor($trustAnchor)
+            ->withDateTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')));
         $validator = PathValidator::create(Crypto::getDefault(), $config, ...$certs);
         static::assertInstanceOf(PathValidationResult::class, $validator->validate());
     }
