@@ -4,9 +4,14 @@ on:
   schedule:
     - cron: '0 0 * * *'
 
+permissions: {}
+
 jobs:
   lock:
     runs-on: ubuntu-latest
+    # Only issues are processed (process-only), so the job comments on, labels and locks issues and nothing else.
+    permissions:
+      issues: write
     steps:
       - uses: dessant/lock-threads@v6
         with:

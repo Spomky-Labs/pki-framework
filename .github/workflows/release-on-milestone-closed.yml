@@ -17,10 +17,18 @@ on:
     types:
       - "closed"
 
+permissions: {}
+
 jobs:
   release:
     name: "Release"
     runs-on: ubuntu-latest
+    # GITHUB_TOKEN pushes the merge-up branch and the changelog bump, opens the merge-up pull request and creates
+    # the next milestones. The steps given ORGANIZATION_ADMIN_TOKEN are not bound by these permissions.
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
 
     steps:
       - name: "Checkout"
