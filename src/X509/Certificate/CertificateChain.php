@@ -101,7 +101,7 @@ final class CertificateChain implements Countable, IteratorAggregate
      */
     public function toPEMString(): string
     {
-        return implode("\n", array_map(static fn (Certificate $cert) => $cert->toPEM()->string(), $this->certs));
+        return implode("\n", array_map(static fn (Certificate $cert): string => $cert->toPEM()->string(), $this->certs));
     }
 
     /**

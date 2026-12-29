@@ -96,7 +96,7 @@ final class PolicyTreeTest extends TestCase
         $tree = PolicyTree::create($root);
 
         static::assertSame([PolicyInformation::OID_ANY_POLICY], array_map(
-            static fn (PolicyInformation $policy) => $policy->oid(),
+            static fn (PolicyInformation $policy): string => $policy->oid(),
             $tree->anchorDomainPolicies(1)
         ));
         static::assertSame([], $tree->anchorDomainPolicies(2));

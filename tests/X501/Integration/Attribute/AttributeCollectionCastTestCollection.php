@@ -17,7 +17,7 @@ final class AttributeCollectionCastTestCollection extends SequenceOfAttributes
      */
     public static function fromAttributeValues(AttributeValue ...$values): static
     {
-        return static::create(...array_map(fn (AttributeValue $value) => $value->toAttribute(), $values));
+        return static::create(...array_map(fn (AttributeValue $value): Attribute => $value->toAttribute(), $values));
     }
 
     protected static function _castAttributeValues(Attribute $attribute): Attribute

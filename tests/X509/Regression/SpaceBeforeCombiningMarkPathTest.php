@@ -88,7 +88,7 @@ final class SpaceBeforeCombiningMarkPathTest extends TestCase
             ->sign(SHA256WithRSAEncryptionAlgorithmIdentifier::create(), self::$rootKey);
 
         [$path, $notices] = self::collect(
-            static fn () => CertificationPath::toTarget($leaf, CertificateBundle::create($ca))
+            static fn (): CertificationPath => CertificationPath::toTarget($leaf, CertificateBundle::create($ca))
         );
         static::assertCount(2, $path);
         static::assertSame([self::NOTICE], array_unique($notices));
@@ -109,13 +109,13 @@ final class SpaceBeforeCombiningMarkPathTest extends TestCase
             self::$rootKey
         );
 
-        static::assertSame([true, [self::NOTICE]], self::collect(static fn () => $ca->isSelfIssued()));
+        static::assertSame([true, [self::NOTICE]], self::collect(static fn (): bool => $ca->isSelfIssued()));
     }
 
     #[Test]
     public function aPermittedSubtreeStillAcceptsTheNameWithANotice(): void
     {
-        [$result, $notices] = self::collect(fn () => $this->validate(
+        [$result, $notices] = self::collect(fn (): PathValidationResult => $this->validate(
             NameConstraintsExtension::create(true, self::subtrees(self::dn(self::SPELLING))),
             self::dn(self::OTHER_SPELLING, 'leaf')
         ));
@@ -127,7 +127,7 @@ final class SpaceBeforeCombiningMarkPathTest extends TestCase
     #[Test]
     public function anExcludedSubtreeStillRefusesTheNameWithANotice(): void
     {
-        [$result, $notices] = self::collect(fn () => $this->validate(
+        [$result, $notices] = self::collect(fn (): PathValidationResult => $this->validate(
             NameConstraintsExtension::create(true, null, self::subtrees(self::dn(self::SPELLING))),
             self::dn(self::OTHER_SPELLING, 'leaf')
         ));
@@ -140,7 +140,7 @@ final class SpaceBeforeCombiningMarkPathTest extends TestCase
     #[Test]
     public function theSameSpellingIsSilent(): void
     {
-        [$result, $notices] = self::collect(fn () => $this->validate(
+        [$result, $notices] = self::collect(fn (): PathValidationResult => $this->validate(
             NameConstraintsExtension::create(true, self::subtrees(self::dn(self::SPELLING))),
             self::dn(self::SPELLING, 'leaf')
         ));
@@ -158,18 +158,18 @@ final class SpaceBeforeCombiningMarkPathTest extends TestCase
 
         static::assertSame(
             [true, [self::NOTICE]],
-            self::collect(static fn () => NameConstraintsMatcher::matches($subtree, $within))
+            self::collect(static fn (): bool => NameConstraintsMatcher::matches($subtree, $within))
         );
         static::assertSame(
             [false, []],
-            self::collect(static fn () => NameConstraintsMatcher::matches($subtree, $outside))
+            self::collect(static fn (): bool => NameConstraintsMatcher::matches($subtree, $outside))
         );
     }
 
     #[Test]
     public function aPermittedSubtreeThatDiffersInAnotherRdnRefusesTheNameSilently(): void
     {
-        [$result, $notices] = self::collect(fn () => $this->validate(
+        [$result, $notices] = self::collect(fn (): PathValidationResult => $this->validate(
             NameConstraintsExtension::create(true, self::subtrees(self::ou(self::SPELLING, 'A'))),
             self::ou(self::OTHER_SPELLING, 'B', 'leaf')
         ));
@@ -182,7 +182,7 @@ final class SpaceBeforeCombiningMarkPathTest extends TestCase
     #[Test]
     public function anExcludedSubtreeThatDiffersInAnotherRdnAcceptsTheNameSilently(): void
     {
-        [$result, $notices] = self::collect(fn () => $this->validate(
+        [$result, $notices] = self::collect(fn (): PathValidationResult => $this->validate(
             NameConstraintsExtension::create(true, null, self::subtrees(self::ou(self::SPELLING, 'A'))),
             self::ou(self::OTHER_SPELLING, 'B', 'leaf')
         ));

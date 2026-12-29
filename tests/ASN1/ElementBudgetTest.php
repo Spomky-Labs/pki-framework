@@ -34,6 +34,7 @@ use SpomkyLabs\Pki\ASN1\Type\Tagged\DERTaggedType;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ExplicitlyTaggedType;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
 use SpomkyLabs\Pki\ASN1\Type\TaggedType;
+use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
 use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
@@ -71,7 +72,7 @@ final class ElementBudgetTest extends TestCase
     public function anInputWithinTheDefaultIsDecodedWithoutNotice(): void
     {
         [$sequence, $notices] = self::collectNotices(
-            static fn () => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS - 1))
+            static fn (): Sequence => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS - 1))
         );
 
         static::assertCount(Element::DEFAULT_MAX_ELEMENTS - 1, $sequence);
@@ -82,7 +83,7 @@ final class ElementBudgetTest extends TestCase
     public function anInputBeyondTheDefaultIsDecodedWithOneNotice(): void
     {
         [$sequence, $notices] = self::collectNotices(
-            static fn () => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS))
+            static fn (): Sequence => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS))
         );
 
         static::assertCount(Element::DEFAULT_MAX_ELEMENTS, $sequence);
@@ -94,7 +95,7 @@ final class ElementBudgetTest extends TestCase
     {
         Element::setMaxElements(PHP_INT_MAX);
         [$sequence, $notices] = self::collectNotices(
-            static fn () => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS + 1))
+            static fn (): Sequence => Sequence::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS + 1))
         );
 
         static::assertCount(Element::DEFAULT_MAX_ELEMENTS + 1, $sequence);
@@ -332,9 +333,9 @@ final class ElementBudgetTest extends TestCase
             self::tlv(0xA0, str_repeat("\x05\x00", 10)) . self::tlv(0xA1, self::tlv(0x30, str_repeat("\x05\x00", 10)))
         );
         $decodings = [
-            static fn (Sequence $seq) => $seq->getTagged(0)
+            static fn (Sequence $seq): UnspecifiedType => $seq->getTagged(0)
                 ->asImplicit(Element::TYPE_SEQUENCE),
-            static fn (Sequence $seq) => $seq->getTagged(1)
+            static fn (Sequence $seq): UnspecifiedType => $seq->getTagged(1)
                 ->asExplicit(),
         ];
         [$first, $last] = $implicitFirst ? $decodings : [$decodings[1], $decodings[0]];
@@ -359,10 +360,10 @@ final class ElementBudgetTest extends TestCase
     {
         $explicit = self::tlv(0x30, self::tlv(0xA0, self::tlv(0xA1, self::tlv(0x30, str_repeat("\x05\x00", 10)))));
         $implicit = self::tlv(0x30, self::tlv(0xA0, self::tlv(0xA1, str_repeat("\x05\x00", 10))));
-        $decodeExplicit = static fn () => self::firstTagged($explicit)->asExplicit()
+        $decodeExplicit = static fn (): UnspecifiedType => self::firstTagged($explicit)->asExplicit()
             ->asTagged()
             ->asExplicit();
-        $decodeImplicit = static fn () => self::firstTagged($implicit)->asImplicit(Element::TYPE_SEQUENCE)
+        $decodeImplicit = static fn (): UnspecifiedType => self::firstTagged($implicit)->asImplicit(Element::TYPE_SEQUENCE)
             ->asSequence()
             ->getTagged(1)
             ->asImplicit(Element::TYPE_SEQUENCE);
@@ -457,34 +458,34 @@ final class ElementBudgetTest extends TestCase
         $implicit = self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", 20)));
         $explicit = self::tlv(0x30, self::tlv(0xA0, self::tlv(0x30, str_repeat("\x05\x00", 20))));
         yield 'budget exceeded by the input' => [
-            static fn () => Element::fromDER(self::flatSequence(30)),
+            static fn (): Element => Element::fromDER(self::flatSequence(30)),
             21,
         ];
         yield 'budget exceeded by an explicit content' => [
-            static fn () => self::firstTagged($explicit)->asExplicit(),
+            static fn (): UnspecifiedType => self::firstTagged($explicit)->asExplicit(),
             21,
         ];
         yield 'budget exceeded by an implicit content' => [
-            static fn () => self::firstTagged($implicit)->asImplicit(Element::TYPE_SEQUENCE),
+            static fn (): UnspecifiedType => self::firstTagged($implicit)->asImplicit(Element::TYPE_SEQUENCE),
             21,
         ];
         yield 'malformed implicit content' => [
-            static fn () => self::firstTagged(self::tlv(0x30, "\x80\x01\x05"))->asImplicit(Element::TYPE_NULL),
+            static fn (): UnspecifiedType => self::firstTagged(self::tlv(0x30, "\x80\x01\x05"))->asImplicit(Element::TYPE_NULL),
             21,
         ];
         yield 'malformed explicit content' => [
-            static fn () => self::firstTagged(self::tlv(0x30, "\xa0\x03\x30\x05\x05"))->asExplicit(),
+            static fn (): UnspecifiedType => self::firstTagged(self::tlv(0x30, "\xa0\x03\x30\x05\x05"))->asExplicit(),
             21,
         ];
         yield 'a deprecation handler that throws, in the input' => [
             static fn () => self::throwingHandler(
-                static fn () => Element::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS))
+                static fn (): Element => Element::fromDER(self::flatSequence(Element::DEFAULT_MAX_ELEMENTS))
             ),
             null,
         ];
         yield 'a deprecation handler that throws, in an explicit content' => [
             static fn () => self::throwingHandler(
-                static fn () => self::firstTagged(
+                static fn (): UnspecifiedType => self::firstTagged(
                     self::tlv(0x30, self::tlv(0xA0, self::flatSequence(Element::DEFAULT_MAX_ELEMENTS)))
                 )->asExplicit()
             ),
@@ -492,7 +493,7 @@ final class ElementBudgetTest extends TestCase
         ];
         yield 'a deprecation handler that throws, in an implicit content' => [
             static fn () => self::throwingHandler(
-                static fn () => self::firstTagged(
+                static fn (): UnspecifiedType => self::firstTagged(
                     self::tlv(0x30, self::tlv(0xA0, str_repeat("\x05\x00", Element::DEFAULT_MAX_ELEMENTS)))
                 )->asImplicit(Element::TYPE_SEQUENCE)
             ),
@@ -744,14 +745,14 @@ final class ElementBudgetTest extends TestCase
     public static function entryPoints(): iterable
     {
         yield 'Element::fromDER()' => [
-            static fn (string $der) => Element::fromDER($der),
+            static fn (string $der): Element => Element::fromDER($der),
         ];
         yield 'Certificate::fromDER()' => [Certificate::fromDER(...)];
         yield 'Certificate::fromPEM()' => [
-            static fn (string $der) => Certificate::fromPEM(PEM::fromString(self::pem('CERTIFICATE', $der))),
+            static fn (string $der): Certificate => Certificate::fromPEM(PEM::fromString(self::pem('CERTIFICATE', $der))),
         ];
         yield 'CertificationRequest::fromPEM()' => [
-            static fn (string $der) => CertificationRequest::fromPEM(
+            static fn (string $der): CertificationRequest => CertificationRequest::fromPEM(
                 PEM::fromString(self::pem('CERTIFICATE REQUEST', $der))
             ),
         ];

@@ -30,6 +30,7 @@ use SpomkyLabs\Pki\CryptoEncoding\PEM;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifierFactory;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\ECPublicKeyAlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKey;
 use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
@@ -267,7 +268,7 @@ final class DecoderExceptionContractTest extends TestCase
                     'subjectPublicKeyInfo' => $inKey,
                     'signatureAlgorithm' => $inSignature,
                 ] as $field => $der) {
-                    $escaped = self::offContract(static fn () => Certificate::fromDER($der->toDER()));
+                    $escaped = self::offContract(static fn (): Certificate => Certificate::fromDER($der->toDER()));
                     if ($escaped !== null) {
                         $offContract[sprintf('%s %s in %s', $oid, $shape, $field)] = $escaped;
                     }
@@ -310,7 +311,7 @@ final class DecoderExceptionContractTest extends TestCase
                     ->withReplaced(1, $algo)
                     ->withReplaced(2, BitString::create($value))
                     ->toDER();
-                $escaped = self::offContract(static fn () => Certificate::fromDER($der));
+                $escaped = self::offContract(static fn (): Certificate => Certificate::fromDER($der));
                 if ($escaped !== null) {
                     $offContract[sprintf('signature %s, %s', $oid, $name)] = $escaped;
                 }
@@ -330,7 +331,7 @@ final class DecoderExceptionContractTest extends TestCase
                     $tbs->withReplaced(6, Sequence::create($algo, BitString::create($value)))
                 )->toDER();
                 $escaped = self::offContract(
-                    static fn () => Certificate::fromDER($der)->tbsCertificate()
+                    static fn (): PublicKey => Certificate::fromDER($der)->tbsCertificate()
                         ->subjectPublicKeyInfo()
                         ->publicKey()
                 );

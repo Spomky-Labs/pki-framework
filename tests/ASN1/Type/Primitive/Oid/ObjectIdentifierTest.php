@@ -135,7 +135,7 @@ final class ObjectIdentifierTest extends TestCase
     public static function oidProvider()
     {
         return array_map(
-            fn ($x) => [$x],
+            fn ($x): array => [$x],
             ['0.0', '0.1', '1.0', '0.0.0', '0.39', '1.39', '2.39', '2.40', '2.999999', '2.99999.1']
         );
     }

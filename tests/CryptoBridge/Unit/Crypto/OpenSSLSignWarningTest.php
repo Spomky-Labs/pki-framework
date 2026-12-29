@@ -26,10 +26,13 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA256WithRSAEncryp
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKey;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\RSA\RSAPrivateKey;
+use SpomkyLabs\Pki\CryptoTypes\Signature\Signature;
 use SpomkyLabs\Pki\X501\ASN1\Name;
 use SpomkyLabs\Pki\X509\AttributeCertificate\AttributeCertificate;
+use SpomkyLabs\Pki\X509\Certificate\Certificate;
 use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Validity;
+use SpomkyLabs\Pki\X509\CertificationRequest\CertificationRequest;
 use SpomkyLabs\Pki\X509\CertificationRequest\CertificationRequestInfo;
 use function sprintf;
 use function strlen;
@@ -90,7 +93,7 @@ final class OpenSSLSignWarningTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Failed to load the private key');
-        self::underErrorExceptionHandler(static fn () => (new OpenSSLCrypto())->sign('', $key, $algo));
+        self::underErrorExceptionHandler(static fn (): Signature => (new OpenSSLCrypto())->sign('', $key, $algo));
     }
 
     /**
@@ -110,17 +113,17 @@ final class OpenSSLSignWarningTest extends TestCase
         $key = self::unloadablePrivateKey('rsa');
         $algo = SHA256WithRSAEncryptionAlgorithmIdentifier::create();
         $sign = match ($signer) {
-            'certificate' => static fn () => TBSCertificate::create(
+            'certificate' => static fn (): Certificate => TBSCertificate::create(
                 Name::fromString('cn=subject'),
                 self::privateKey('rsa')->publicKeyInfo(),
                 Name::fromString('cn=issuer'),
                 Validity::fromStrings('now - 1 hour', 'now + 1 hour')
             )->sign($algo, $key),
-            'request' => static fn () => CertificationRequestInfo::create(
+            'request' => static fn (): CertificationRequest => CertificationRequestInfo::create(
                 Name::fromString('cn=subject'),
                 self::privateKey('rsa')->publicKeyInfo()
             )->sign($algo, $key),
-            default => static fn () => AttributeCertificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ac/acme-ac.pem'))
+            default => static fn (): AttributeCertificate => AttributeCertificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/ac/acme-ac.pem'))
                 ->acinfo()
                 ->sign($algo, $key),
         };
@@ -142,7 +145,7 @@ final class OpenSSLSignWarningTest extends TestCase
         $key = self::privateKey($type);
         $algo = self::signatureAlgorithm($type);
 
-        $signature = self::underErrorExceptionHandler(static fn () => $crypto->sign('', $key, $algo));
+        $signature = self::underErrorExceptionHandler(static fn (): Signature => $crypto->sign('', $key, $algo));
 
         if ($type === 'rsa' || $type === 'ec') {
             static::assertTrue($crypto->verify('', $signature, $key->publicKeyInfo(), $algo));
@@ -163,7 +166,7 @@ final class OpenSSLSignWarningTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('openssl_sign() failed');
-        self::underErrorExceptionHandler(static fn () => (new OpenSSLCrypto())->sign('', $key, $algo));
+        self::underErrorExceptionHandler(static fn (): Signature => (new OpenSSLCrypto())->sign('', $key, $algo));
     }
 
     #[Test]
@@ -174,7 +177,7 @@ final class OpenSSLSignWarningTest extends TestCase
 
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Digest method');
-        self::underErrorExceptionHandler(static fn () => (new OpenSSLCrypto())->sign('', $key, $algo));
+        self::underErrorExceptionHandler(static fn (): Signature => (new OpenSSLCrypto())->sign('', $key, $algo));
     }
 
     /**

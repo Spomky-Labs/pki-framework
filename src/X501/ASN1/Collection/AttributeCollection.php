@@ -77,7 +77,7 @@ abstract class AttributeCollection implements Countable, IteratorAggregate
     public function allOf(string $name): array
     {
         $oid = AttributeType::attrNameToOID($name);
-        return array_values(array_filter($this->_attributes, fn (Attribute $attr) => $attr->oid() === $oid));
+        return array_values(array_filter($this->_attributes, fn (Attribute $attr): bool => $attr->oid() === $oid));
     }
 
     /**
@@ -113,7 +113,7 @@ abstract class AttributeCollection implements Countable, IteratorAggregate
      */
     public function withUnique(Attribute $attr): static
     {
-        $attribs = array_values(array_filter($this->_attributes, fn (Attribute $a) => $a->oid() !== $attr->oid()));
+        $attribs = array_values(array_filter($this->_attributes, fn (Attribute $a): bool => $a->oid() !== $attr->oid()));
         $attribs[] = $attr;
         $obj = clone $this;
         $obj->_attributes = $attribs;
@@ -164,7 +164,7 @@ abstract class AttributeCollection implements Countable, IteratorAggregate
     protected static function _fromASN1Structure(Structure $struct): static
     {
         return static::create(...array_map(
-            static fn (UnspecifiedType $el) => static::_castAttributeValues(
+            static fn (UnspecifiedType $el): Attribute => static::_castAttributeValues(
                 Attribute::fromASN1($el->asSequence())
             ),
             $struct->elements()

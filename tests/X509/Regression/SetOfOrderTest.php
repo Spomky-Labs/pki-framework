@@ -66,7 +66,7 @@ final class SetOfOrderTest extends TestCase
     #[Test]
     public function aSetOfIsNotCheckedByTheASN1Decoder(): void
     {
-        [$set, $notices] = self::decode(static fn () => Set::fromDER(hex2bin('3106020102020101')));
+        [$set, $notices] = self::decode(static fn (): Set => Set::fromDER(hex2bin('3106020102020101')));
 
         static::assertSame(2, $set->at(0)->asInteger()->intNumber());
         static::assertSame([], $notices);
@@ -77,7 +77,7 @@ final class SetOfOrderTest extends TestCase
     {
         $der = self::singleRdn(self::cn('b'), self::cn('a'));
 
-        [$name, $notices] = self::decode(static fn () => Name::fromASN1($der));
+        [$name, $notices] = self::decode(static fn (): Name => Name::fromASN1($der));
 
         static::assertSame('cn=b+cn=a', $name->toString());
         static::assertSame([self::notice(self::RDN)], $notices);
@@ -97,7 +97,7 @@ final class SetOfOrderTest extends TestCase
             Set::create(self::ou('x'), self::cn('d'))
         );
 
-        [, $notices] = self::decode(static fn () => Name::fromASN1($der));
+        [, $notices] = self::decode(static fn (): Name => Name::fromASN1($der));
 
         static::assertSame([self::notice(self::RDN), self::notice(self::RDN)], $notices);
     }
@@ -107,7 +107,7 @@ final class SetOfOrderTest extends TestCase
     {
         $der = self::singleRdn(self::cn('c'), self::cn('b'), self::cn('a'));
 
-        [, $notices] = self::decode(static fn () => Name::fromASN1($der));
+        [, $notices] = self::decode(static fn (): Name => Name::fromASN1($der));
 
         static::assertSame([self::notice(self::RDN)], $notices);
     }
@@ -117,7 +117,7 @@ final class SetOfOrderTest extends TestCase
     {
         $der = self::singleRdn(self::cn('a'), self::cn('b'));
 
-        [$name, $notices] = self::decode(static fn () => Name::fromASN1($der));
+        [$name, $notices] = self::decode(static fn (): Name => Name::fromASN1($der));
 
         static::assertSame('cn=a+cn=b', $name->toString());
         static::assertSame([], $notices);
@@ -128,7 +128,7 @@ final class SetOfOrderTest extends TestCase
     {
         $der = self::singleRdn(self::cn('a'), self::cn('a'));
 
-        [, $notices] = self::decode(static fn () => Name::fromASN1($der));
+        [, $notices] = self::decode(static fn (): Name => Name::fromASN1($der));
 
         static::assertSame([], $notices);
     }
@@ -138,7 +138,7 @@ final class SetOfOrderTest extends TestCase
     {
         $der = Name::fromString('ou=x+cn=b+cn=a,o=y')->toASN1()->toDER();
 
-        [, $notices] = self::decode(static fn () => Name::fromASN1(Sequence::fromDER($der)));
+        [, $notices] = self::decode(static fn (): Name => Name::fromASN1(Sequence::fromDER($der)));
 
         static::assertSame([], $notices);
     }
@@ -167,7 +167,7 @@ final class SetOfOrderTest extends TestCase
     {
         $subject = self::singleRdn(self::cn('b'), self::cn('a'));
 
-        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER(self::certificate($subject)));
+        [$cert, $notices] = self::decode(static fn (): Certificate => Certificate::fromDER(self::certificate($subject)));
 
         static::assertSame('cn=b+cn=a', $cert->tbsCertificate()->subject()->toString());
         static::assertSame([self::notice(self::RDN)], $notices);
@@ -183,7 +183,7 @@ final class SetOfOrderTest extends TestCase
             )))
         );
 
-        [$ext, $notices] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.31', $value)));
+        [$ext, $notices] = self::decode(static fn (): Extension => Extension::fromASN1(self::extension('2.5.29.31', $value)));
 
         static::assertInstanceOf(CRLDistributionPointsExtension::class, $ext);
         static::assertSame('cn=b+cn=a', $ext->distributionPoints()[0]->relativeName()->rdn()->toString());
@@ -197,7 +197,7 @@ final class SetOfOrderTest extends TestCase
             self::encodedAttribute('2.5.4.20', PrintableString::create('2'), PrintableString::create('1'))
         );
 
-        [$ext, $notices] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.9', $value)));
+        [$ext, $notices] = self::decode(static fn (): Extension => Extension::fromASN1(self::extension('2.5.29.9', $value)));
 
         static::assertInstanceOf(SubjectDirectoryAttributesExtension::class, $ext);
         static::assertCount(2, $ext->firstOf('2.5.4.20'));
@@ -214,7 +214,7 @@ final class SetOfOrderTest extends TestCase
             self::encodedAttribute('2.5.4.20', PrintableString::create('1'), PrintableString::create('2'))
         );
 
-        [, $notices] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.9', $value)));
+        [, $notices] = self::decode(static fn (): Extension => Extension::fromASN1(self::extension('2.5.29.9', $value)));
 
         static::assertSame([], $notices);
     }
@@ -228,7 +228,7 @@ final class SetOfOrderTest extends TestCase
         );
 
         [$csr, $notices] = self::decode(
-            static fn () => CertificationRequest::fromDER(self::certificationRequest($attributes))
+            static fn (): CertificationRequest => CertificationRequest::fromDER(self::certificationRequest($attributes))
         );
 
         static::assertCount(2, $csr->certificationRequestInfo()->attributes());
@@ -243,7 +243,7 @@ final class SetOfOrderTest extends TestCase
         );
 
         [$csr, $notices] = self::decode(
-            static fn () => CertificationRequest::fromDER(self::certificationRequest($attributes))
+            static fn (): CertificationRequest => CertificationRequest::fromDER(self::certificationRequest($attributes))
         );
 
         static::assertCount(
@@ -268,7 +268,7 @@ final class SetOfOrderTest extends TestCase
             ));
         $der = self::signed($info->toASN1(), self::key());
 
-        [, $notices] = self::decode(static fn () => CertificationRequest::fromDER($der));
+        [, $notices] = self::decode(static fn (): CertificationRequest => CertificationRequest::fromDER($der));
 
         static::assertSame([], $notices);
     }
@@ -283,7 +283,7 @@ final class SetOfOrderTest extends TestCase
         );
 
         [$ac, $notices] = self::decode(
-            static fn () => AttributeCertificate::fromDER(self::signed($info, self::key()))
+            static fn (): AttributeCertificate => AttributeCertificate::fromDER(self::signed($info, self::key()))
         );
 
         static::assertCount(2, $ac->acinfo()->attributes()->firstOf('1.2.3.4'));
@@ -298,7 +298,7 @@ final class SetOfOrderTest extends TestCase
         ));
         $der = self::signed($info->toASN1(), self::key());
 
-        [, $notices] = self::decode(static fn () => AttributeCertificate::fromDER($der));
+        [, $notices] = self::decode(static fn (): AttributeCertificate => AttributeCertificate::fromDER($der));
 
         static::assertSame([], $notices);
     }
@@ -317,7 +317,7 @@ final class SetOfOrderTest extends TestCase
             ))
         )->toDER();
 
-        [$key, $notices] = self::decode(static fn () => OneAsymmetricKey::fromDER($der));
+        [$key, $notices] = self::decode(static fn (): OneAsymmetricKey => OneAsymmetricKey::fromDER($der));
 
         static::assertCount(2, $key->attributes());
         static::assertSame([], $notices);
@@ -388,7 +388,7 @@ final class SetOfOrderTest extends TestCase
     {
         return Attribute::create(
             AttributeType::create($oid),
-            ...array_map(static fn (Element $value) => UnknownAttributeValue::create($oid, $value), $values)
+            ...array_map(static fn (Element $value): UnknownAttributeValue => UnknownAttributeValue::create($oid, $value), $values)
         );
     }
 

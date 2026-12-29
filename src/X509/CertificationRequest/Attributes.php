@@ -40,7 +40,7 @@ final class Attributes extends SetOfAttributes
      */
     public static function fromASN1(Set $set): static
     {
-        $attributes = ElementBudget::share(static fn () => parent::fromASN1($set));
+        $attributes = ElementBudget::share(static fn (): static => parent::fromASN1($set));
         SetOfOrder::check($set, 'attributes in a certification request');
         SetOfOrder::checkAttributeValues($set, 'a certification request');
 
@@ -54,7 +54,7 @@ final class Attributes extends SetOfAttributes
      */
     public static function fromAttributeValues(AttributeValue ...$values): static
     {
-        return static::create(...array_map(static fn (AttributeValue $value) => $value->toAttribute(), $values));
+        return static::create(...array_map(static fn (AttributeValue $value): Attribute => $value->toAttribute(), $values));
     }
 
     /**

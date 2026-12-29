@@ -41,7 +41,7 @@ final class NoticeReference
     {
         $org = DisplayText::fromASN1($seq->at(0)->asString());
         $numbers = array_map(
-            static fn (UnspecifiedType $el) => $el->asInteger()
+            static fn (UnspecifiedType $el): int => $el->asInteger()
                 ->intNumber(),
             $seq->at(1)
                 ->asSequence()

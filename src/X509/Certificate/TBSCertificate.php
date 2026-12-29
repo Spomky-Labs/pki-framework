@@ -299,7 +299,7 @@ final class TBSCertificate
                         . 'deprecated and will stop copying anything in the next major release. %s '
                         . 'were taken from the request. Pass the OIDs to copy as the second argument of '
                         . 'fromCSR(), or pass null explicitly to keep the current behaviour.',
-                        implode(', ', array_map(static fn (Extension $e) => $e->oid(), $accepted))
+                        implode(', ', array_map(static fn (Extension $e): string => $e->oid(), $accepted))
                     ), E_USER_DEPRECATED);
                 }
                 $tbs_cert = $tbs_cert->withExtensions(Extensions::create(...$accepted));

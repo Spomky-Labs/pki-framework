@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\Test\X509\Regression;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA256WithRSAEncryptionAlgorithmIdentifier;
@@ -98,7 +99,7 @@ final class DuplicateExtensionTest extends TestCase
 
         // Append an extensions SEQUENCE carrying the same OID twice to the encoded acinfo.
         $elements = array_map(
-            static fn (UnspecifiedType $el) => $el->asElement(),
+            static fn (UnspecifiedType $el): Element => $el->asElement(),
             $acinfo->toASN1()
                 ->elements()
         );

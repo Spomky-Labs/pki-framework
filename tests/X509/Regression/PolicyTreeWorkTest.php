@@ -165,7 +165,7 @@ final class PolicyTreeWorkTest extends TestCase
         );
         $policies = self::validate($a, $leaf)->policies();
         static::assertSame(['2.23.140.1.2.1', '1.3.6.1.4.1.44947.1.1.1'], array_map(
-            static fn (PolicyInformation $policy) => $policy->oid(),
+            static fn (PolicyInformation $policy): string => $policy->oid(),
             $policies
         ));
         static::assertCount(0, $policies[0]->qualifiers());
@@ -381,7 +381,7 @@ final class PolicyTreeWorkTest extends TestCase
      */
     private static function policyOids(PathValidationResult $result): array
     {
-        return array_map(static fn (PolicyInformation $policy) => $policy->oid(), $result->policies());
+        return array_map(static fn (PolicyInformation $policy): string => $policy->oid(), $result->policies());
     }
 
     /**
@@ -410,7 +410,7 @@ final class PolicyTreeWorkTest extends TestCase
      */
     private static function policyInformations(string $prefix, int $count): array
     {
-        return array_map(static fn (string $oid) => PolicyInformation::create($oid), self::oids($prefix, $count));
+        return array_map(static fn (string $oid): PolicyInformation => PolicyInformation::create($oid), self::oids($prefix, $count));
     }
 
     /**

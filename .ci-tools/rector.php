@@ -7,6 +7,7 @@ use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\DataProviderArrayItemsNewLinedRector;
 use Rector\PHPUnit\Set\PHPUnitSetList;
 use Rector\Set\ValueObject\SetList;
+use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\ValueObject\PhpVersion;
 
 $builder = RectorConfig::configure();
@@ -22,6 +23,7 @@ $builder->withSets([
     PHPUnitSetList::ANNOTATIONS_TO_ATTRIBUTES,
 ]);
 $builder->withPhpSets(php81: true);
+$builder->withRules([AddArrowFunctionReturnTypeRector::class]);
 $builder->withComposerBased(phpunit: true);
 $builder->withPhpVersion(PhpVersion::PHP_81);
 $builder->withPaths([

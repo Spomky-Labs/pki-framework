@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpomkyLabs\Pki\X501\ASN1\Collection;
 
+use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\X501\ASN1\Attribute;
 use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
@@ -33,7 +34,7 @@ class SetOfAttributes extends AttributeCollection
      */
     public static function fromAttributeValues(AttributeValue ...$values): static
     {
-        return static::create(...array_map(static fn (AttributeValue $value) => $value->toAttribute(), $values));
+        return static::create(...array_map(static fn (AttributeValue $value): Attribute => $value->toAttribute(), $values));
     }
 
     /**
@@ -41,7 +42,7 @@ class SetOfAttributes extends AttributeCollection
      */
     public function toASN1(): Set
     {
-        $set = Set::create(...array_map(static fn (Attribute $attr) => $attr->toASN1(), $this->_attributes));
+        $set = Set::create(...array_map(static fn (Attribute $attr): Sequence => $attr->toASN1(), $this->_attributes));
         return $set->sortedSetOf();
     }
 }

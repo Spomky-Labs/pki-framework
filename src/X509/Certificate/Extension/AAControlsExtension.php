@@ -148,7 +148,7 @@ final class AAControlsExtension extends Extension
                 ->asImplicit(Element::TYPE_SEQUENCE)
                 ->asSequence();
             $permitted = array_map(
-                static fn (UnspecifiedType $el) => $el->asObjectIdentifier()
+                static fn (UnspecifiedType $el): string => $el->asObjectIdentifier()
                     ->oid(),
                 $attr_seq->elements()
             );
@@ -159,7 +159,7 @@ final class AAControlsExtension extends Extension
                 ->asImplicit(Element::TYPE_SEQUENCE)
                 ->asSequence();
             $excluded = array_map(
-                static fn (UnspecifiedType $el) => $el->asObjectIdentifier()
+                static fn (UnspecifiedType $el): string => $el->asObjectIdentifier()
                     ->oid(),
                 $attr_seq->elements()
             );

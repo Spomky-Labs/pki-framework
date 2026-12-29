@@ -105,7 +105,7 @@ final class CertificateVersionFieldTest extends TestCase
     ): void {
         $der = self::certificate($version, $issuerUniqueID, $subjectUniqueID, $extensions);
 
-        [$cert, $notices] = self::collect(static fn () => Certificate::fromDER($der));
+        [$cert, $notices] = self::collect(static fn (): Certificate => Certificate::fromDER($der));
 
         $tbs = $cert->tbsCertificate();
         static::assertSame($readVersion, $tbs->version());
@@ -121,7 +121,7 @@ final class CertificateVersionFieldTest extends TestCase
         $tbs = self::tbsCertificate(null, false, false, false);
         $der = self::signed($tbs->withAppended(ExplicitlyTaggedType::create(3, Sequence::create())));
 
-        [$cert, $notices] = self::collect(static fn () => Certificate::fromDER($der));
+        [$cert, $notices] = self::collect(static fn (): Certificate => Certificate::fromDER($der));
 
         static::assertSame(TBSCertificate::VERSION_1, $cert->tbsCertificate()->version());
         static::assertCount(0, $cert->tbsCertificate()->extensions());
@@ -153,7 +153,7 @@ final class CertificateVersionFieldTest extends TestCase
     ): void {
         $der = self::certificate($version, $issuerUniqueID, $subjectUniqueID, $extensions);
 
-        [$cert, $notices] = self::collect(static fn () => Certificate::fromDER($der));
+        [$cert, $notices] = self::collect(static fn (): Certificate => Certificate::fromDER($der));
 
         static::assertSame($readVersion, $cert->tbsCertificate()->version());
         static::assertSame([], $notices);
@@ -185,7 +185,7 @@ final class CertificateVersionFieldTest extends TestCase
     #[DataProvider('withVersionProvider')]
     public function settingAnUndefinedVersionRaisesANotice(int $version, array $expectedNotices): void
     {
-        [$tbs, $notices] = self::collect(static fn () => self::base()->withVersion($version));
+        [$tbs, $notices] = self::collect(static fn (): TBSCertificate => self::base()->withVersion($version));
 
         static::assertSame($version, $tbs->version());
         static::assertSame($expectedNotices, $notices);
@@ -235,7 +235,7 @@ final class CertificateVersionFieldTest extends TestCase
         }
 
         [$cert, $notices] = self::collect(
-            static fn () => $tbs->sign(SHA256WithRSAEncryptionAlgorithmIdentifier::create(), self::key())
+            static fn (): Certificate => $tbs->sign(SHA256WithRSAEncryptionAlgorithmIdentifier::create(), self::key())
         );
 
         static::assertSame($signedVersion, $cert->tbsCertificate()->version());

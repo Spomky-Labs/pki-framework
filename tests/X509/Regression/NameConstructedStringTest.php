@@ -149,7 +149,7 @@ final class NameConstructedStringTest extends TestCase
         string $reencoded,
         array $oids
     ): void {
-        [$name, $notices] = self::decode(static fn () => Name::fromASN1(Sequence::fromDER(hex2bin($der))));
+        [$name, $notices] = self::decode(static fn (): Name => Name::fromASN1(Sequence::fromDER(hex2bin($der))));
 
         static::assertSame($string, $name->toString());
         static::assertSame($reencoded, bin2hex($name->toASN1()->toDER()));
@@ -161,7 +161,7 @@ final class NameConstructedStringTest extends TestCase
     {
         $der = hex2bin('300f310d300b06035504030c044c656166');
 
-        [$name, $notices] = self::decode(static fn () => Name::fromASN1(Sequence::fromDER($der)));
+        [$name, $notices] = self::decode(static fn (): Name => Name::fromASN1(Sequence::fromDER($der)));
 
         static::assertSame('cn=Leaf', $name->toString());
         static::assertSame([], $notices);
@@ -200,7 +200,7 @@ final class NameConstructedStringTest extends TestCase
     #[Test]
     public function aBERValueInTheStringFormOfANameIsSilent(): void
     {
-        [$name, $notices] = self::decode(static fn () => Name::fromString('cn=#2c080c024c650c026166'));
+        [$name, $notices] = self::decode(static fn (): Name => Name::fromString('cn=#2c080c024c650c026166'));
 
         static::assertSame('cn=Leaf', $name->toString());
         static::assertSame([], $notices);
@@ -212,7 +212,7 @@ final class NameConstructedStringTest extends TestCase
         $subject = Sequence::fromDER(hex2bin('30133111300f06035504032c080c024c650c026166'));
         $der = self::certificate($subject, Name::fromString('cn=Root')->toASN1(), self::$rootKey);
 
-        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER($der));
+        [$cert, $notices] = self::decode(static fn (): Certificate => Certificate::fromDER($der));
 
         static::assertSame($der, $cert->toDER());
         static::assertSame('cn=Leaf', $cert->tbsCertificate()->subject()->toString());
@@ -234,7 +234,7 @@ final class NameConstructedStringTest extends TestCase
         );
 
         [$csr, $notices] = self::decode(
-            static fn () => CertificationRequest::fromDER(self::signed($info, self::$leafKey))
+            static fn (): CertificationRequest => CertificationRequest::fromDER(self::signed($info, self::$leafKey))
         );
 
         static::assertSame('cn=Leaf', $csr->certificationRequestInfo()->subject()->toString());
@@ -249,7 +249,7 @@ final class NameConstructedStringTest extends TestCase
             Sequence::fromDER(hex2bin('30133111300f06035504032c080c024c650c026166'))
         ));
 
-        [$ext, $notices] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.17', $value)));
+        [$ext, $notices] = self::decode(static fn (): Extension => Extension::fromASN1(self::extension('2.5.29.17', $value)));
 
         static::assertInstanceOf(SubjectAlternativeNameExtension::class, $ext);
         static::assertSame('cn=Leaf', $ext->names()->firstDN()->toString());
@@ -264,7 +264,7 @@ final class NameConstructedStringTest extends TestCase
             Set::fromDER(hex2bin('3111300f06035504032c080c024c650c026166'))
         ))));
 
-        [$ext, $notices] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.31', $value)));
+        [$ext, $notices] = self::decode(static fn (): Extension => Extension::fromASN1(self::extension('2.5.29.31', $value)));
 
         static::assertInstanceOf(CRLDistributionPointsExtension::class, $ext);
         static::assertSame('cn=Leaf', $ext->distributionPoints()[0]->relativeName()->rdn()->toString());
@@ -276,7 +276,7 @@ final class NameConstructedStringTest extends TestCase
     {
         $issuer = Sequence::fromDER(hex2bin('30193117301506035504032c0e0c07506f43205375620c03204341'));
 
-        [$result, $notices] = self::decode(fn () => $this->validate(
+        [$result, $notices] = self::decode(fn (): PathValidationResult => $this->validate(
             Name::fromString('cn=PoC Sub CA'),
             null,
             $issuer,
@@ -302,7 +302,7 @@ final class NameConstructedStringTest extends TestCase
         $this->expectException(PathValidationException::class);
         $this->expectExceptionMessage("Name 'cn=Leaf,o=Victim' is within an excluded subtree.");
 
-        self::decode(fn () => $this->validate(
+        self::decode(fn (): PathValidationResult => $this->validate(
             Name::fromString('cn=Sub CA'),
             $excluded,
             Name::fromString('cn=Sub CA')->toASN1(),

@@ -119,7 +119,7 @@ final class ValidatorExceptionContractTest extends TestCase
             ->withPathValidationConfig(self::pathConfig())
             ->withEvaluationTime(new DateTimeImmutable('2026-01-01'));
 
-        $e = self::failure(static fn () => ACValidator::create(
+        $e = self::failure(static fn (): AttributeCertificate => ACValidator::create(
             self::attributeCertificate(Holder::create(IssuerSerial::fromPKC($holder))),
             $config
         )->validate());
@@ -193,7 +193,7 @@ final class ValidatorExceptionContractTest extends TestCase
         [$holderName, $issuerName] = $names($aa, $holder);
 
         $e = self::failure(
-            static fn () => self::validateAC(self::attributeCertificate($holderName, $issuerName))
+            static fn (): AttributeCertificate => self::validateAC(self::attributeCertificate($holderName, $issuerName))
         );
 
         static::assertInstanceOf(ACValidationException::class, $e);
@@ -272,7 +272,7 @@ final class ValidatorExceptionContractTest extends TestCase
         GeneralName $permitted,
         Element $address
     ): void {
-        $e = self::failure(static fn () => self::validateEmailAddress($permitted, $address));
+        $e = self::failure(static fn (): PathValidationResult => self::validateEmailAddress($permitted, $address));
 
         static::assertInstanceOf(PathValidationException::class, $e);
         static::assertStringContainsString('emailAddress', $e->getMessage());

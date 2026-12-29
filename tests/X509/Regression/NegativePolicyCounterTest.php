@@ -267,7 +267,7 @@ final class NegativePolicyCounterTest extends TestCase
 
         $result = CertificationPath::create(...$certificates)->validate(self::config($certificates[0]));
 
-        return array_map(static fn (PolicyInformation $policy) => $policy->oid(), $result->policies());
+        return array_map(static fn (PolicyInformation $policy): string => $policy->oid(), $result->policies());
     }
 
     /**
@@ -301,7 +301,7 @@ final class NegativePolicyCounterTest extends TestCase
 
         $result = CertificationPath::create(...$certificates)->validate($config);
 
-        return array_map(static fn (PolicyInformation $policy) => $policy->oid(), $result->policies());
+        return array_map(static fn (PolicyInformation $policy): string => $policy->oid(), $result->policies());
     }
 
     private static function config(Certificate $anchor): PathValidationConfig
