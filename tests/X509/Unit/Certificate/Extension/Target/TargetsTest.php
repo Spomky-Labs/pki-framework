@@ -68,28 +68,28 @@ final class TargetsTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Targets $ref, Targets $new)
+    public function recoded(Targets $ref, Targets $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function all(Targets $targets)
+    public function all(Targets $targets): void
     {
         static::assertContainsOnlyInstancesOf(Target::class, $targets->all());
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(Targets $targets)
+    public function countMethod(Targets $targets): void
     {
         static::assertCount(2, $targets);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(Targets $targets)
+    public function iterator(Targets $targets): void
     {
         $values = [];
         foreach ($targets as $target) {
@@ -100,14 +100,14 @@ final class TargetsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function hasTarget(Targets $targets)
+    public function hasTarget(Targets $targets): void
     {
         static::assertTrue($targets->hasTarget(self::$_name));
     }
 
     #[Test]
     #[Depends('create')]
-    public function hasNoTarget(Targets $targets)
+    public function hasNoTarget(Targets $targets): void
     {
         static::assertFalse($targets->hasTarget(TargetName::create(DNSName::create('nope'))));
     }

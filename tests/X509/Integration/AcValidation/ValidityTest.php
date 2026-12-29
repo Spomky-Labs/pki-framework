@@ -64,7 +64,7 @@ final class ValidityTest extends TestCase
     }
 
     #[Test]
-    public function validateBefore()
+    public function validateBefore(): void
     {
         $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath);
         $config = $config->withEvaluationTime(new DateTimeImmutable('2025-01-01 - 1 hour', new DateTimeZone('UTC')));
@@ -75,7 +75,7 @@ final class ValidityTest extends TestCase
     }
 
     #[Test]
-    public function validateAfter()
+    public function validateAfter(): void
     {
         $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath);
         $config = $config->withEvaluationTime(new DateTimeImmutable('2025-01-01 + 2 hours', new DateTimeZone('UTC')));

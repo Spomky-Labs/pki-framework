@@ -47,7 +47,7 @@ final class IPv6AddressNameTest extends TestCase
      */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag($der): void
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_IP_ADDRESS, $el->tag());
@@ -68,14 +68,14 @@ final class IPv6AddressNameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(IPAddress $ref, IPAddress $new)
+    public function recoded(IPAddress $ref, IPAddress $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iPv6(IPAddress $ip)
+    public function iPv6(IPAddress $ip): void
     {
         static::assertSame(self::ADDR, $ip->address());
     }
@@ -112,20 +112,20 @@ final class IPv6AddressNameTest extends TestCase
     #[Test]
     #[Depends('createWithMask')]
     #[Depends('decodeWithMask')]
-    public function recodedWithMask(IPAddress $ref, IPAddress $new)
+    public function recodedWithMask(IPAddress $ref, IPAddress $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createWithMask')]
-    public function mask(IPAddress $ip)
+    public function mask(IPAddress $ip): void
     {
         static::assertSame(self::MASK, $ip->mask());
     }
 
     #[Test]
-    public function invalidOctetLength()
+    public function invalidOctetLength(): void
     {
         $this->expectException(UnexpectedValueException::class);
         IPv6Address::fromOctets('');

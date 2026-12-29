@@ -49,21 +49,21 @@ final class UniqueIdentifierTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(UniqueIdentifier $ref, UniqueIdentifier $new)
+    public function recoded(UniqueIdentifier $ref, UniqueIdentifier $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(UniqueIdentifier $id)
+    public function string(UniqueIdentifier $id): void
     {
         static::assertSame(self::UID, $id->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function bitString(UniqueIdentifier $id)
+    public function bitString(UniqueIdentifier $id): void
     {
         static::assertInstanceOf(BitString::class, $id->bitString());
     }

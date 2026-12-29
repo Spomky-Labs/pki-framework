@@ -14,7 +14,7 @@ use SpomkyLabs\Pki\X501\StringPrep\CheckBidiStep;
 final class CheckBidiStepTest extends TestCase
 {
     #[Test]
-    public function apply()
+    public function apply(): void
     {
         $str = 'Test';
         $step = new CheckBidiStep();

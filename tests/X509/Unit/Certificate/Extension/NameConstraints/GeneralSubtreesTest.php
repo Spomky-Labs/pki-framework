@@ -55,28 +55,28 @@ final class GeneralSubtreesTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(GeneralSubtrees $ref, GeneralSubtrees $new)
+    public function recoded(GeneralSubtrees $ref, GeneralSubtrees $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function all(GeneralSubtrees $subtrees)
+    public function all(GeneralSubtrees $subtrees): void
     {
         static::assertContainsOnlyInstancesOf(GeneralSubtree::class, $subtrees->all());
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(GeneralSubtrees $subtrees)
+    public function countMethod(GeneralSubtrees $subtrees): void
     {
         static::assertCount(2, $subtrees);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(GeneralSubtrees $subtrees)
+    public function iterator(GeneralSubtrees $subtrees): void
     {
         $values = [];
         foreach ($subtrees as $subtree) {
@@ -86,14 +86,14 @@ final class GeneralSubtreesTest extends TestCase
     }
 
     #[Test]
-    public function decodeEmptyFail()
+    public function decodeEmptyFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         GeneralSubtrees::fromASN1(Sequence::create());
     }
 
     #[Test]
-    public function encodeEmptyFail()
+    public function encodeEmptyFail(): void
     {
         $subtrees = GeneralSubtrees::create();
         $this->expectException(LogicException::class);

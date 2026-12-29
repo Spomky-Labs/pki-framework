@@ -53,35 +53,35 @@ final class AuthorityAccessDescriptionTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AuthorityAccessDescription $ref, AuthorityAccessDescription $new)
+    public function recoded(AuthorityAccessDescription $ref, AuthorityAccessDescription $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function isOSCP(AuthorityAccessDescription $desc)
+    public function isOSCP(AuthorityAccessDescription $desc): void
     {
         static::assertTrue($desc->isOSCPMethod());
     }
 
     #[Test]
     #[Depends('create')]
-    public function isNotCAIssuers(AuthorityAccessDescription $desc)
+    public function isNotCAIssuers(AuthorityAccessDescription $desc): void
     {
         static::assertFalse($desc->isCAIssuersMethod());
     }
 
     #[Test]
     #[Depends('create')]
-    public function accessMethod(AuthorityAccessDescription $desc)
+    public function accessMethod(AuthorityAccessDescription $desc): void
     {
         static::assertSame(AuthorityAccessDescription::OID_METHOD_OSCP, $desc->accessMethod());
     }
 
     #[Test]
     #[Depends('create')]
-    public function location(AuthorityAccessDescription $desc)
+    public function location(AuthorityAccessDescription $desc): void
     {
         static::assertSame(self::URI, $desc->accessLocation()->string());
     }

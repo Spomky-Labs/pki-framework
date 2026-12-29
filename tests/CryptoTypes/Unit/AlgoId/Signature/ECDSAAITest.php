@@ -16,7 +16,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\ECDSAWithSHA1Algori
 final class ECDSAAITest extends TestCase
 {
     #[Test]
-    public function supportsKeyAlgorithm()
+    public function supportsKeyAlgorithm(): void
     {
         $sig_algo = ECDSAWithSHA1AlgorithmIdentifier::create();
         $key_algo = ECPublicKeyAlgorithmIdentifier::create(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME192V1);
@@ -24,7 +24,7 @@ final class ECDSAAITest extends TestCase
     }
 
     #[Test]
-    public function doesntSupportsKeyAlgorithm()
+    public function doesntSupportsKeyAlgorithm(): void
     {
         $sig_algo = ECDSAWithSHA1AlgorithmIdentifier::create();
         $key_algo = RSAEncryptionAlgorithmIdentifier::create();

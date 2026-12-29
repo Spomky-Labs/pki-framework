@@ -17,14 +17,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\GeneralizedTime;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = GeneralizedTime::fromDER("\x18\x15" . '20060102220405.99999Z');
         static::assertInstanceOf(GeneralizedTime::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $date = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $el = GeneralizedTime::fromDER("\x18\x0f" . '20060102220405Z');
@@ -32,7 +32,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function fractions()
+    public function fractions(): void
     {
         $ts = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $dt = DateTimeImmutable::createFromFormat('U.u', "{$ts}.99999", new DateTimeZone('UTC'));
@@ -41,7 +41,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function noFractions()
+    public function noFractions(): void
     {
         $dt = new DateTimeImmutable('Mon Jan 2 15:04:05 MST 2006');
         $dt = $dt->setTimezone(new DateTimeZone('UTC'));
@@ -50,7 +50,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidFractions()
+    public function invalidFractions(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('omit trailing zeroes');
@@ -58,7 +58,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidFractions2()
+    public function invalidFractions2(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('omit trailing zeroes');
@@ -66,7 +66,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidFractionsOnlyDot()
+    public function invalidFractionsOnlyDot(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid GeneralizedTime format');
@@ -74,7 +74,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function noTimezone()
+    public function noTimezone(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid GeneralizedTime format');
@@ -82,7 +82,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidTime()
+    public function invalidTime(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Failed to decode GeneralizedTime');

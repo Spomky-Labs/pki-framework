@@ -18,14 +18,14 @@ use UnexpectedValueException;
 final class TimeTypeDecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = BaseTime::fromDER("\x17\x0d" . '060102220405Z');
         static::assertInstanceOf(TimeType::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $date = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $el = BaseTime::fromDER("\x17\x0d" . '060102220405Z');
@@ -33,14 +33,14 @@ final class TimeTypeDecodeTest extends TestCase
     }
 
     #[Test]
-    public function expectation()
+    public function expectation(): void
     {
         $el = BaseTime::fromDER("\x17\x0d" . '060102220405Z');
         static::assertInstanceOf(TimeType::class, $el->expectType(Element::TYPE_TIME));
     }
 
     #[Test]
-    public function expectationFails()
+    public function expectationFails(): void
     {
         $el = NullType::create();
         $this->expectException(UnexpectedValueException::class);

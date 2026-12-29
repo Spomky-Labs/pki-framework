@@ -36,7 +36,7 @@ final class SHA512WithRSAAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function verifyName(?AlgorithmIdentifier $algo = null)
+    public function verifyName(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

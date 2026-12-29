@@ -53,7 +53,7 @@ final class ConstructedStringTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Element $el)
+    public function tag(Element $el): void
     {
         static::assertSame(Element::TYPE_OCTET_STRING, $el->tag());
     }
@@ -79,21 +79,21 @@ final class ConstructedStringTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Element $ref, Element $el)
+    public function recoded(Element $ref, Element $el): void
     {
         static::assertEquals($ref, $el);
     }
 
     #[Test]
     #[Depends('create')]
-    public function strings(ConstructedString $cs)
+    public function strings(ConstructedString $cs): void
     {
         static::assertSame(['Hello', 'World'], $cs->strings());
     }
 
     #[Test]
     #[Depends('create')]
-    public function stringable(ConstructedString $cs)
+    public function stringable(ConstructedString $cs): void
     {
         static::assertSame('HelloWorld', $cs->string());
         static::assertSame('HelloWorld', strval($cs));
@@ -101,21 +101,21 @@ final class ConstructedStringTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function isPseudoType(ConstructedString $cs)
+    public function isPseudoType(ConstructedString $cs): void
     {
         static::assertTrue($cs->isType(Element::TYPE_CONSTRUCTED_STRING));
     }
 
     #[Test]
     #[Depends('create')]
-    public function unspecified(ConstructedString $cs)
+    public function unspecified(ConstructedString $cs): void
     {
         $ut = UnspecifiedType::create($cs);
         static::assertInstanceOf(ConstructedString::class, $ut->asConstructedString());
     }
 
     #[Test]
-    public function unspecifiedFail()
+    public function unspecifiedFail(): void
     {
         $ut = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -133,13 +133,13 @@ final class ConstructedStringTest extends TestCase
 
     #[Test]
     #[Depends('createFromElements')]
-    public function fromElementsTag(ConstructedString $cs)
+    public function fromElementsTag(ConstructedString $cs): void
     {
         static::assertSame(Element::TYPE_OCTET_STRING, $cs->tag());
     }
 
     #[Test]
-    public function createNoElementsFail()
+    public function createNoElementsFail(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('No elements, unable to determine type tag');
@@ -147,7 +147,7 @@ final class ConstructedStringTest extends TestCase
     }
 
     #[Test]
-    public function createMixedElementsFail()
+    public function createMixedElementsFail(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('All elements in constructed string must have the same type');
@@ -156,7 +156,7 @@ final class ConstructedStringTest extends TestCase
 
     #[Test]
     #[DataProvider('provideStringType')]
-    public function stringTypeAndConcatenate(StringType $el)
+    public function stringTypeAndConcatenate(StringType $el): void
     {
         $str = $el->string();
         $cs = ConstructedString::create($el, $el)->withIndefiniteLength();

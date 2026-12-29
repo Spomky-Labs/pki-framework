@@ -31,14 +31,14 @@ final class ExtendedKeyUsageTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_EXT_KEY_USAGE, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -67,14 +67,14 @@ final class ExtendedKeyUsageTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function has(ExtendedKeyUsageExtension $ext)
+    public function has(ExtendedKeyUsageExtension $ext): void
     {
         static::assertTrue(
             $ext->has(ExtendedKeyUsageExtension::OID_SERVER_AUTH, ExtendedKeyUsageExtension::OID_CLIENT_AUTH)
@@ -83,14 +83,14 @@ final class ExtendedKeyUsageTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function hasNot(ExtendedKeyUsageExtension $ext)
+    public function hasNot(ExtendedKeyUsageExtension $ext): void
     {
         static::assertFalse($ext->has(ExtendedKeyUsageExtension::OID_TIME_STAMPING));
     }
 
     #[Test]
     #[Depends('create')]
-    public function purposes(ExtendedKeyUsageExtension $ext)
+    public function purposes(ExtendedKeyUsageExtension $ext): void
     {
         foreach ($ext->purposes() as $value) {
             static::assertIsString($value);
@@ -99,14 +99,14 @@ final class ExtendedKeyUsageTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(ExtendedKeyUsageExtension $ext)
+    public function countMethod(ExtendedKeyUsageExtension $ext): void
     {
         static::assertCount(2, $ext);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(ExtendedKeyUsageExtension $ext)
+    public function iterator(ExtendedKeyUsageExtension $ext): void
     {
         $values = [];
         foreach ($ext as $oid) {
@@ -128,7 +128,7 @@ final class ExtendedKeyUsageTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->extendedKeyUsage();
         static::assertInstanceOf(ExtendedKeyUsageExtension::class, $ext);

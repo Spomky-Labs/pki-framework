@@ -21,7 +21,7 @@ final class PolicyTreeTest extends TestCase
      * Cover edge case where root node is pruned.
      */
     #[Test]
-    public function nodesAtDepthNoRoot()
+    public function nodesAtDepthNoRoot(): void
     {
         $tree = PolicyTree::create(PolicyNode::anyPolicyNode());
         $obj = new ReflectionClass($tree);
@@ -34,7 +34,7 @@ final class PolicyTreeTest extends TestCase
      * Cover edge case where root node is pruned.
      */
     #[Test]
-    public function validPolicyNodeSetNoRoot()
+    public function validPolicyNodeSetNoRoot(): void
     {
         $tree = PolicyTree::create(PolicyNode::anyPolicyNode());
         $obj = new ReflectionClass($tree);
@@ -48,7 +48,7 @@ final class PolicyTreeTest extends TestCase
      * Cover edge case where root node is pruned.
      */
     #[Test]
-    public function pruneNoRoot()
+    public function pruneNoRoot(): void
     {
         $tree = PolicyTree::create(PolicyNode::anyPolicyNode());
         $obj = new ReflectionClass($tree);
@@ -62,13 +62,13 @@ final class PolicyTreeTest extends TestCase
      * Cover edge case where root node is pruned.
      */
     #[Test]
-    public function anchorDomainPoliciesNoRoot()
+    public function anchorDomainPoliciesNoRoot(): void
     {
         static::assertSame([], PolicyTree::create(null)->anchorDomainPolicies(1));
     }
 
     #[Test]
-    public function anchorDomainPoliciesListEachPolicyOnceWithItsFirstQualifiers()
+    public function anchorDomainPoliciesListEachPolicyOnceWithItsFirstQualifiers(): void
     {
         $first = CPSQualifier::create('https://first.example/cps');
         $root = PolicyNode::anyPolicyNode();
@@ -89,7 +89,7 @@ final class PolicyTreeTest extends TestCase
     }
 
     #[Test]
-    public function anchorDomainPoliciesListAnyPolicyOnlyAtTheEndEntityDepth()
+    public function anchorDomainPoliciesListAnyPolicyOnlyAtTheEndEntityDepth(): void
     {
         $root = PolicyNode::anyPolicyNode();
         $root->addChild(PolicyNode::anyPolicyNode());
@@ -103,7 +103,7 @@ final class PolicyTreeTest extends TestCase
     }
 
     #[Test]
-    public function anchorDomainPoliciesNeedAnAnyPolicyRoot()
+    public function anchorDomainPoliciesNeedAnAnyPolicyRoot(): void
     {
         $root = PolicyNode::create('1.3.6.1.3.1', [], ['1.3.6.1.3.1']);
         $root->addChild(PolicyNode::create('1.3.6.1.3.1', [], ['1.3.6.1.3.1']));

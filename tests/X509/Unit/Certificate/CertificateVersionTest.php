@@ -43,14 +43,14 @@ final class CertificateVersionTest extends TestCase
     }
 
     #[Test]
-    public function version1()
+    public function version1(): void
     {
         $cert = self::$_tbsCert->sign(SHA1WithRSAEncryptionAlgorithmIdentifier::create(), self::$_privateKeyInfo);
         static::assertSame(TBSCertificate::VERSION_1, $cert->tbsCertificate()->version());
     }
 
     #[Test]
-    public function version2SubjectUID()
+    public function version2SubjectUID(): void
     {
         $tbsCert = self::$_tbsCert->withSubjectUniqueID(UniqueIdentifier::fromString('subject'));
         $cert = $tbsCert->sign(SHA1WithRSAEncryptionAlgorithmIdentifier::create(), self::$_privateKeyInfo);
@@ -58,7 +58,7 @@ final class CertificateVersionTest extends TestCase
     }
 
     #[Test]
-    public function version2IssuerUID()
+    public function version2IssuerUID(): void
     {
         $tbsCert = self::$_tbsCert->withIssuerUniqueID(UniqueIdentifier::fromString('issuer'));
         $cert = $tbsCert->sign(SHA1WithRSAEncryptionAlgorithmIdentifier::create(), self::$_privateKeyInfo);
@@ -66,7 +66,7 @@ final class CertificateVersionTest extends TestCase
     }
 
     #[Test]
-    public function version2BothUID()
+    public function version2BothUID(): void
     {
         $tbsCert = self::$_tbsCert->withSubjectUniqueID(
             UniqueIdentifier::fromString('subject')
@@ -76,7 +76,7 @@ final class CertificateVersionTest extends TestCase
     }
 
     #[Test]
-    public function version3()
+    public function version3(): void
     {
         $tbsCert = self::$_tbsCert->withExtensions(
             Extensions::create(KeyUsageExtension::create(true, KeyUsageExtension::DIGITAL_SIGNATURE))

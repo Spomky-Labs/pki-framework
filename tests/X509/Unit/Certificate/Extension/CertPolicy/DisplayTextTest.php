@@ -55,48 +55,48 @@ final class DisplayTextTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(DisplayText $ref, DisplayText $new)
+    public function recoded(DisplayText $ref, DisplayText $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(DisplayText $dt)
+    public function string(DisplayText $dt): void
     {
         static::assertSame('test', $dt->string());
     }
 
     #[Test]
-    public function encodeIA5String()
+    public function encodeIA5String(): void
     {
         $dt = DisplayText::create('', Element::TYPE_IA5_STRING);
         static::assertInstanceOf(IA5String::class, $dt->toASN1());
     }
 
     #[Test]
-    public function encodeVisibleString()
+    public function encodeVisibleString(): void
     {
         $dt = DisplayText::create('', Element::TYPE_VISIBLE_STRING);
         static::assertInstanceOf(VisibleString::class, $dt->toASN1());
     }
 
     #[Test]
-    public function encodeBMPString()
+    public function encodeBMPString(): void
     {
         $dt = DisplayText::create('', Element::TYPE_BMP_STRING);
         static::assertInstanceOf(BMPString::class, $dt->toASN1());
     }
 
     #[Test]
-    public function encodeUTF8String()
+    public function encodeUTF8String(): void
     {
         $dt = DisplayText::create('', Element::TYPE_UTF8_STRING);
         static::assertInstanceOf(UTF8String::class, $dt->toASN1());
     }
 
     #[Test]
-    public function encodeUnsupportedTypeFail()
+    public function encodeUnsupportedTypeFail(): void
     {
         $dt = DisplayText::create('', Element::TYPE_NULL);
         $this->expectException(UnexpectedValueException::class);
@@ -105,7 +105,7 @@ final class DisplayTextTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(DisplayText $dt)
+    public function toStringMethod(DisplayText $dt): void
     {
         static::assertIsString(strval($dt));
     }

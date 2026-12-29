@@ -42,19 +42,19 @@ final class CertificateEqualsTest extends TestCase
     }
 
     #[Test]
-    public function equals()
+    public function equals(): void
     {
         static::assertTrue(self::$_cert1->equals(self::$_cert1));
     }
 
     #[Test]
-    public function notEquals()
+    public function notEquals(): void
     {
         static::assertFalse(self::$_cert1->equals(self::$_cert2));
     }
 
     #[Test]
-    public function differentPubKeyNotEquals()
+    public function differentPubKeyNotEquals(): void
     {
         static::assertFalse(self::$_cert1->equals(self::$_cert1DifKey));
     }

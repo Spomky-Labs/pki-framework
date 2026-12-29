@@ -15,7 +15,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\ObjectIdentifier;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function emptyContentOctetsAreRejected()
+    public function emptyContentOctetsAreRejected(): void
     {
         // X.690 sect. 8.19.1: an object identifier has at least one sub-identifier
         $this->expectException(DecodeException::class);
@@ -24,56 +24,56 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function decode()
+    public function decode(): void
     {
         $el = ObjectIdentifier::fromDER("\x06\x06\x2a\x86\x48\x86\xf7\x0d");
         static::assertSame('1.2.840.113549', $el->oid());
     }
 
     #[Test]
-    public function firstZero()
+    public function firstZero(): void
     {
         $el = ObjectIdentifier::fromDER("\x6\x1\x0");
         static::assertSame('0.0', $el->oid());
     }
 
     #[Test]
-    public function first39()
+    public function first39(): void
     {
         $el = ObjectIdentifier::fromDER("\x6\x1\x27");
         static::assertSame('0.39', $el->oid());
     }
 
     #[Test]
-    public function first40()
+    public function first40(): void
     {
         $el = ObjectIdentifier::fromDER("\x6\x1\x28");
         static::assertSame('1.0', $el->oid());
     }
 
     #[Test]
-    public function first41()
+    public function first41(): void
     {
         $el = ObjectIdentifier::fromDER("\x6\x1\x29");
         static::assertSame('1.1', $el->oid());
     }
 
     #[Test]
-    public function first79()
+    public function first79(): void
     {
         $el = ObjectIdentifier::fromDER("\x6\x1\x4f");
         static::assertSame('1.39', $el->oid());
     }
 
     #[Test]
-    public function first80()
+    public function first80(): void
     {
         $el = ObjectIdentifier::fromDER("\x6\x1\x50");
         static::assertSame('2.0', $el->oid());
     }
 
     #[Test]
-    public function firstHuge()
+    public function firstHuge(): void
     {
         // 0x1fffff
         $el = ObjectIdentifier::fromDER("\x6\x3\xff\xff\x7f");
@@ -81,7 +81,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalid()
+    public function invalid(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unexpected end of data');

@@ -25,7 +25,7 @@ final class SubjectAlternativeNameTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('subjectAlternativeName')]
-    public function sANEmail(SubjectAlternativeNameExtension $san)
+    public function sANEmail(SubjectAlternativeNameExtension $san): void
     {
         $email = $san->names()
             ->firstOf(GeneralName::TAG_RFC822_NAME)
@@ -35,7 +35,7 @@ final class SubjectAlternativeNameTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('subjectAlternativeName')]
-    public function sANURI(SubjectAlternativeNameExtension $san)
+    public function sANURI(SubjectAlternativeNameExtension $san): void
     {
         $uri = $san->names()
             ->firstOf(GeneralName::TAG_URI)
@@ -45,7 +45,7 @@ final class SubjectAlternativeNameTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('subjectAlternativeName')]
-    public function sANDNS(SubjectAlternativeNameExtension $san)
+    public function sANDNS(SubjectAlternativeNameExtension $san): void
     {
         $name = $san->names()
             ->firstOf(GeneralName::TAG_DNS_NAME)
@@ -55,7 +55,7 @@ final class SubjectAlternativeNameTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('subjectAlternativeName')]
-    public function sANRegisteredID(SubjectAlternativeNameExtension $san)
+    public function sANRegisteredID(SubjectAlternativeNameExtension $san): void
     {
         $oid = $san->names()
             ->firstOf(GeneralName::TAG_REGISTERED_ID)
@@ -65,7 +65,7 @@ final class SubjectAlternativeNameTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('subjectAlternativeName')]
-    public function sANIPAddresses(SubjectAlternativeNameExtension $san)
+    public function sANIPAddresses(SubjectAlternativeNameExtension $san): void
     {
         $names = $san->names()
             ->allOf(GeneralName::TAG_IP_ADDRESS);
@@ -75,7 +75,7 @@ final class SubjectAlternativeNameTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('subjectAlternativeName')]
-    public function sANDirectoryName(SubjectAlternativeNameExtension $san)
+    public function sANDirectoryName(SubjectAlternativeNameExtension $san): void
     {
         $dn = $san->names()
             ->firstOf(GeneralName::TAG_DIRECTORY_NAME)

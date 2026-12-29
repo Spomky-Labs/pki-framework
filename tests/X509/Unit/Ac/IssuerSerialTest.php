@@ -68,34 +68,34 @@ final class IssuerSerialTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(IssuerSerial $ref, IssuerSerial $new)
+    public function recoded(IssuerSerial $ref, IssuerSerial $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function issuer(IssuerSerial $is)
+    public function issuer(IssuerSerial $is): void
     {
         static::assertEquals(self::$_issuer, $is->issuer());
     }
 
     #[Test]
     #[Depends('create')]
-    public function serial(IssuerSerial $is)
+    public function serial(IssuerSerial $is): void
     {
         static::assertSame('1', $is->serial());
     }
 
     #[Test]
     #[Depends('create')]
-    public function issuerUID(IssuerSerial $is)
+    public function issuerUID(IssuerSerial $is): void
     {
         static::assertEquals(self::$_uid, $is->issuerUID());
     }
 
     #[Test]
-    public function noIssuerUIDFail()
+    public function noIssuerUIDFail(): void
     {
         $is = IssuerSerial::create(self::$_issuer, '1');
         $this->expectException(LogicException::class);

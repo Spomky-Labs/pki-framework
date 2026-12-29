@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\GraphicString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = GraphicString::fromDER("\x19\x0");
         static::assertInstanceOf(GraphicString::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = 'Hello World!';
         $el = GraphicString::fromDER("\x19\x0c{$str}");

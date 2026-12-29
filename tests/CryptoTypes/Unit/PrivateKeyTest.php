@@ -20,7 +20,7 @@ use UnexpectedValueException;
 final class PrivateKeyTest extends TestCase
 {
     #[Test]
-    public function fromRSAPEM()
+    public function fromRSAPEM(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/rsa_private_key.pem');
         $pk = PrivateKey::fromPEM($pem);
@@ -28,7 +28,7 @@ final class PrivateKeyTest extends TestCase
     }
 
     #[Test]
-    public function fromRSAPKIPEM()
+    public function fromRSAPKIPEM(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/private_key.pem');
         $pk = PrivateKey::fromPEM($pem);
@@ -49,7 +49,7 @@ final class PrivateKeyTest extends TestCase
 
     #[Test]
     #[Depends('fromECPEM')]
-    public function eCPEMHasNamedCurve(ECPrivateKey $pk)
+    public function eCPEMHasNamedCurve(ECPrivateKey $pk): void
     {
         static::assertSame(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1, $pk->namedCurve());
     }
@@ -68,13 +68,13 @@ final class PrivateKeyTest extends TestCase
 
     #[Test]
     #[Depends('fromECPKIPEM')]
-    public function eCPKIPEMHasNamedCurve(ECPrivateKey $pk)
+    public function eCPKIPEMHasNamedCurve(ECPrivateKey $pk): void
     {
         static::assertSame(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1, $pk->namedCurve());
     }
 
     #[Test]
-    public function invalidPEMType()
+    public function invalidPEMType(): void
     {
         $pem = PEM::create('nope', '');
         $this->expectException(UnexpectedValueException::class);

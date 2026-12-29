@@ -32,7 +32,7 @@ final class BitStringTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Element $el)
+    public function tag(Element $el): void
     {
         static::assertSame(Element::TYPE_BIT_STRING, $el->tag());
     }
@@ -58,14 +58,14 @@ final class BitStringTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Element $ref, Element $el)
+    public function recoded(Element $ref, Element $el): void
     {
         static::assertEquals($ref, $el);
     }
 
     #[Test]
     #[DataProvider('ffProvider')]
-    public function range8(int $start, int $length, string $result)
+    public function range8(int $start, int $length, string $result): void
     {
         $bs = BitString::create("\xff");
         static::assertSame($result, $bs->range($start, $length));
@@ -81,7 +81,7 @@ final class BitStringTest extends TestCase
 
     #[Test]
     #[DataProvider('ffffProvider')]
-    public function range16(int $start, int $length, string $result)
+    public function range16(int $start, int $length, string $result): void
     {
         $bs = BitString::create("\xff\xff");
         static::assertSame($result, $bs->range($start, $length));
@@ -95,14 +95,14 @@ final class BitStringTest extends TestCase
     }
 
     #[Test]
-    public function emptyRange()
+    public function emptyRange(): void
     {
         $bs = BitString::create("\0");
         static::assertSame('0', $bs->range(0, 0));
     }
 
     #[Test]
-    public function rangeOOB()
+    public function rangeOOB(): void
     {
         $bs = BitString::create("\xff");
         $this->expectException(OutOfBoundsException::class);
@@ -112,14 +112,14 @@ final class BitStringTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function wrapped(Element $el)
+    public function wrapped(Element $el): void
     {
         $wrap = UnspecifiedType::create($el);
         static::assertInstanceOf(BitString::class, $wrap->asBitString());
     }
 
     #[Test]
-    public function wrappedFail()
+    public function wrappedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);

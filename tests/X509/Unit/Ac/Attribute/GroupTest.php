@@ -57,35 +57,35 @@ final class GroupTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttributeValue $ref, AttributeValue $new)
+    public function recoded(AttributeValue $ref, AttributeValue $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(AttributeValue $value)
+    public function oID(AttributeValue $value): void
     {
         static::assertSame(GroupAttributeValue::OID, $value->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function authority(GroupAttributeValue $value)
+    public function authority(GroupAttributeValue $value): void
     {
         static::assertSame(self::AUTHORITY_DN, $value->policyAuthority()->firstDN()->toString());
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(GroupAttributeValue $value)
+    public function countMethod(GroupAttributeValue $value): void
     {
         static::assertCount(1, $value);
     }
 
     #[Test]
     #[Depends('create')]
-    public function groupName(GroupAttributeValue $value)
+    public function groupName(GroupAttributeValue $value): void
     {
         static::assertSame(self::GROUP_NAME, (string) $value->first());
     }
@@ -101,7 +101,7 @@ final class GroupTest extends TestCase
 
     #[Test]
     #[Depends('attributes')]
-    public function fromAttributes(Attributes $attribs)
+    public function fromAttributes(Attributes $attribs): void
     {
         static::assertInstanceOf(GroupAttributeValue::class, $attribs->group());
     }

@@ -50,28 +50,28 @@ final class AttributeTypeAndValueTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttributeTypeAndValue $ref, AttributeTypeAndValue $new)
+    public function recoded(AttributeTypeAndValue $ref, AttributeTypeAndValue $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function value(AttributeTypeAndValue $atv)
+    public function value(AttributeTypeAndValue $atv): void
     {
         static::assertSame('one', $atv->value()->rfc2253String());
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(AttributeTypeAndValue $atv)
+    public function string(AttributeTypeAndValue $atv): void
     {
         static::assertSame('name=one', $atv->toString());
     }
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(AttributeTypeAndValue $atv)
+    public function toStringMethod(AttributeTypeAndValue $atv): void
     {
         static::assertIsString(strval($atv));
     }

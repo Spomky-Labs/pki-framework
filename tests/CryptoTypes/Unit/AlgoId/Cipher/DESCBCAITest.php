@@ -39,14 +39,14 @@ final class DESCBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function iV(DESCBCAlgorithmIdentifier $ai)
+    public function iV(DESCBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(self::IV, $ai->initializationVector());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function withIV(DESCBCAlgorithmIdentifier $ai)
+    public function withIV(DESCBCAlgorithmIdentifier $ai): void
     {
         $ai2 = $ai->withInitializationVector('testtest');
         static::assertNotEquals($ai2, $ai);
@@ -54,7 +54,7 @@ final class DESCBCAITest extends TestCase
 
     #[Test]
     #[Depends('encode')]
-    public function decodeNoParamsFail(Sequence $seq)
+    public function decodeNoParamsFail(Sequence $seq): void
     {
         $seq = $seq->withoutElement(1);
         $this->expectException(UnexpectedValueException::class);
@@ -63,20 +63,20 @@ final class DESCBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function blockSize(DESCBCAlgorithmIdentifier $ai)
+    public function blockSize(DESCBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(8, $ai->blockSize());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function keySize(DESCBCAlgorithmIdentifier $ai)
+    public function keySize(DESCBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(8, $ai->keySize());
     }
 
     #[Test]
-    public function invalidIVSizeFail()
+    public function invalidIVSizeFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         DESCBCAlgorithmIdentifier::create('1234');
@@ -84,7 +84,7 @@ final class DESCBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function verifyName(?AlgorithmIdentifier $algo = null)
+    public function verifyName(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

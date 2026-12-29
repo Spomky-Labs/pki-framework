@@ -29,21 +29,21 @@ final class TimeTypeTest extends TestCase
     }
 
     #[Test]
-    public function fromStringWithTz()
+    public function fromStringWithTz(): void
     {
         $el = GeneralizedTime::fromString(self::VALUE, 'Europe/Helsinki');
         static::assertInstanceOf(TimeType::class, $el);
     }
 
     #[Test]
-    public function fromInvalidStringFail()
+    public function fromInvalidStringFail(): void
     {
         $this->expectException(Exception::class);
         GeneralizedTime::fromString('fail');
     }
 
     #[Test]
-    public function fromStringWithInvalidTzFail()
+    public function fromStringWithInvalidTzFail(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Invalid timezone.');
@@ -52,7 +52,7 @@ final class TimeTypeTest extends TestCase
 
     #[Test]
     #[Depends('fromString')]
-    public function wrapped(TimeType $time)
+    public function wrapped(TimeType $time): void
     {
         $wrap = UnspecifiedType::create($time->asElement());
         static::assertInstanceOf(TimeType::class, $wrap->asTime());

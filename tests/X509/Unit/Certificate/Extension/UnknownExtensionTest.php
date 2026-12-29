@@ -27,7 +27,7 @@ final class UnknownExtensionTest extends TestCase
 
     #[Test]
     #[Depends('createWithDER')]
-    public function extensionValueDER(UnknownExtension $ext)
+    public function extensionValueDER(UnknownExtension $ext): void
     {
         $expect = (NullType::create())->toDER();
         static::assertSame($expect, $ext->extensionValue());
@@ -46,14 +46,14 @@ final class UnknownExtensionTest extends TestCase
 
     #[Test]
     #[Depends('createFromString')]
-    public function extensionValueRaw(UnknownExtension $ext)
+    public function extensionValueRaw(UnknownExtension $ext): void
     {
         static::assertSame('DATA', $ext->extensionValue());
     }
 
     #[Test]
     #[Depends('createWithDER')]
-    public function extensionValueASN1(UnknownExtension $ext)
+    public function extensionValueASN1(UnknownExtension $ext): void
     {
         $cls = new ReflectionClass(UnknownExtension::class);
         $mtd = $cls->getMethod('valueASN1');

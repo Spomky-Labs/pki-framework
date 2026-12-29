@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\VideotexString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = VideotexString::fromDER("\x15\x0");
         static::assertInstanceOf(VideotexString::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = 'Hello World!';
         $el = VideotexString::fromDER("\x15\x0c{$str}");

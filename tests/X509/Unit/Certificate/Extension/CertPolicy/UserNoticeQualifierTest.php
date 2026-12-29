@@ -53,21 +53,21 @@ final class UserNoticeQualifierTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(UserNoticeQualifier $ref, UserNoticeQualifier $new)
+    public function recoded(UserNoticeQualifier $ref, UserNoticeQualifier $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function explicitText(UserNoticeQualifier $qual)
+    public function explicitText(UserNoticeQualifier $qual): void
     {
         static::assertInstanceOf(DisplayText::class, $qual->explicitText());
     }
 
     #[Test]
     #[Depends('create')]
-    public function noticeRef(UserNoticeQualifier $qual)
+    public function noticeRef(UserNoticeQualifier $qual): void
     {
         static::assertInstanceOf(NoticeReference::class, $qual->noticeRef());
     }
@@ -82,7 +82,7 @@ final class UserNoticeQualifierTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function explicitTextFail(UserNoticeQualifier $qual)
+    public function explicitTextFail(UserNoticeQualifier $qual): void
     {
         $this->expectException(LogicException::class);
         $qual->explicitText();
@@ -90,7 +90,7 @@ final class UserNoticeQualifierTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noticeRefFail(UserNoticeQualifier $qual)
+    public function noticeRefFail(UserNoticeQualifier $qual): void
     {
         $this->expectException(LogicException::class);
         $qual->noticeRef();

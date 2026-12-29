@@ -53,21 +53,21 @@ final class TargetGroupTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Target $ref, Target $new)
+    public function recoded(Target $ref, Target $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function type(Target $target)
+    public function type(Target $target): void
     {
         static::assertSame(Target::TYPE_GROUP, $target->type());
     }
 
     #[Test]
     #[Depends('create')]
-    public function verifyName(?TargetGroup $target = null)
+    public function verifyName(?TargetGroup $target = null): void
     {
         $name = $target->name();
         static::assertInstanceOf(GeneralName::class, $name);
@@ -75,7 +75,7 @@ final class TargetGroupTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function string(TargetGroup $target)
+    public function string(TargetGroup $target): void
     {
         static::assertIsString($target->string());
     }

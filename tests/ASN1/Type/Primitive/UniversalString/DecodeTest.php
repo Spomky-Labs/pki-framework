@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\UniversalString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = UniversalString::fromDER("\x1c\x0");
         static::assertInstanceOf(UniversalString::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = "\0\0\0H\0\0\0e\0\0\0l\0\0\0l\0\0\0o";
         $el = UniversalString::fromDER("\x1c\x14{$str}");
@@ -30,7 +30,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidValue()
+    public function invalidValue(): void
     {
         $str = "\0\0\0H\0\0\0e\0\0\0l\0\0\0lo";
         $this->expectException(DecodeException::class);

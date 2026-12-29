@@ -24,7 +24,7 @@ final class ExtendedKeyUsageTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('extendedKeyUsageExtension')]
-    public function usage(ExtendedKeyUsageExtension $eku)
+    public function usage(ExtendedKeyUsageExtension $eku): void
     {
         static::assertTrue($eku->has(ExtendedKeyUsageExtension::OID_SERVER_AUTH));
         static::assertTrue($eku->has(ExtendedKeyUsageExtension::OID_TIME_STAMPING));

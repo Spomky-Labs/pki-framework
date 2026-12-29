@@ -18,7 +18,7 @@ use UnexpectedValueException;
 final class PublicKeyTest extends TestCase
 {
     #[Test]
-    public function fromRSAPEM()
+    public function fromRSAPEM(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/rsa_public_key.pem');
         $pk = PublicKey::fromPEM($pem);
@@ -26,7 +26,7 @@ final class PublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function fromRSAPKIPEM()
+    public function fromRSAPKIPEM(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/public_key.pem');
         $pk = PublicKey::fromPEM($pem);
@@ -46,7 +46,7 @@ final class PublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function rSAPKIRecode()
+    public function rSAPKIRecode(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/public_key.pem');
         $result = PublicKey::fromPEM($pem)->publicKeyInfo()->toPEM();
@@ -54,7 +54,7 @@ final class PublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function eCPKIRecode()
+    public function eCPKIRecode(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/ec/public_key.pem');
         $result = PublicKey::fromPEM($pem)->publicKeyInfo()->toPEM();
@@ -62,7 +62,7 @@ final class PublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function invalidPEM()
+    public function invalidPEM(): void
     {
         $pem = PEM::create('nope', '');
         $this->expectException(UnexpectedValueException::class);

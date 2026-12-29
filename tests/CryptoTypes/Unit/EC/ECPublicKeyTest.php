@@ -32,21 +32,21 @@ final class ECPublicKeyTest extends TestCase
 
     #[Test]
     #[Depends('fromPEM')]
-    public function eCPoint(ECPublicKey $pk)
+    public function eCPoint(ECPublicKey $pk): void
     {
         static::assertNotEmpty($pk->ECPoint());
     }
 
     #[Test]
     #[Depends('fromPEM')]
-    public function publicKeyInfo(ECPublicKey $pk)
+    public function publicKeyInfo(ECPublicKey $pk): void
     {
         $pki = $pk->publicKeyInfo();
         static::assertInstanceOf(PublicKeyInfo::class, $pki);
     }
 
     #[Test]
-    public function noNamedCurve()
+    public function noNamedCurve(): void
     {
         $pk = ECPublicKey::create("\x04\0\0");
         $this->expectException(LogicException::class);
@@ -54,14 +54,14 @@ final class ECPublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function invalidECPoint()
+    public function invalidECPoint(): void
     {
         $this->expectException(InvalidArgumentException::class);
         ECPublicKey::create("\x0");
     }
 
     #[Test]
-    public function invalidPEMType()
+    public function invalidPEMType(): void
     {
         $pem = PEM::create('nope', '');
         $this->expectException(UnexpectedValueException::class);
@@ -69,7 +69,7 @@ final class ECPublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function rSAKeyFail()
+    public function rSAKeyFail(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/public_key.pem');
         $this->expectException(UnexpectedValueException::class);
@@ -78,7 +78,7 @@ final class ECPublicKeyTest extends TestCase
 
     #[Test]
     #[Depends('fromPEM')]
-    public function toDER(ECPublicKey $pk)
+    public function toDER(ECPublicKey $pk): void
     {
         static::assertNotEmpty($pk->toDER());
     }
@@ -96,20 +96,20 @@ final class ECPublicKeyTest extends TestCase
 
     #[Test]
     #[Depends('fromPEM')]
-    public function hasNamedCurve(ECPublicKey $pk)
+    public function hasNamedCurve(ECPublicKey $pk): void
     {
         static::assertTrue($pk->hasNamedCurve());
     }
 
     #[Test]
     #[Depends('fromPEM')]
-    public function namedCurve(ECPublicKey $pk)
+    public function namedCurve(ECPublicKey $pk): void
     {
         static::assertSame(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1, $pk->namedCurve());
     }
 
     #[Test]
-    public function noCurveFail()
+    public function noCurveFail(): void
     {
         $pk = ECPublicKey::create("\x4\0\0");
         $this->expectException(LogicException::class);
@@ -117,7 +117,7 @@ final class ECPublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function compressedFail()
+    public function compressedFail(): void
     {
         $pk = ECPublicKey::create("\x3\0");
         $this->expectException(RuntimeException::class);
@@ -137,13 +137,13 @@ final class ECPublicKeyTest extends TestCase
     #[Test]
     #[Depends('fromPEM')]
     #[Depends('fromCoordinates')]
-    public function fromCoordsEqualsPEM(ECPublicKey $ref, ECPublicKey $new)
+    public function fromCoordsEqualsPEM(ECPublicKey $ref, ECPublicKey $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
-    public function fromCoordsUnknownCurve()
+    public function fromCoordsUnknownCurve(): void
     {
         $pk = ECPublicKey::fromCoordinates(0, 0, '1.3.6.1.3');
         static::assertInstanceOf(ECPublicKey::class, $pk);

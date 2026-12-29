@@ -20,21 +20,21 @@ use SpomkyLabs\Pki\ASN1\Type\StringType;
 final class StringTypeDecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = BaseString::fromDER("\x13\x0");
         static::assertInstanceOf(StringType::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $el = BaseString::fromDER("\x13\x0bHello World");
         static::assertSame('Hello World', $el->string());
     }
 
     #[Test]
-    public function expectation()
+    public function expectation(): void
     {
         $el = BaseString::fromDER("\x13\x0bHello World");
         static::assertInstanceOf(StringType::class, $el->expectType(Element::TYPE_STRING));
@@ -44,7 +44,7 @@ final class StringTypeDecodeTest extends TestCase
      * Cover case where primitive string encoding is not primitive.
      */
     #[Test]
-    public function constructedFail()
+    public function constructedFail(): void
     {
         $cls = new ReflectionClass(PrimitiveString::class);
         $mtd = $cls->getMethod('decodeFromDER');

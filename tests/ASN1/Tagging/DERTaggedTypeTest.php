@@ -27,7 +27,7 @@ final class DERTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function encode(DERTaggedType $el)
+    public function encode(DERTaggedType $el): void
     {
         $der = $el->toDER();
         static::assertSame("\xa0\x2\x5\x0", $der);
@@ -35,21 +35,21 @@ final class DERTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function expectExplicit(DERTaggedType $el)
+    public function expectExplicit(DERTaggedType $el): void
     {
         static::assertInstanceOf(TaggedType::class, $el->expectExplicit());
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectImplicit(DERTaggedType $el)
+    public function expectImplicit(DERTaggedType $el): void
     {
         static::assertInstanceOf(TaggedType::class, $el->expectImplicit());
     }
 
     #[Test]
     #[Depends('create')]
-    public function wrapped(Element $el)
+    public function wrapped(Element $el): void
     {
         $wrap = UnspecifiedType::create($el);
         static::assertInstanceOf(TaggedType::class, $wrap->asTagged());

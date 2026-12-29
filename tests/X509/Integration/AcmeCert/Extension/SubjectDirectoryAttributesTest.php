@@ -25,7 +25,7 @@ final class SubjectDirectoryAttributesTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('subjectDirectoryAttributesExtension')]
-    public function sDADescription(SubjectDirectoryAttributesExtension $sda)
+    public function sDADescription(SubjectDirectoryAttributesExtension $sda): void
     {
         $desc = $sda->firstOf(AttributeType::OID_DESCRIPTION)
             ->first()

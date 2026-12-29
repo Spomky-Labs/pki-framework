@@ -44,7 +44,7 @@ final class ValidatorStateTest extends TestCase
 
     #[Test]
     #[Depends('initialize')]
-    public function validPolicyTreeFail(ValidatorState $state)
+    public function validPolicyTreeFail(ValidatorState $state): void
     {
         $this->expectException(LogicException::class);
         $state->withoutValidPolicyTree()
@@ -53,14 +53,14 @@ final class ValidatorStateTest extends TestCase
 
     #[Test]
     #[Depends('initialize')]
-    public function workingPublicKeyParameters(ValidatorState $state)
+    public function workingPublicKeyParameters(ValidatorState $state): void
     {
         static::assertInstanceOf(NullType::class, $state->workingPublicKeyParameters());
     }
 
     #[Test]
     #[Depends('initialize')]
-    public function noNameConstraintsByDefault(ValidatorState $state)
+    public function noNameConstraintsByDefault(ValidatorState $state): void
     {
         static::assertSame([], $state->permittedSubtrees());
         static::assertNull($state->excludedSubtrees());
@@ -68,7 +68,7 @@ final class ValidatorStateTest extends TestCase
 
     #[Test]
     #[Depends('initialize')]
-    public function permittedSubtreesAreAccumulated(ValidatorState $state)
+    public function permittedSubtreesAreAccumulated(ValidatorState $state): void
     {
         $first = GeneralSubtrees::create(GeneralSubtree::create(DNSName::create('example.com')));
         $second = GeneralSubtrees::create(GeneralSubtree::create(DNSName::create('example.org')));
@@ -81,7 +81,7 @@ final class ValidatorStateTest extends TestCase
 
     #[Test]
     #[Depends('initialize')]
-    public function excludedSubtreesAreUnited(ValidatorState $state)
+    public function excludedSubtreesAreUnited(ValidatorState $state): void
     {
         $first = GeneralSubtree::create(DNSName::create('example.com'));
         $second = GeneralSubtree::create(DNSName::create('example.org'));

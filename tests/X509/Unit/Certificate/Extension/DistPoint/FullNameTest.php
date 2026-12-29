@@ -51,14 +51,14 @@ final class FullNameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(FullName $ref, FullName $new)
+    public function recoded(FullName $ref, FullName $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function names(FullName $name)
+    public function names(FullName $name): void
     {
         $names = $name->names();
         static::assertInstanceOf(GeneralNames::class, $names);

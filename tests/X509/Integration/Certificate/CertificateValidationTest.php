@@ -18,7 +18,7 @@ final class CertificateValidationTest extends TestCase
 {
     #[Test]
     #[DataProvider('selfSignedCertificates')]
-    public function validateSelfSignedCertificate(string $pemCertificateFilename)
+    public function validateSelfSignedCertificate(string $pemCertificateFilename): void
     {
         $certificate = Certificate::fromPEM(PEM::fromFile($pemCertificateFilename));
         $spki = $certificate->tbsCertificate()

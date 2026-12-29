@@ -37,7 +37,7 @@ final class RSAEncAITest extends TestCase
 
     #[Test]
     #[Depends('encode')]
-    public function decodeNoParamsFail(Sequence $seq)
+    public function decodeNoParamsFail(Sequence $seq): void
     {
         $seq = $seq->withoutElement(1);
         $this->expectException(UnexpectedValueException::class);
@@ -46,7 +46,7 @@ final class RSAEncAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function verifyName(?AlgorithmIdentifier $algo = null)
+    public function verifyName(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

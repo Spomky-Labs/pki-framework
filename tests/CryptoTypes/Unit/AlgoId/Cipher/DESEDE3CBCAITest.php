@@ -39,14 +39,14 @@ final class DESEDE3CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function iV(DESEDE3CBCAlgorithmIdentifier $ai)
+    public function iV(DESEDE3CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(self::IV, $ai->initializationVector());
     }
 
     #[Test]
     #[Depends('encode')]
-    public function decodeNoParamsFail(Sequence $seq)
+    public function decodeNoParamsFail(Sequence $seq): void
     {
         $seq = $seq->withoutElement(1);
         $this->expectException(UnexpectedValueException::class);
@@ -55,20 +55,20 @@ final class DESEDE3CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function blockSize(DESEDE3CBCAlgorithmIdentifier $ai)
+    public function blockSize(DESEDE3CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(8, $ai->blockSize());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function keySize(DESEDE3CBCAlgorithmIdentifier $ai)
+    public function keySize(DESEDE3CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(24, $ai->keySize());
     }
 
     #[Test]
-    public function invalidIVSizeFail()
+    public function invalidIVSizeFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         DESEDE3CBCAlgorithmIdentifier::create('1234');
@@ -76,7 +76,7 @@ final class DESEDE3CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function verifyName(?AlgorithmIdentifier $algo = null)
+    public function verifyName(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

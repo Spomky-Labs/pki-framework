@@ -29,28 +29,28 @@ final class ExplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function getExplicit(ExplicitTagging $el)
+    public function getExplicit(ExplicitTagging $el): void
     {
         static::assertSame(Element::TYPE_NULL, $el->explicit()->tag());
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectTagged(ExplicitlyTaggedType $el)
+    public function expectTagged(ExplicitlyTaggedType $el): void
     {
         static::assertInstanceOf(TaggedType::class, $el->expectTagged());
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectTag(ExplicitlyTaggedType $el)
+    public function expectTag(ExplicitlyTaggedType $el): void
     {
         static::assertInstanceOf(TaggedType::class, $el->expectTagged(1));
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectTagFail(ExplicitlyTaggedType $el)
+    public function expectTagFail(ExplicitlyTaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Tag 2 expected, got 1');
@@ -59,14 +59,14 @@ final class ExplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function expectExplicit(TaggedType $el)
+    public function expectExplicit(TaggedType $el): void
     {
         static::assertInstanceOf(ExplicitTagging::class, $el->expectExplicit());
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectImplicitFail(TaggedType $el)
+    public function expectImplicitFail(TaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Element doesn\'t implement implicit tagging');
@@ -75,14 +75,14 @@ final class ExplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function expectExplicitWithTag(TaggedType $el)
+    public function expectExplicitWithTag(TaggedType $el): void
     {
         static::assertInstanceOf(ExplicitTagging::class, $el->expectExplicit(1));
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectExplicitWithInvalidTagFail(TaggedType $el)
+    public function expectExplicitWithInvalidTagFail(TaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Tag 2 expected, got 1');
@@ -91,7 +91,7 @@ final class ExplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function expectTypeFails(TaggedType $el)
+    public function expectTypeFails(TaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('NULL expected, got CONTEXT SPECIFIC TAG 1');
@@ -100,14 +100,14 @@ final class ExplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function asExplicit(TaggedType $el)
+    public function asExplicit(TaggedType $el): void
     {
         static::assertInstanceOf(NullType::class, $el->asExplicit(1)->asNull());
     }
 
     #[Test]
     #[Depends('create')]
-    public function asExplicitFail(TaggedType $el)
+    public function asExplicitFail(TaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Tag 2 expected, got 1');

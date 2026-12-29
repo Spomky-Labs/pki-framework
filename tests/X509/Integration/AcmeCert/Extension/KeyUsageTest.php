@@ -24,7 +24,7 @@ final class KeyUsageTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('keyUsage')]
-    public function keyUsageBits(KeyUsageExtension $ku)
+    public function keyUsageBits(KeyUsageExtension $ku): void
     {
         static::assertFalse($ku->isDigitalSignature());
         static::assertFalse($ku->isNonRepudiation());

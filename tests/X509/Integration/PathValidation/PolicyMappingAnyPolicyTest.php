@@ -90,7 +90,7 @@ final class PolicyMappingAnyPolicyTest extends TestCase
     }
 
     #[Test]
-    public function validate()
+    public function validate(): void
     {
         $path = CertificationPath::create(self::$_ca, self::$_cert);
         $config = PathValidationConfig::create(new DateTimeImmutable(), 3);

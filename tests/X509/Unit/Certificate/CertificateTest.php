@@ -83,7 +83,7 @@ final class CertificateTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Certificate $ref, Certificate $new)
+    public function recoded(Certificate $ref, Certificate $new): void
     {
         // the decoded object also keeps the encoding it was decoded from, so compare what it holds
         static::assertEquals($ref->tbsCertificate(), $new->tbsCertificate());
@@ -94,21 +94,21 @@ final class CertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tBSCertificate(Certificate $cert)
+    public function tBSCertificate(Certificate $cert): void
     {
         static::assertInstanceOf(TBSCertificate::class, $cert->tbsCertificate());
     }
 
     #[Test]
     #[Depends('create')]
-    public function signatureAlgorithm(Certificate $cert)
+    public function signatureAlgorithm(Certificate $cert): void
     {
         static::assertInstanceOf(AlgorithmIdentifier::class, $cert->signatureAlgorithm());
     }
 
     #[Test]
     #[Depends('create')]
-    public function signature(Certificate $cert)
+    public function signature(Certificate $cert): void
     {
         static::assertInstanceOf(Signature::class, $cert->signatureValue());
     }
@@ -124,7 +124,7 @@ final class CertificateTest extends TestCase
 
     #[Test]
     #[Depends('toPEM')]
-    public function pEMType(PEM $pem)
+    public function pEMType(PEM $pem): void
     {
         static::assertSame(PEM::TYPE_CERTIFICATE, $pem->type());
     }
@@ -141,7 +141,7 @@ final class CertificateTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('fromPEM')]
-    public function pEMRecoded(Certificate $ref, Certificate $new)
+    public function pEMRecoded(Certificate $ref, Certificate $new): void
     {
         // Compared on the encoding rather than on the object graph: a certificate decoded from DER also carries
         // the tbsCertificate bytes it was decoded from, which one built in memory has no reason to have. The two
@@ -150,7 +150,7 @@ final class CertificateTest extends TestCase
     }
 
     #[Test]
-    public function fromInvalidPEMFail()
+    public function fromInvalidPEMFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         Certificate::fromPEM(PEM::create('nope', ''));
@@ -158,14 +158,14 @@ final class CertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(Certificate $cert)
+    public function toStringMethod(Certificate $cert): void
     {
         static::assertIsString(strval($cert));
     }
 
     #[Test]
     #[Depends('create')]
-    public function invalidAlgoFail(Certificate $cert)
+    public function invalidAlgoFail(Certificate $cert): void
     {
         $seq = $cert->toASN1();
         $algo = GenericAlgorithmIdentifier::create('1.3.6.1.3');

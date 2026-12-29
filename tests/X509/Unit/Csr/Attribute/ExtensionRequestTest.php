@@ -51,49 +51,49 @@ final class ExtensionRequestTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttributeValue $ref, AttributeValue $new)
+    public function recoded(AttributeValue $ref, AttributeValue $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(AttributeValue $value)
+    public function oID(AttributeValue $value): void
     {
         static::assertSame(ExtensionRequestValue::OID, $value->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function extensions(ExtensionRequestValue $value)
+    public function extensions(ExtensionRequestValue $value): void
     {
         static::assertInstanceOf(Extensions::class, $value->extensions());
     }
 
     #[Test]
     #[Depends('create')]
-    public function stringValue(ExtensionRequestValue $value)
+    public function stringValue(ExtensionRequestValue $value): void
     {
         static::assertIsString($value->stringValue());
     }
 
     #[Test]
     #[Depends('create')]
-    public function equalityMatchingRule(ExtensionRequestValue $value)
+    public function equalityMatchingRule(ExtensionRequestValue $value): void
     {
         static::assertInstanceOf(MatchingRule::class, $value->equalityMatchingRule());
     }
 
     #[Test]
     #[Depends('create')]
-    public function rFC2253String(ExtensionRequestValue $value)
+    public function rFC2253String(ExtensionRequestValue $value): void
     {
         static::assertIsString($value->rfc2253String());
     }
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(ExtensionRequestValue $value)
+    public function toStringMethod(ExtensionRequestValue $value): void
     {
         static::assertIsString(strval($value));
     }

@@ -26,14 +26,14 @@ use SpomkyLabs\Pki\CryptoTypes\Signature\Signature;
 final class SignatureTest extends TestCase
 {
     #[Test]
-    public function fromRSAAlgo()
+    public function fromRSAAlgo(): void
     {
         $sig = Signature::fromSignatureData('test', SHA1WithRSAEncryptionAlgorithmIdentifier::create());
         static::assertInstanceOf(RSASignature::class, $sig);
     }
 
     #[Test]
-    public function fromECAlgo()
+    public function fromECAlgo(): void
     {
         $seq = Sequence::create(Integer::create(1), Integer::create(2));
         $sig = Signature::fromSignatureData($seq->toDER(), ECDSAWithSHA1AlgorithmIdentifier::create());
@@ -41,21 +41,21 @@ final class SignatureTest extends TestCase
     }
 
     #[Test]
-    public function fromEd25519Algo()
+    public function fromEd25519Algo(): void
     {
         $sig = Signature::fromSignatureData(str_repeat("\0", 64), Ed25519AlgorithmIdentifier::create());
         static::assertInstanceOf(Ed25519Signature::class, $sig);
     }
 
     #[Test]
-    public function fromEd448Algo()
+    public function fromEd448Algo(): void
     {
         $sig = Signature::fromSignatureData(str_repeat("\0", 114), Ed448AlgorithmIdentifier::create());
         static::assertInstanceOf(Ed448Signature::class, $sig);
     }
 
     #[Test]
-    public function fromUnknownAlgo()
+    public function fromUnknownAlgo(): void
     {
         $sig = Signature::fromSignatureData('', GenericAlgorithmIdentifier::create('1.3.6.1.3'));
         static::assertInstanceOf(GenericSignature::class, $sig);

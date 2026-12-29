@@ -49,27 +49,27 @@ final class AttributeTypeTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttributeType $ref, AttributeType $new)
+    public function recoded(AttributeType $ref, AttributeType $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(AttributeType $type)
+    public function oID(AttributeType $type): void
     {
         static::assertSame(AttributeType::OID_NAME, $type->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function verifyName(?AttributeType $type = null)
+    public function verifyName(?AttributeType $type = null): void
     {
         static::assertSame('name', $type->typeName());
     }
 
     #[Test]
-    public function unknownName()
+    public function unknownName(): void
     {
         static $oid = '1.3.6.1.3';
         $type = AttributeType::create($oid);
@@ -77,7 +77,7 @@ final class AttributeTypeTest extends TestCase
     }
 
     #[Test]
-    public function nameToOIDFail()
+    public function nameToOIDFail(): void
     {
         $this->expectException(OutOfBoundsException::class);
         $this->expectExceptionMessage('No OID for unknown');

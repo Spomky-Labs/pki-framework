@@ -17,7 +17,7 @@ use UnexpectedValueException;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function decodeDefinite()
+    public function decodeDefinite(): void
     {
         $el = ConstructedString::fromDER(hex2bin('2400'));
         static::assertInstanceOf(ConstructedString::class, $el);
@@ -25,7 +25,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function decodeIndefinite()
+    public function decodeIndefinite(): void
     {
         $el = ConstructedString::fromDER(hex2bin('24800000'));
         static::assertInstanceOf(ConstructedString::class, $el);
@@ -33,7 +33,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidCallingClass()
+    public function invalidCallingClass(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage(NullType::class . ' expected, got ' . ConstructedString::class);
@@ -41,7 +41,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function decodeBitString()
+    public function decodeBitString(): void
     {
         $el = ConstructedString::fromDER(hex2bin('23800301000000'));
         static::assertInstanceOf(ConstructedString::class, $el);

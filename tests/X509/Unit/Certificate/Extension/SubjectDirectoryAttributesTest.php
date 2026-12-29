@@ -40,14 +40,14 @@ final class SubjectDirectoryAttributesTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_SUBJECT_DIRECTORY_ATTRIBUTES, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertFalse($ext->isCritical());
     }
@@ -76,70 +76,70 @@ final class SubjectDirectoryAttributesTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function cN(SubjectDirectoryAttributesExtension $ext)
+    public function cN(SubjectDirectoryAttributesExtension $ext): void
     {
         static::assertSame(self::CN, $ext->firstOf(AttributeType::OID_COMMON_NAME)->first()->stringValue());
     }
 
     #[Test]
     #[Depends('create')]
-    public function desc(SubjectDirectoryAttributesExtension $ext)
+    public function desc(SubjectDirectoryAttributesExtension $ext): void
     {
         static::assertSame(self::DESC, $ext->firstOf(AttributeType::OID_DESCRIPTION)->first()->stringValue());
     }
 
     #[Test]
     #[Depends('create')]
-    public function has(SubjectDirectoryAttributesExtension $ext)
+    public function has(SubjectDirectoryAttributesExtension $ext): void
     {
         static::assertTrue($ext->has('cn'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function hasNot(SubjectDirectoryAttributesExtension $ext)
+    public function hasNot(SubjectDirectoryAttributesExtension $ext): void
     {
         static::assertFalse($ext->has('ou'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function allOf(SubjectDirectoryAttributesExtension $ext)
+    public function allOf(SubjectDirectoryAttributesExtension $ext): void
     {
         static::assertCount(1, $ext->allOf('cn'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function allOfNone(SubjectDirectoryAttributesExtension $ext)
+    public function allOfNone(SubjectDirectoryAttributesExtension $ext): void
     {
         static::assertCount(0, $ext->allOf('ou'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function all(SubjectDirectoryAttributesExtension $ext)
+    public function all(SubjectDirectoryAttributesExtension $ext): void
     {
         static::assertCount(2, $ext->all());
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(SubjectDirectoryAttributesExtension $ext)
+    public function countMethod(SubjectDirectoryAttributesExtension $ext): void
     {
         static::assertCount(2, $ext);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(SubjectDirectoryAttributesExtension $ext)
+    public function iterator(SubjectDirectoryAttributesExtension $ext): void
     {
         $values = [];
         foreach ($ext as $attr) {
@@ -150,7 +150,7 @@ final class SubjectDirectoryAttributesTest extends TestCase
     }
 
     #[Test]
-    public function encodeEmptyFail()
+    public function encodeEmptyFail(): void
     {
         $ext = SubjectDirectoryAttributesExtension::create(false);
         $this->expectException(LogicException::class);
@@ -158,7 +158,7 @@ final class SubjectDirectoryAttributesTest extends TestCase
     }
 
     #[Test]
-    public function decodeEmptyFail()
+    public function decodeEmptyFail(): void
     {
         $seq = Sequence::create();
         $ext_seq = Sequence::create(

@@ -42,14 +42,14 @@ final class Curve25519AITest extends TestCase
 
     #[Test]
     #[Depends('decodeEd25519')]
-    public function ed25519Name(Ed25519AlgorithmIdentifier $ai)
+    public function ed25519Name(Ed25519AlgorithmIdentifier $ai): void
     {
         static::assertIsString($ai->name());
     }
 
     #[Test]
     #[Depends('decodeEd25519')]
-    public function ed25519SupportsKeyAlgo(Ed25519AlgorithmIdentifier $ai)
+    public function ed25519SupportsKeyAlgo(Ed25519AlgorithmIdentifier $ai): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed25519_private_key.pem');
         $pk = PrivateKeyInfo::fromPEM($pem);
@@ -76,13 +76,13 @@ final class Curve25519AITest extends TestCase
 
     #[Test]
     #[Depends('decodeX25519')]
-    public function x25519Name(X25519AlgorithmIdentifier $ai)
+    public function x25519Name(X25519AlgorithmIdentifier $ai): void
     {
         static::assertIsString($ai->name());
     }
 
     #[Test]
-    public function ed25519MustHaveNoParams()
+    public function ed25519MustHaveNoParams(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/must be absent/');
@@ -90,7 +90,7 @@ final class Curve25519AITest extends TestCase
     }
 
     #[Test]
-    public function x25519MustHaveNoParams()
+    public function x25519MustHaveNoParams(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/must be absent/');

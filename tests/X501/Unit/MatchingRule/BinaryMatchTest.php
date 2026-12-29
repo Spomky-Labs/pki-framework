@@ -21,7 +21,7 @@ final class BinaryMatchTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideMatch')]
-    public function match($assertion, $value, $expected)
+    public function match($assertion, $value, $expected): void
     {
         $rule = new BinaryMatch();
         static::assertEquals($expected, $rule->compare($assertion, $value));

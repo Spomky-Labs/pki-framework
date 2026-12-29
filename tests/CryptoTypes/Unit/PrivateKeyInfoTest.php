@@ -52,14 +52,14 @@ final class PrivateKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('algoObj')]
-    public function algoOID(AlgorithmIdentifier $algo)
+    public function algoOID(AlgorithmIdentifier $algo): void
     {
         static::assertSame(AlgorithmIdentifier::OID_RSA_ENCRYPTION, $algo->oid());
     }
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function getRSAPrivateKey(PrivateKeyInfo $pki)
+    public function getRSAPrivateKey(PrivateKeyInfo $pki): void
     {
         $pk = $pki->privateKey();
         static::assertInstanceOf(RSAPrivateKey::class, $pk);
@@ -67,7 +67,7 @@ final class PrivateKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function privateKeyData(PrivateKeyInfo $pki)
+    public function privateKeyData(PrivateKeyInfo $pki): void
     {
         static::assertIsString($pki->privateKeyData());
     }
@@ -95,21 +95,21 @@ final class PrivateKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('getECPrivateKey')]
-    public function eCPrivateKeyHasNamedCurve(ECPrivateKey $pk)
+    public function eCPrivateKeyHasNamedCurve(ECPrivateKey $pk): void
     {
         static::assertSame(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME256V1, $pk->namedCurve());
     }
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function getRSAPublicKeyInfo(PrivateKeyInfo $pki)
+    public function getRSAPublicKeyInfo(PrivateKeyInfo $pki): void
     {
         static::assertInstanceOf(PublicKeyInfo::class, $pki->publicKeyInfo());
     }
 
     #[Test]
     #[Depends('decodeEC')]
-    public function getECPublicKeyInfo(PrivateKeyInfo $pki)
+    public function getECPublicKeyInfo(PrivateKeyInfo $pki): void
     {
         static::assertInstanceOf(PublicKeyInfo::class, $pki->publicKeyInfo());
     }
@@ -137,14 +137,14 @@ final class PrivateKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('toPEM')]
-    public function recodedPEM(PEM $pem)
+    public function recodedPEM(PEM $pem): void
     {
         $ref = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/private_key.pem');
         static::assertEquals($ref, $pem);
     }
 
     #[Test]
-    public function fromRSAPrivateKey()
+    public function fromRSAPrivateKey(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/rsa_private_key.pem');
         $pki = PrivateKeyInfo::fromPEM($pem);
@@ -152,7 +152,7 @@ final class PrivateKeyInfoTest extends TestCase
     }
 
     #[Test]
-    public function fromECPrivateKey()
+    public function fromECPrivateKey(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/ec/ec_private_key.pem');
         $pki = PrivateKeyInfo::fromPEM($pem);
@@ -161,14 +161,14 @@ final class PrivateKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function version(PrivateKeyInfo $pki)
+    public function version(PrivateKeyInfo $pki): void
     {
         static::assertSame(PrivateKeyInfo::VERSION_1, $pki->version());
     }
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function invalidVersion(PrivateKeyInfo $pki)
+    public function invalidVersion(PrivateKeyInfo $pki): void
     {
         $seq = $pki->toASN1();
         $seq = $seq->withReplaced(0, Integer::create(2));
@@ -177,7 +177,7 @@ final class PrivateKeyInfoTest extends TestCase
     }
 
     #[Test]
-    public function invalidPEMType()
+    public function invalidPEMType(): void
     {
         $pem = PEM::create('nope', '');
         $this->expectException(UnexpectedValueException::class);
@@ -186,7 +186,7 @@ final class PrivateKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function invalidAI(PrivateKeyInfo $pki)
+    public function invalidAI(PrivateKeyInfo $pki): void
     {
         $seq = $pki->toASN1();
         $ai = $seq->at(1)
@@ -198,7 +198,7 @@ final class PrivateKeyInfoTest extends TestCase
     }
 
     #[Test]
-    public function invalidECAlgoFail()
+    public function invalidECAlgoFail(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/ec/private_key.pem');
         $seq = Sequence::fromDER($pem->data());
@@ -224,7 +224,7 @@ final class PrivateKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('encodeAttributes')]
-    public function attributes(PEM $pem)
+    public function attributes(PEM $pem): void
     {
         $pki = PrivateKeyInfo::fromPEM($pem);
         $value = $pki->attributes()
@@ -236,7 +236,7 @@ final class PrivateKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function hasNoAttributes(PrivateKeyInfo $pki)
+    public function hasNoAttributes(PrivateKeyInfo $pki): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessageMatches('/not set/');

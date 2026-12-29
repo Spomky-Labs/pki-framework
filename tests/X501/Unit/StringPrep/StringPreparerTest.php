@@ -34,7 +34,7 @@ final class StringPreparerTest extends TestCase
 
     #[Test]
     #[Depends('withCaseFolding')]
-    public function prepare(StringPreparer $preparer)
+    public function prepare(StringPreparer $preparer): void
     {
         $str = $preparer->prepare('TEST');
         static::assertSame(' test ', $str);

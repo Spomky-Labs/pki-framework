@@ -28,14 +28,14 @@ final class BasicConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_BASIC_CONSTRAINTS, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -64,21 +64,21 @@ final class BasicConstraintsTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function cA(BasicConstraintsExtension $ext)
+    public function cA(BasicConstraintsExtension $ext): void
     {
         static::assertTrue($ext->isCA());
     }
 
     #[Test]
     #[Depends('create')]
-    public function pathLen(BasicConstraintsExtension $ext)
+    public function pathLen(BasicConstraintsExtension $ext): void
     {
         static::assertSame(3, $ext->pathLen());
     }
@@ -94,14 +94,14 @@ final class BasicConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->basicConstraints();
         static::assertInstanceOf(BasicConstraintsExtension::class, $ext);
     }
 
     #[Test]
-    public function noPathLenFail()
+    public function noPathLenFail(): void
     {
         $ext = BasicConstraintsExtension::create(false, false);
         $this->expectException(LogicException::class);

@@ -79,34 +79,34 @@ final class HolderTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Holder $ref, Holder $new)
+    public function recoded(Holder $ref, Holder $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function baseCertificateID(Holder $holder)
+    public function baseCertificateID(Holder $holder): void
     {
         static::assertEquals(self::$_issuerSerial, $holder->baseCertificateID());
     }
 
     #[Test]
     #[Depends('create')]
-    public function entityName(Holder $holder)
+    public function entityName(Holder $holder): void
     {
         static::assertEquals(self::$_subject, $holder->entityName());
     }
 
     #[Test]
     #[Depends('create')]
-    public function objectDigestInfo(Holder $holder)
+    public function objectDigestInfo(Holder $holder): void
     {
         static::assertEquals(self::$_odi, $holder->objectDigestInfo());
     }
 
     #[Test]
-    public function withBaseCertificateID()
+    public function withBaseCertificateID(): void
     {
         $holder = Holder::create();
         $holder = $holder->withBaseCertificateID(self::$_issuerSerial);
@@ -114,7 +114,7 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function withEntityName()
+    public function withEntityName(): void
     {
         $holder = Holder::create();
         $holder = $holder->withEntityName(self::$_subject);
@@ -122,7 +122,7 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function withObjectDigestInfo()
+    public function withObjectDigestInfo(): void
     {
         $holder = Holder::create();
         $holder = $holder->withObjectDigestInfo(self::$_odi);
@@ -130,7 +130,7 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function noBaseCertificateIDFail()
+    public function noBaseCertificateIDFail(): void
     {
         $holder = Holder::create();
         $this->expectException(LogicException::class);
@@ -138,7 +138,7 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function noEntityNameFail()
+    public function noEntityNameFail(): void
     {
         $holder = Holder::create();
         $this->expectException(LogicException::class);
@@ -146,7 +146,7 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function noObjectDigestInfoFail()
+    public function noObjectDigestInfoFail(): void
     {
         $holder = Holder::create();
         $this->expectException(LogicException::class);

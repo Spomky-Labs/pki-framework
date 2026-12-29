@@ -37,7 +37,7 @@ final class SHA1AITest extends TestCase
 
     #[Test]
     #[Depends('encode')]
-    public function decodeWithParams(Sequence $seq)
+    public function decodeWithParams(Sequence $seq): void
     {
         $seq = $seq->withInserted(1, NullType::create());
         $ai = AlgorithmIdentifier::fromASN1($seq);
@@ -46,7 +46,7 @@ final class SHA1AITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function verifyName(?AlgorithmIdentifier $algo = null)
+    public function verifyName(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

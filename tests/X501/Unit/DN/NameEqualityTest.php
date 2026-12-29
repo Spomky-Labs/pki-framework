@@ -21,7 +21,7 @@ final class NameEqualityTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideEqual')]
-    public function equal($dn1, $dn2)
+    public function equal($dn1, $dn2): void
     {
         $result = Name::fromString($dn1)->equals(Name::fromString($dn2));
         static::assertTrue($result);
@@ -51,7 +51,7 @@ final class NameEqualityTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideUnequal')]
-    public function unequal($dn1, $dn2)
+    public function unequal($dn1, $dn2): void
     {
         $result = Name::fromString($dn1)->equals(Name::fromString($dn2));
         static::assertFalse($result);

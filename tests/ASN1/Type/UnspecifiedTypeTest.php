@@ -29,14 +29,14 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function asUnspecified()
+    public function asUnspecified(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         static::assertInstanceOf(UnspecifiedType::class, $wrap->asUnspecified());
     }
 
     #[Test]
-    public function fromElementBase()
+    public function fromElementBase(): void
     {
         $el = NullType::create();
         $wrap = UnspecifiedType::fromElementBase($el);
@@ -44,7 +44,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function fromDER()
+    public function fromDER(): void
     {
         $el = UnspecifiedType::fromDER("\x5\0")->asNull();
         static::assertInstanceOf(NullType::class, $el);
@@ -52,14 +52,14 @@ final class UnspecifiedTypeTest extends TestCase
 
     #[Test]
     #[Depends('asElement')]
-    public function fromElementBaseAsWrap(UnspecifiedType $type)
+    public function fromElementBaseAsWrap(UnspecifiedType $type): void
     {
         $wrap = UnspecifiedType::fromElementBase($type);
         static::assertInstanceOf(UnspecifiedType::class, $wrap);
     }
 
     #[Test]
-    public function asTaggedFail()
+    public function asTaggedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -68,7 +68,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function asStringFail()
+    public function asStringFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -77,7 +77,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function asTimeFail()
+    public function asTimeFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -86,7 +86,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function privateTypeFail()
+    public function privateTypeFail(): void
     {
         $el = DERData::create("\xdf\x7f\x0");
         $wrap = UnspecifiedType::create($el);
@@ -96,7 +96,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function toDER()
+    public function toDER(): void
     {
         $el = NullType::create();
         $wrap = UnspecifiedType::create($el);
@@ -104,7 +104,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function typeClass()
+    public function typeClass(): void
     {
         $el = NullType::create();
         $wrap = UnspecifiedType::create($el);
@@ -112,7 +112,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function isConstructed()
+    public function isConstructed(): void
     {
         $el = NullType::create();
         $wrap = UnspecifiedType::create($el);
@@ -120,7 +120,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function tag()
+    public function tag(): void
     {
         $el = NullType::create();
         $wrap = UnspecifiedType::create($el);
@@ -128,7 +128,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function isTypeMethod()
+    public function isTypeMethod(): void
     {
         $el = NullType::create();
         $wrap = UnspecifiedType::create($el);
@@ -136,7 +136,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function expectType()
+    public function expectType(): void
     {
         $el = NullType::create();
         $wrap = UnspecifiedType::create($el);
@@ -144,7 +144,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function isTagged()
+    public function isTagged(): void
     {
         $el = NullType::create();
         $wrap = UnspecifiedType::create($el);
@@ -152,7 +152,7 @@ final class UnspecifiedTypeTest extends TestCase
     }
 
     #[Test]
-    public function expectTagged()
+    public function expectTagged(): void
     {
         $el = ImplicitlyTaggedType::create(0, NullType::create());
         $wrap = UnspecifiedType::create($el);

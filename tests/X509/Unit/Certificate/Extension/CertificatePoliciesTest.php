@@ -75,14 +75,14 @@ final class CertificatePoliciesTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_CERTIFICATE_POLICIES, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -111,21 +111,21 @@ final class CertificatePoliciesTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(CertificatePoliciesExtension $ext)
+    public function countMethod(CertificatePoliciesExtension $ext): void
     {
         static::assertCount(2, $ext);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(CertificatePoliciesExtension $ext)
+    public function iterator(CertificatePoliciesExtension $ext): void
     {
         $values = [];
         foreach ($ext as $info) {
@@ -137,21 +137,21 @@ final class CertificatePoliciesTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function getFail(CertificatePoliciesExtension $ext)
+    public function getFail(CertificatePoliciesExtension $ext): void
     {
         $this->expectException(LogicException::class);
         $ext->get('1.2.3');
     }
 
     #[Test]
-    public function hasAnyPolicy()
+    public function hasAnyPolicy(): void
     {
         $ext = CertificatePoliciesExtension::create(true, PolicyInformation::create(PolicyInformation::OID_ANY_POLICY));
         static::assertTrue($ext->hasAnyPolicy());
     }
 
     #[Test]
-    public function anyPolicyFail()
+    public function anyPolicyFail(): void
     {
         $ext = CertificatePoliciesExtension::create(true, PolicyInformation::create('1.3.6.1.3'));
         $this->expectException(LogicException::class);
@@ -169,14 +169,14 @@ final class CertificatePoliciesTest extends TestCase
 
     #[Test]
     #[Depends('info')]
-    public function infoCount(PolicyInformation $info)
+    public function infoCount(PolicyInformation $info): void
     {
         static::assertCount(2, $info);
     }
 
     #[Test]
     #[Depends('info')]
-    public function infoIterator(PolicyInformation $info)
+    public function infoIterator(PolicyInformation $info): void
     {
         $values = [];
         foreach ($info as $qual) {
@@ -197,7 +197,7 @@ final class CertificatePoliciesTest extends TestCase
 
     #[Test]
     #[Depends('cPS')]
-    public function cPSURI(CPSQualifier $cps)
+    public function cPSURI(CPSQualifier $cps): void
     {
         static::assertSame(self::CPS_URI, $cps->uri());
     }
@@ -213,7 +213,7 @@ final class CertificatePoliciesTest extends TestCase
 
     #[Test]
     #[Depends('userNotice')]
-    public function userNoticeExplicit(UserNoticeQualifier $notice)
+    public function userNoticeExplicit(UserNoticeQualifier $notice): void
     {
         static::assertSame(self::NOTICE_TXT, $notice->explicitText()->string());
     }
@@ -229,14 +229,14 @@ final class CertificatePoliciesTest extends TestCase
 
     #[Test]
     #[Depends('userNoticeRef')]
-    public function refOrg(NoticeReference $ref)
+    public function refOrg(NoticeReference $ref): void
     {
         static::assertSame(self::REF_ORG, $ref->organization()->string());
     }
 
     #[Test]
     #[Depends('userNoticeRef')]
-    public function refNumbers(NoticeReference $ref)
+    public function refNumbers(NoticeReference $ref): void
     {
         static::assertSame([1, 2, 3], $ref->numbers());
     }
@@ -252,14 +252,14 @@ final class CertificatePoliciesTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->certificatePolicies();
         static::assertInstanceOf(CertificatePoliciesExtension::class, $ext);
     }
 
     #[Test]
-    public function encodeEmptyFail()
+    public function encodeEmptyFail(): void
     {
         $ext = CertificatePoliciesExtension::create(false);
         $this->expectException(LogicException::class);
@@ -267,7 +267,7 @@ final class CertificatePoliciesTest extends TestCase
     }
 
     #[Test]
-    public function decodeEmptyFail()
+    public function decodeEmptyFail(): void
     {
         $seq = Sequence::create();
         $ext_seq = Sequence::create(

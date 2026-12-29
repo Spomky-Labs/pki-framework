@@ -19,7 +19,7 @@ use UnexpectedValueException;
 final class AttCertIssuerTest extends TestCase
 {
     #[Test]
-    public function v1FormFail()
+    public function v1FormFail(): void
     {
         $v1 = GeneralNames::create(DirectoryName::fromDNString('cn=Test'));
         $this->expectException(UnexpectedValueException::class);
@@ -27,7 +27,7 @@ final class AttCertIssuerTest extends TestCase
     }
 
     #[Test]
-    public function unsupportedType()
+    public function unsupportedType(): void
     {
         $el = ImplicitlyTaggedType::create(1, NullType::create());
         $this->expectException(UnexpectedValueException::class);

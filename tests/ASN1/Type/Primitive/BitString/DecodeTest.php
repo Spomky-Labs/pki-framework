@@ -16,21 +16,21 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\BitString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = BitString::fromDER("\x3\x2\x0\xff");
         static::assertInstanceOf(BitString::class, $el);
     }
 
     #[Test]
-    public function unusedBits()
+    public function unusedBits(): void
     {
         $el = BitString::fromDER("\x3\x3\x4\xff\xf0");
         static::assertSame(4, $el->unusedBits());
     }
 
     #[Test]
-    public function numBits()
+    public function numBits(): void
     {
         $el = BitString::fromDER("\x3\x3\x4\xff\xf0");
         static::assertSame(12, $el->numBits());
@@ -40,7 +40,7 @@ final class DecodeTest extends TestCase
      * Test that exception is thrown if unused bits are not zero.
      */
     #[Test]
-    public function derPadding()
+    public function derPadding(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('DER encoded bit string must have zero padding');
@@ -48,14 +48,14 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function setBit()
+    public function setBit(): void
     {
         $el = BitString::fromDER("\x3\x3\x4\x08\x00");
         static::assertTrue($el->testBit(4));
     }
 
     #[Test]
-    public function unsetBit()
+    public function unsetBit(): void
     {
         $el = BitString::fromDER("\x3\x3\x4\x08\x00");
         static::assertFalse($el->testBit(5));
@@ -65,7 +65,7 @@ final class DecodeTest extends TestCase
      * Test that testing unused bit throws an exception.
      */
     #[Test]
-    public function bitFail()
+    public function bitFail(): void
     {
         $el = BitString::fromDER("\x3\x3\x4\x08\x00");
         $this->expectException(OutOfBoundsException::class);
@@ -77,7 +77,7 @@ final class DecodeTest extends TestCase
      * Test that testing out of bounds throws an exception.
      */
     #[Test]
-    public function bitFail2()
+    public function bitFail2(): void
     {
         $el = BitString::fromDER("\x3\x3\x4\x08\x00");
         $this->expectException(OutOfBoundsException::class);
@@ -86,7 +86,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function lengthFail()
+    public function lengthFail(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Bit string length must be at least 1');
@@ -94,7 +94,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function unusedBitsFail()
+    public function unusedBitsFail(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unused bits in a bit string must be less than 8');

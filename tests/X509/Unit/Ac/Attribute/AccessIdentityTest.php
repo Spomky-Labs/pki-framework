@@ -57,28 +57,28 @@ final class AccessIdentityTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttributeValue $ref, AttributeValue $new)
+    public function recoded(AttributeValue $ref, AttributeValue $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(AttributeValue $value)
+    public function oID(AttributeValue $value): void
     {
         static::assertSame(AccessIdentityAttributeValue::OID, $value->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function service(AccessIdentityAttributeValue $value)
+    public function service(AccessIdentityAttributeValue $value): void
     {
         static::assertSame(self::SERVICE_URI, $value->service()->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function ident(AccessIdentityAttributeValue $value)
+    public function ident(AccessIdentityAttributeValue $value): void
     {
         static::assertSame(self::IDENT_URI, $value->ident()->string());
     }
@@ -94,7 +94,7 @@ final class AccessIdentityTest extends TestCase
 
     #[Test]
     #[Depends('attributes')]
-    public function fromAttributes(Attributes $attribs)
+    public function fromAttributes(Attributes $attribs): void
     {
         static::assertInstanceOf(AccessIdentityAttributeValue::class, $attribs->accessIdentity());
     }

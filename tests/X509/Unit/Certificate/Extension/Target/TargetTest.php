@@ -22,21 +22,21 @@ use UnexpectedValueException;
 final class TargetTest extends TestCase
 {
     #[Test]
-    public function decodeTargetCertUnsupportedFail()
+    public function decodeTargetCertUnsupportedFail(): void
     {
         $this->expectException(RuntimeException::class);
         Target::fromASN1(ImplicitlyTaggedType::create(Target::TYPE_CERT, NullType::create()));
     }
 
     #[Test]
-    public function decodeUnsupportedTagFail()
+    public function decodeUnsupportedTagFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         Target::fromASN1(ImplicitlyTaggedType::create(3, NullType::create()));
     }
 
     #[Test]
-    public function equals()
+    public function equals(): void
     {
         $t1 = TargetName::create(DNSName::create('n1'));
         $t2 = TargetName::create(DNSName::create('n1'));
@@ -44,7 +44,7 @@ final class TargetTest extends TestCase
     }
 
     #[Test]
-    public function notEquals()
+    public function notEquals(): void
     {
         $t1 = TargetName::create(DNSName::create('n1'));
         $t2 = TargetName::create(DNSName::create('n2'));
@@ -52,7 +52,7 @@ final class TargetTest extends TestCase
     }
 
     #[Test]
-    public function notEqualsDifferentEncoding()
+    public function notEqualsDifferentEncoding(): void
     {
         $t1 = TargetName::create(DNSName::create('n1'));
         $t2 = TargetName::create(RFC822Name::create('n2'));
@@ -60,7 +60,7 @@ final class TargetTest extends TestCase
     }
 
     #[Test]
-    public function notEqualsDifferentType()
+    public function notEqualsDifferentType(): void
     {
         $t1 = TargetName::create(DNSName::create('n1'));
         $t2 = TargetGroup::create(DNSName::create('n1'));

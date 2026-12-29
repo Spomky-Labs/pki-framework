@@ -54,42 +54,42 @@ final class PolicyInformationTest extends TestCase
     #[Test]
     #[Depends('createWithCPS')]
     #[Depends('decodeWithCPS')]
-    public function recodedWithCPS(PolicyInformation $ref, PolicyInformation $new)
+    public function recodedWithCPS(PolicyInformation $ref, PolicyInformation $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createWithCPS')]
-    public function oID(PolicyInformation $pi)
+    public function oID(PolicyInformation $pi): void
     {
         static::assertSame(self::OID, $pi->oid());
     }
 
     #[Test]
     #[Depends('createWithCPS')]
-    public function has(PolicyInformation $pi)
+    public function has(PolicyInformation $pi): void
     {
         static::assertTrue($pi->has(CPSQualifier::OID_CPS));
     }
 
     #[Test]
     #[Depends('createWithCPS')]
-    public function hasNot(PolicyInformation $pi)
+    public function hasNot(PolicyInformation $pi): void
     {
         static::assertFalse($pi->has('1.3.6.1.3'));
     }
 
     #[Test]
     #[Depends('createWithCPS')]
-    public function get(PolicyInformation $pi)
+    public function get(PolicyInformation $pi): void
     {
         static::assertInstanceOf(PolicyQualifierInfo::class, $pi->get(CPSQualifier::OID_CPS));
     }
 
     #[Test]
     #[Depends('createWithCPS')]
-    public function getFail(PolicyInformation $pi)
+    public function getFail(PolicyInformation $pi): void
     {
         $this->expectException(LogicException::class);
         $pi->get('1.3.6.1.3');
@@ -97,14 +97,14 @@ final class PolicyInformationTest extends TestCase
 
     #[Test]
     #[Depends('createWithCPS')]
-    public function cPSQualifier(PolicyInformation $pi)
+    public function cPSQualifier(PolicyInformation $pi): void
     {
         static::assertInstanceOf(CPSQualifier::class, $pi->CPSQualifier());
     }
 
     #[Test]
     #[Depends('createWithCPS')]
-    public function userNoticeQualifierFail(PolicyInformation $pi)
+    public function userNoticeQualifierFail(PolicyInformation $pi): void
     {
         $this->expectException(LogicException::class);
         $pi->userNoticeQualifier();
@@ -120,7 +120,7 @@ final class PolicyInformationTest extends TestCase
 
     #[Test]
     #[Depends('createWithNotice')]
-    public function cPSQualifierFail(PolicyInformation $pi)
+    public function cPSQualifierFail(PolicyInformation $pi): void
     {
         $this->expectException(LogicException::class);
         $pi->CPSQualifier();
@@ -128,7 +128,7 @@ final class PolicyInformationTest extends TestCase
 
     #[Test]
     #[Depends('createWithNotice')]
-    public function userNoticeQualifier(PolicyInformation $pi)
+    public function userNoticeQualifier(PolicyInformation $pi): void
     {
         static::assertInstanceOf(UserNoticeQualifier::class, $pi->userNoticeQualifier());
     }
@@ -169,21 +169,21 @@ final class PolicyInformationTest extends TestCase
     #[Test]
     #[Depends('createWithMultiple')]
     #[Depends('decodeWithMultiple')]
-    public function recodedMultiple(PolicyInformation $ref, PolicyInformation $new)
+    public function recodedMultiple(PolicyInformation $ref, PolicyInformation $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createWithMultiple')]
-    public function countMethod(PolicyInformation $pi)
+    public function countMethod(PolicyInformation $pi): void
     {
         static::assertCount(2, $pi);
     }
 
     #[Test]
     #[Depends('createWithMultiple')]
-    public function iterator(PolicyInformation $pi)
+    public function iterator(PolicyInformation $pi): void
     {
         $values = [];
         foreach ($pi as $qual) {
@@ -193,7 +193,7 @@ final class PolicyInformationTest extends TestCase
     }
 
     #[Test]
-    public function isAnyPolicy()
+    public function isAnyPolicy(): void
     {
         $pi = PolicyInformation::create(PolicyInformation::OID_ANY_POLICY);
         static::assertTrue($pi->isAnyPolicy());

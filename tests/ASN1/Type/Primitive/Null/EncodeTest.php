@@ -14,7 +14,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function encode()
+    public function encode(): void
     {
         $el = NullType::create();
         static::assertSame("\x5\x0", $el->toDER());

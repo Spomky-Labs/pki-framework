@@ -30,28 +30,28 @@ final class UnknownAttributeValueTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(AttributeValue $val)
+    public function oID(AttributeValue $val): void
     {
         static::assertSame(self::OID, $val->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function aNS1(AttributeValue $val)
+    public function aNS1(AttributeValue $val): void
     {
         static::assertInstanceOf(UTF8String::class, $val->toASN1());
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(AttributeValue $val)
+    public function string(AttributeValue $val): void
     {
         static::assertSame('Test', $val->rfc2253String());
     }
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(AttributeValue $val)
+    public function toStringMethod(AttributeValue $val): void
     {
         static::assertIsString(strval($val));
     }

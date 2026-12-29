@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\ObjectIdentifier;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function empty()
+    public function empty(): void
     {
         $oid = ObjectIdentifier::create('');
         static::assertSame("\x6\0", $oid->toDER());
     }
 
     #[Test]
-    public function encodeLong()
+    public function encodeLong(): void
     {
         $oid = ObjectIdentifier::create('1.2.840.113549');
         static::assertSame("\x06\x06\x2a\x86\x48\x86\xf7\x0d", $oid->toDER());

@@ -126,7 +126,7 @@ final class ECPrivateKeyTest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function namedCurveNotSet(ECPrivateKey $pk)
+    public function namedCurveNotSet(ECPrivateKey $pk): void
     {
         $pk = $pk->withNamedCurve(null);
         $this->expectException(LogicException::class);
@@ -134,7 +134,7 @@ final class ECPrivateKeyTest extends TestCase
     }
 
     #[Test]
-    public function publicKeyNotSet()
+    public function publicKeyNotSet(): void
     {
         $pk = ECPrivateKey::create("\0");
         $this->expectException(LogicException::class);

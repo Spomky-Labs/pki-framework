@@ -22,7 +22,7 @@ final class NameCompareTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideCompareNames')]
-    public function compareNames($dn1, $dn2, $expected)
+    public function compareNames($dn1, $dn2, $expected): void
     {
         $n1 = Name::fromString($dn1);
         $n2 = Name::fromString($dn2);
@@ -36,7 +36,7 @@ final class NameCompareTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideCompareNames')]
-    public function toStringMethod($dn1, $dn2, $expected)
+    public function toStringMethod($dn1, $dn2, $expected): void
     {
         $n1 = Name::fromString($dn1);
         static::assertSame($dn1, $n1->toString());

@@ -58,42 +58,42 @@ final class GeneralNamesTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(GeneralNames $ref, GeneralNames $new)
+    public function recoded(GeneralNames $ref, GeneralNames $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function has(GeneralNames $gns)
+    public function has(GeneralNames $gns): void
     {
         static::assertTrue($gns->has(GeneralName::TAG_DNS_NAME));
     }
 
     #[Test]
     #[Depends('create')]
-    public function hasNot(GeneralNames $gns)
+    public function hasNot(GeneralNames $gns): void
     {
         static::assertFalse($gns->has(GeneralName::TAG_URI));
     }
 
     #[Test]
     #[Depends('create')]
-    public function allOf(GeneralNames $gns)
+    public function allOf(GeneralNames $gns): void
     {
         static::assertCount(2, $gns->allOf(GeneralName::TAG_DNS_NAME));
     }
 
     #[Test]
     #[Depends('create')]
-    public function firstOf(GeneralNames $gns)
+    public function firstOf(GeneralNames $gns): void
     {
         static::assertInstanceOf(DNSName::class, $gns->firstOf(GeneralName::TAG_DNS_NAME));
     }
 
     #[Test]
     #[Depends('create')]
-    public function firstOfFail(GeneralNames $gns)
+    public function firstOfFail(GeneralNames $gns): void
     {
         $this->expectException(UnexpectedValueException::class);
         $gns->firstOf(GeneralName::TAG_URI);
@@ -101,7 +101,7 @@ final class GeneralNamesTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function all(GeneralNames $gns)
+    public function all(GeneralNames $gns): void
     {
         $names = $gns->all();
         static::assertCount(2, $names);
@@ -110,14 +110,14 @@ final class GeneralNamesTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(GeneralNames $gns)
+    public function countMethod(GeneralNames $gns): void
     {
         static::assertCount(2, $gns);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(GeneralNames $gns)
+    public function iterator(GeneralNames $gns): void
     {
         $values = [];
         foreach ($gns as $gn) {
@@ -128,14 +128,14 @@ final class GeneralNamesTest extends TestCase
     }
 
     #[Test]
-    public function fromEmptyFail()
+    public function fromEmptyFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         GeneralNames::fromASN1(Sequence::create());
     }
 
     #[Test]
-    public function emptyToASN1Fail()
+    public function emptyToASN1Fail(): void
     {
         $gn = GeneralNames::create();
         $this->expectException(LogicException::class);
@@ -143,7 +143,7 @@ final class GeneralNamesTest extends TestCase
     }
 
     #[Test]
-    public function firstDNS()
+    public function firstDNS(): void
     {
         $name = DNSName::create('example.com');
         $gn = GeneralNames::create($name);
@@ -151,7 +151,7 @@ final class GeneralNamesTest extends TestCase
     }
 
     #[Test]
-    public function firstDN()
+    public function firstDN(): void
     {
         $name = DirectoryName::fromDNString('cn=Example');
         $gn = GeneralNames::create($name);
@@ -159,7 +159,7 @@ final class GeneralNamesTest extends TestCase
     }
 
     #[Test]
-    public function firstURI()
+    public function firstURI(): void
     {
         $name = UniformResourceIdentifier::create('urn:example');
         $gn = GeneralNames::create($name);
@@ -167,7 +167,7 @@ final class GeneralNamesTest extends TestCase
     }
 
     #[Test]
-    public function firstDNSFail()
+    public function firstDNSFail(): void
     {
         $gn = GeneralNames::create(GeneralNamesTest_NameMockup::create(GeneralName::TAG_DNS_NAME));
         $this->expectException(RuntimeException::class);
@@ -175,7 +175,7 @@ final class GeneralNamesTest extends TestCase
     }
 
     #[Test]
-    public function firstDNFail()
+    public function firstDNFail(): void
     {
         $gn = GeneralNames::create(GeneralNamesTest_NameMockup::create(GeneralName::TAG_DIRECTORY_NAME));
         $this->expectException(RuntimeException::class);
@@ -183,7 +183,7 @@ final class GeneralNamesTest extends TestCase
     }
 
     #[Test]
-    public function firstURIFail()
+    public function firstURIFail(): void
     {
         $gn = GeneralNames::create(GeneralNamesTest_NameMockup::create(GeneralName::TAG_URI));
         $this->expectException(RuntimeException::class);

@@ -51,28 +51,28 @@ final class NameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Name $ref, Name $new)
+    public function recoded(Name $ref, Name $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function all(Name $name)
+    public function all(Name $name): void
     {
         static::assertContainsOnlyInstancesOf(RDN::class, $name->all());
     }
 
     #[Test]
     #[Depends('create')]
-    public function firstValueOf(Name $name)
+    public function firstValueOf(Name $name): void
     {
         static::assertSame('two', $name->firstValueOf('name')->stringValue());
     }
 
     #[Test]
     #[Depends('create')]
-    public function firstValueOfNotFound(Name $name)
+    public function firstValueOfNotFound(Name $name): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Attribute cn not found');
@@ -80,7 +80,7 @@ final class NameTest extends TestCase
     }
 
     #[Test]
-    public function firstValueOfMultipleFail()
+    public function firstValueOfMultipleFail(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('RDN with multiple name attributes');
@@ -89,28 +89,28 @@ final class NameTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(Name $name)
+    public function countMethod(Name $name): void
     {
         static::assertCount(2, $name);
     }
 
     #[Test]
     #[Depends('create')]
-    public function countOfType(Name $name)
+    public function countOfType(Name $name): void
     {
         static::assertSame(2, $name->countOfType('name'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function countOfTypeNone(Name $name)
+    public function countOfTypeNone(Name $name): void
     {
         static::assertSame(0, $name->countOfType('cn'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterable(Name $name)
+    public function iterable(Name $name): void
     {
         $values = [];
         foreach ($name as $rdn) {
@@ -121,14 +121,14 @@ final class NameTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function string(Name $name)
+    public function string(Name $name): void
     {
         static::assertSame('name=one,name=two', $name->toString());
     }
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(Name $name)
+    public function toStringMethod(Name $name): void
     {
         static::assertIsString(strval($name));
     }

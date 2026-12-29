@@ -52,14 +52,14 @@ final class GeneralSubtreeTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(GeneralSubtree $ref, GeneralSubtree $new)
+    public function recoded(GeneralSubtree $ref, GeneralSubtree $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function base(GeneralSubtree $subtree)
+    public function base(GeneralSubtree $subtree): void
     {
         $base = $subtree->base();
         static::assertInstanceOf(GeneralName::class, $base);
@@ -97,7 +97,7 @@ final class GeneralSubtreeTest extends TestCase
     #[Test]
     #[Depends('createWithAll')]
     #[Depends('decodeWithAll')]
-    public function recodedWithAll(GeneralSubtree $ref, GeneralSubtree $new)
+    public function recodedWithAll(GeneralSubtree $ref, GeneralSubtree $new): void
     {
         static::assertEquals($ref, $new);
     }
@@ -106,7 +106,7 @@ final class GeneralSubtreeTest extends TestCase
      * Test for GeneralName tag that collide with other GeneralSubtree tags.
      */
     #[Test]
-    public function collidingTag()
+    public function collidingTag(): void
     {
         $subtree = GeneralSubtree::create(RFC822Name::create('test'));
         $asn1 = $subtree->toASN1();

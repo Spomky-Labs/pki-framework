@@ -54,35 +54,35 @@ final class ExtensionsTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extensions $ref, Extensions $new)
+    public function recoded(Extensions $ref, Extensions $new): void
     {
         static::assertEquals($ref->toASN1(), $new->toASN1());
     }
 
     #[Test]
     #[Depends('create')]
-    public function has(Extensions $exts)
+    public function has(Extensions $exts): void
     {
         static::assertTrue($exts->has('1.3.6.1.3.1'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function hasNot(Extensions $exts)
+    public function hasNot(Extensions $exts): void
     {
         static::assertFalse($exts->has('1.3.6.1.3.3'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function get(Extensions $exts)
+    public function get(Extensions $exts): void
     {
         static::assertInstanceOf(Extension::class, $exts->get('1.3.6.1.3.1'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function getFail(Extensions $exts)
+    public function getFail(Extensions $exts): void
     {
         $this->expectException(LogicException::class);
         $exts->get('1.3.6.1.3.3');
@@ -90,14 +90,14 @@ final class ExtensionsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(Extensions $exts)
+    public function countMethod(Extensions $exts): void
     {
         static::assertCount(2, $exts);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(Extensions $exts)
+    public function iterator(Extensions $exts): void
     {
         $values = [];
         foreach ($exts as $ext) {
@@ -109,7 +109,7 @@ final class ExtensionsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withExtensions(Extensions $exts)
+    public function withExtensions(Extensions $exts): void
     {
         static $oid = '1.3.6.1.3.3';
         $exts = $exts->withExtensions(UnknownExtension::create($oid, true, DERData::create("\x05\x00")));

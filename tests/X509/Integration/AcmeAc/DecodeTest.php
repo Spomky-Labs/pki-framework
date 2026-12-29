@@ -63,7 +63,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('aC')]
-    public function verifySignature(AttributeCertificate $ac)
+    public function verifySignature(AttributeCertificate $ac): void
     {
         $cert = Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-rsa.pem'));
         $pubkey_info = $cert->tbsCertificate()

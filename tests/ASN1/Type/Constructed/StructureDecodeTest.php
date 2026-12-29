@@ -23,7 +23,7 @@ final class StructureDecodeTest extends TestCase
      * Test too short length.
      */
     #[Test]
-    public function tooShort()
+    public function tooShort(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Structure\'s content overflows length');
@@ -34,7 +34,7 @@ final class StructureDecodeTest extends TestCase
      * Test too long length.
      */
     #[Test]
-    public function tooLong()
+    public function tooLong(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Length 3 overflows data, 2 bytes left');
@@ -45,7 +45,7 @@ final class StructureDecodeTest extends TestCase
      * Test when structure doesn't have constructed flag.
      */
     #[Test]
-    public function notConstructed()
+    public function notConstructed(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Structured element must have constructed bit set');
@@ -53,7 +53,7 @@ final class StructureDecodeTest extends TestCase
     }
 
     #[Test]
-    public function implicitlyTaggedExists()
+    public function implicitlyTaggedExists(): void
     {
         // null, tag 0, null
         $set = Set::fromDER("\x31\x6\x5\x0\x80\x0\x5\x0");
@@ -61,7 +61,7 @@ final class StructureDecodeTest extends TestCase
     }
 
     #[Test]
-    public function implicitlyTaggedFetch()
+    public function implicitlyTaggedFetch(): void
     {
         // null, tag 1, null
         $set = Set::fromDER("\x31\x6\x5\x0\x81\x0\x5\x0");
@@ -69,7 +69,7 @@ final class StructureDecodeTest extends TestCase
     }
 
     #[Test]
-    public function explicitlyTaggedExists()
+    public function explicitlyTaggedExists(): void
     {
         // null, tag 0 (null), null
         $set = Set::fromDER("\x31\x8\x5\x0\xa0\x2\x5\x0\x5\x0");
@@ -77,7 +77,7 @@ final class StructureDecodeTest extends TestCase
     }
 
     #[Test]
-    public function explicitlyTaggedFetch()
+    public function explicitlyTaggedFetch(): void
     {
         // null, tag 1 (null), null
         $set = Set::fromDER("\x31\x8\x5\x0\xa1\x2\x5\x0\x5\x0");
@@ -86,7 +86,7 @@ final class StructureDecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidTag()
+    public function invalidTag(): void
     {
         // null, tag 0, null
         $set = Set::fromDER("\x31\x6\x5\x0\x80\x0\x5\x0");
@@ -96,14 +96,14 @@ final class StructureDecodeTest extends TestCase
     }
 
     #[Test]
-    public function indefinite()
+    public function indefinite(): void
     {
         $seq = Sequence::fromDER(hex2bin('30800201010000'));
         static::assertInstanceOf(Sequence::class, $seq);
     }
 
     #[Test]
-    public function indefiniteUnexpectedEnd()
+    public function indefiniteUnexpectedEnd(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unexpected end of data while decoding indefinite length structure');

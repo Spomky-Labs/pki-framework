@@ -17,7 +17,7 @@ use UnexpectedValueException;
 final class DistributionPointNameTest extends TestCase
 {
     #[Test]
-    public function decodeUnsupportedTypeFail()
+    public function decodeUnsupportedTypeFail(): void
     {
         $el = ImplicitlyTaggedType::create(2, NullType::create());
         $this->expectException(UnexpectedValueException::class);

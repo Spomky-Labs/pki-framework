@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Component\Identifier;
 final class IdentifierTest extends TestCase
 {
     #[Test]
-    public function classToName()
+    public function classToName(): void
     {
         $name = Identifier::classToName(Identifier::CLASS_UNIVERSAL);
         static::assertSame('UNIVERSAL', $name);
     }
 
     #[Test]
-    public function unknownClassToName()
+    public function unknownClassToName(): void
     {
         $name = Identifier::classToName(0xFF);
         static::assertSame('CLASS 255', $name);

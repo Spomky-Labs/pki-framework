@@ -14,7 +14,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\EOC;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function encode()
+    public function encode(): void
     {
         $el = EOC::create();
         static::assertSame("\0\0", $el->toDER());

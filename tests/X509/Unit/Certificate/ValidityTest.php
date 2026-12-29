@@ -52,21 +52,21 @@ final class ValidityTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Validity $ref, Validity $new)
+    public function recoded(Validity $ref, Validity $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function notBefore(Validity $validity)
+    public function notBefore(Validity $validity): void
     {
         static::assertEquals(new DateTimeImmutable(self::NB), $validity->notBefore()->dateTime());
     }
 
     #[Test]
     #[Depends('create')]
-    public function notAfter(Validity $validity)
+    public function notAfter(Validity $validity): void
     {
         static::assertEquals(new DateTimeImmutable(self::NA), $validity->notAfter()->dateTime());
     }

@@ -78,7 +78,7 @@ final class DifferentAlgoParamsTest extends TestCase
     }
 
     #[Test]
-    public function validate()
+    public function validate(): void
     {
         $path = CertificationPath::create(self::$_ca, self::$_cert);
         $result = $path->validate(PathValidationConfig::create(new DateTimeImmutable(), 3));

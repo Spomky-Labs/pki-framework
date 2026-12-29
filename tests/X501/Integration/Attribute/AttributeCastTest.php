@@ -37,14 +37,14 @@ final class AttributeCastTest extends TestCase
     }
 
     #[Test]
-    public function cast()
+    public function cast(): void
     {
         $attr = self::$_attr->castValues(CommonNameValue::class);
         static::assertInstanceOf(CommonNameValue::class, $attr->first());
     }
 
     #[Test]
-    public function invalidClass()
+    public function invalidClass(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(stdClass::class . ' must be derived from ' . AttributeValue::class);
@@ -52,7 +52,7 @@ final class AttributeCastTest extends TestCase
     }
 
     #[Test]
-    public function oIDMismatch()
+    public function oIDMismatch(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Attribute OID mismatch');

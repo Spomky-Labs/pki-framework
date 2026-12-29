@@ -54,7 +54,7 @@ final class CertificateChainTest extends TestCase
 
     #[Test]
     #[Depends('createChain')]
-    public function certificates(CertificateChain $chain)
+    public function certificates(CertificateChain $chain): void
     {
         $chain->certificates();
         static::assertContainsOnlyInstancesOf(Certificate::class, $chain);
@@ -62,13 +62,13 @@ final class CertificateChainTest extends TestCase
 
     #[Test]
     #[Depends('createChain')]
-    public function endEntityCert(CertificateChain $chain)
+    public function endEntityCert(CertificateChain $chain): void
     {
         static::assertEquals(self::$_certs[0], $chain->endEntityCertificate());
     }
 
     #[Test]
-    public function endEntityCertFail()
+    public function endEntityCertFail(): void
     {
         $chain = CertificateChain::create();
         $this->expectException(LogicException::class);
@@ -77,13 +77,13 @@ final class CertificateChainTest extends TestCase
 
     #[Test]
     #[Depends('createChain')]
-    public function trustAnchorCert(CertificateChain $chain)
+    public function trustAnchorCert(CertificateChain $chain): void
     {
         static::assertEquals(self::$_certs[2], $chain->trustAnchorCertificate());
     }
 
     #[Test]
-    public function trustAnchorCertFail()
+    public function trustAnchorCertFail(): void
     {
         $chain = CertificateChain::create();
         $this->expectException(LogicException::class);
@@ -92,14 +92,14 @@ final class CertificateChainTest extends TestCase
 
     #[Test]
     #[Depends('createChain')]
-    public function countMethod(CertificateChain $chain)
+    public function countMethod(CertificateChain $chain): void
     {
         static::assertCount(3, $chain);
     }
 
     #[Test]
     #[Depends('createChain')]
-    public function iterator(CertificateChain $chain)
+    public function iterator(CertificateChain $chain): void
     {
         $certs = [];
         foreach ($chain as $cert) {
@@ -119,7 +119,7 @@ final class CertificateChainTest extends TestCase
     #[Test]
     #[Depends('createChain')]
     #[Depends('fromPEMs')]
-    public function fromPEMEquals(CertificateChain $ref, CertificateChain $chain)
+    public function fromPEMEquals(CertificateChain $ref, CertificateChain $chain): void
     {
         static::assertEquals($ref, $chain);
     }
@@ -149,14 +149,14 @@ final class CertificateChainTest extends TestCase
     #[Test]
     #[Depends('createChain')]
     #[Depends('fromPEMString')]
-    public function fromPEMStringEquals(CertificateChain $ref, CertificateChain $chain)
+    public function fromPEMStringEquals(CertificateChain $ref, CertificateChain $chain): void
     {
         static::assertEquals($ref, $chain);
     }
 
     #[Test]
     #[Depends('createChain')]
-    public function certificationPath(CertificateChain $chain)
+    public function certificationPath(CertificateChain $chain): void
     {
         $path = $chain->certificationPath();
         static::assertInstanceOf(CertificationPath::class, $path);

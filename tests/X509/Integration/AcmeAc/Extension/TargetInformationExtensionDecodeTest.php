@@ -27,7 +27,7 @@ final class TargetInformationExtensionDecodeTest extends RefACExtTestHelper
 
     #[Test]
     #[Depends('extension')]
-    public function countMethod(TargetInformationExtension $ti)
+    public function countMethod(TargetInformationExtension $ti): void
     {
         $targets = $ti->targets();
         static::assertCount(3, $targets);
@@ -35,7 +35,7 @@ final class TargetInformationExtensionDecodeTest extends RefACExtTestHelper
 
     #[Test]
     #[Depends('extension')]
-    public function values(TargetInformationExtension $ti)
+    public function values(TargetInformationExtension $ti): void
     {
         $vals = array_map(fn (Target $target) => $target->string(), $ti->targets()->all());
         static::assertEqualsCanonicalizing(['urn:test', '*.example.com', 'urn:another'], $vals);

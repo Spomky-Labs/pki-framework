@@ -35,7 +35,7 @@ final class Curve448Test extends TestCase
 
     #[Test]
     #[Depends('decodeEd448')]
-    public function recodeEd448(Ed448PrivateKey $pk)
+    public function recodeEd448(Ed448PrivateKey $pk): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed448_private_key.pem');
         static::assertSame($pem->data(), $pk->toPEM()->data());
@@ -52,14 +52,14 @@ final class Curve448Test extends TestCase
 
     #[Test]
     #[Depends('decodeEd448Pub')]
-    public function recodeEd448Pub(Ed448PublicKey $pub)
+    public function recodeEd448Pub(Ed448PublicKey $pub): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed448_public_key.pem');
         static::assertSame($pem->data(), $pub->publicKeyInfo()->toPEM()->data());
     }
 
     #[Test]
-    public function ed448PkInvalidPrivateKey()
+    public function ed448PkInvalidPrivateKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/private key/');
@@ -67,7 +67,7 @@ final class Curve448Test extends TestCase
     }
 
     #[Test]
-    public function ed448PkInvalidPublicKey()
+    public function ed448PkInvalidPublicKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/public key/');
@@ -75,7 +75,7 @@ final class Curve448Test extends TestCase
     }
 
     #[Test]
-    public function ed448PubInvalidPublicKey()
+    public function ed448PubInvalidPublicKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/public key/');
@@ -83,7 +83,7 @@ final class Curve448Test extends TestCase
     }
 
     #[Test]
-    public function ed448PublicKey()
+    public function ed448PublicKey(): void
     {
         $pk = Ed448PrivateKey::create(str_repeat("\0", 57), str_repeat("\0", 57));
         static::assertInstanceOf(Ed448PublicKey::class, $pk->publicKey());
@@ -91,7 +91,7 @@ final class Curve448Test extends TestCase
 
     #[Test]
     #[Depends('decodeEd448')]
-    public function ed448PublicKeyNotSet(Ed448PrivateKey $pk)
+    public function ed448PublicKeyNotSet(Ed448PrivateKey $pk): void
     {
         // The structure does not embed the public key, so it is derived from the private key
         if (! PublicKeyDerivation::opensslSupports($pk->algorithmIdentifier())) {
@@ -119,7 +119,7 @@ final class Curve448Test extends TestCase
 
     #[Test]
     #[Depends('decodeX448')]
-    public function recodeX448(X448PrivateKey $pk)
+    public function recodeX448(X448PrivateKey $pk): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/x448_private_key.pem');
         static::assertSame($pem->data(), $pk->toPEM()->data());
@@ -136,14 +136,14 @@ final class Curve448Test extends TestCase
 
     #[Test]
     #[Depends('decodeX448Pub')]
-    public function recodeX448Pub(X448PublicKey $pub)
+    public function recodeX448Pub(X448PublicKey $pub): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/x448_public_key.pem');
         static::assertSame($pem->data(), $pub->publicKeyInfo()->toPEM()->data());
     }
 
     #[Test]
-    public function x448PkInvalidPrivateKey()
+    public function x448PkInvalidPrivateKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/private key/');
@@ -151,7 +151,7 @@ final class Curve448Test extends TestCase
     }
 
     #[Test]
-    public function x448PkInvalidPublicKey()
+    public function x448PkInvalidPublicKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/public key/');
@@ -159,7 +159,7 @@ final class Curve448Test extends TestCase
     }
 
     #[Test]
-    public function x448PubInvalidPublicKey()
+    public function x448PubInvalidPublicKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/public key/');
@@ -167,7 +167,7 @@ final class Curve448Test extends TestCase
     }
 
     #[Test]
-    public function x448PublicKey()
+    public function x448PublicKey(): void
     {
         $pk = X448PrivateKey::create(str_repeat("\0", 56), str_repeat("\0", 56));
         static::assertInstanceOf(X448PublicKey::class, $pk->publicKey());
@@ -175,7 +175,7 @@ final class Curve448Test extends TestCase
 
     #[Test]
     #[Depends('decodeX448')]
-    public function x448PublicKeyNotSet(X448PrivateKey $pk)
+    public function x448PublicKeyNotSet(X448PrivateKey $pk): void
     {
         // The structure does not embed the public key, so it is derived from the private key
         if (! PublicKeyDerivation::opensslSupports($pk->algorithmIdentifier())) {

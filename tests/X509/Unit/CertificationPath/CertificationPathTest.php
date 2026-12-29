@@ -52,14 +52,14 @@ final class CertificationPathTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(CertificationPath $path)
+    public function countMethod(CertificationPath $path): void
     {
         static::assertCount(3, $path);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(CertificationPath $path)
+    public function iterator(CertificationPath $path): void
     {
         $values = [];
         foreach ($path as $cert) {
@@ -71,7 +71,7 @@ final class CertificationPathTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function validate(CertificationPath $path)
+    public function validate(CertificationPath $path): void
     {
         $config = PathValidationConfig::defaultConfig()
             ->withDateTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')));
@@ -80,7 +80,7 @@ final class CertificationPathTest extends TestCase
     }
 
     #[Test]
-    public function fromTrustAnchorToTarget()
+    public function fromTrustAnchorToTarget(): void
     {
         $path = CertificationPath::fromTrustAnchorToTarget(
             self::$_certs[0],
@@ -102,7 +102,7 @@ final class CertificationPathTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('fromCertificateChain')]
-    public function fromChainEquals(CertificationPath $ref, CertificationPath $path)
+    public function fromChainEquals(CertificationPath $ref, CertificationPath $path): void
     {
         // the two paths hold the same certificates, but only one of them remembers coming from a peer-supplied
         // chain, so they are deliberately not interchangeable as whole objects
@@ -111,14 +111,14 @@ final class CertificationPathTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function trustAnchor(CertificationPath $path)
+    public function trustAnchor(CertificationPath $path): void
     {
         $cert = $path->trustAnchorCertificate();
         static::assertEquals(self::$_certs[0], $cert);
     }
 
     #[Test]
-    public function trustAnchorFail()
+    public function trustAnchorFail(): void
     {
         $path = CertificationPath::create();
         $this->expectException(LogicException::class);
@@ -127,14 +127,14 @@ final class CertificationPathTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function endEntity(CertificationPath $path)
+    public function endEntity(CertificationPath $path): void
     {
         $cert = $path->endEntityCertificate();
         static::assertEquals(self::$_certs[2], $cert);
     }
 
     #[Test]
-    public function endEntityFail()
+    public function endEntityFail(): void
     {
         $path = CertificationPath::create();
         $this->expectException(LogicException::class);
@@ -143,7 +143,7 @@ final class CertificationPathTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function certificateChain(CertificationPath $path)
+    public function certificateChain(CertificationPath $path): void
     {
         $chain = $path->certificateChain();
         static::assertInstanceOf(CertificateChain::class, $chain);
@@ -151,35 +151,35 @@ final class CertificationPathTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function startWithSingle(CertificationPath $path)
+    public function startWithSingle(CertificationPath $path): void
     {
         static::assertTrue($path->startsWith(self::$_certs[0]));
     }
 
     #[Test]
     #[Depends('create')]
-    public function startWithMulti(CertificationPath $path)
+    public function startWithMulti(CertificationPath $path): void
     {
         static::assertTrue($path->startsWith(...array_slice(self::$_certs, 0, 2, false)));
     }
 
     #[Test]
     #[Depends('create')]
-    public function startWithAll(CertificationPath $path)
+    public function startWithAll(CertificationPath $path): void
     {
         static::assertTrue($path->startsWith(...self::$_certs));
     }
 
     #[Test]
     #[Depends('create')]
-    public function startWithTooManyFail(CertificationPath $path)
+    public function startWithTooManyFail(CertificationPath $path): void
     {
         static::assertFalse($path->startsWith(...array_merge(self::$_certs, [self::$_certs[0]])));
     }
 
     #[Test]
     #[Depends('create')]
-    public function startWithFail(CertificationPath $path)
+    public function startWithFail(CertificationPath $path): void
     {
         static::assertFalse($path->startsWith(self::$_certs[1]));
     }

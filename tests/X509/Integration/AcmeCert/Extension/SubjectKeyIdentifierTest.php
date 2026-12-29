@@ -26,7 +26,7 @@ final class SubjectKeyIdentifierTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('subjectKeyIdentifier')]
-    public function subjectKeyIdentifierKey(SubjectKeyIdentifierExtension $ski)
+    public function subjectKeyIdentifierKey(SubjectKeyIdentifierExtension $ski): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/certs/keys/acme-rsa.pem');
         $keyid = RSAPrivateKey::fromPEM($pem)->publicKey()

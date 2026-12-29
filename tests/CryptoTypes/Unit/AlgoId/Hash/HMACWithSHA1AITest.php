@@ -38,7 +38,7 @@ final class HMACWithSHA1AITest extends TestCase
 
     #[Test]
     #[Depends('encode')]
-    public function decodeWithParamsFail(Sequence $seq)
+    public function decodeWithParamsFail(Sequence $seq): void
     {
         $seq = $seq->withInserted(1, NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -47,7 +47,7 @@ final class HMACWithSHA1AITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function verifyName(?AlgorithmIdentifier $algo = null)
+    public function verifyName(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

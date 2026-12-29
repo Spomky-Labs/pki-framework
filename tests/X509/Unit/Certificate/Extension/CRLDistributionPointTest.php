@@ -53,14 +53,14 @@ final class CRLDistributionPointTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_CRL_DISTRIBUTION_POINTS, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -89,21 +89,21 @@ final class CRLDistributionPointTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(CRLDistributionPointsExtension $ext)
+    public function countMethod(CRLDistributionPointsExtension $ext): void
     {
         static::assertCount(2, $ext);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(CRLDistributionPointsExtension $ext)
+    public function iterator(CRLDistributionPointsExtension $ext): void
     {
         $values = [];
         foreach ($ext as $dp) {
@@ -124,7 +124,7 @@ final class CRLDistributionPointTest extends TestCase
 
     #[Test]
     #[Depends('distributionPoint')]
-    public function dPName(DistributionPoint $dp)
+    public function dPName(DistributionPoint $dp): void
     {
         $uri = $dp->fullName()
             ->names()
@@ -134,14 +134,14 @@ final class CRLDistributionPointTest extends TestCase
 
     #[Test]
     #[Depends('distributionPoint')]
-    public function dPReasons(DistributionPoint $dp)
+    public function dPReasons(DistributionPoint $dp): void
     {
         static::assertTrue($dp->reasons()->isPrivilegeWithdrawn());
     }
 
     #[Test]
     #[Depends('distributionPoint')]
-    public function dPIssuer(DistributionPoint $dp)
+    public function dPIssuer(DistributionPoint $dp): void
     {
         static::assertSame(self::ISSUER_DN, $dp->crlIssuer()->firstDN()->toString());
     }
@@ -157,14 +157,14 @@ final class CRLDistributionPointTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->crlDistributionPoints();
         static::assertInstanceOf(CRLDistributionPointsExtension::class, $ext);
     }
 
     #[Test]
-    public function encodeEmptyFail()
+    public function encodeEmptyFail(): void
     {
         $ext = CRLDistributionPointsExtension::create(false);
         $this->expectException(LogicException::class);
@@ -172,7 +172,7 @@ final class CRLDistributionPointTest extends TestCase
     }
 
     #[Test]
-    public function decodeEmptyFail()
+    public function decodeEmptyFail(): void
     {
         $seq = Sequence::create();
         $ext_seq = Sequence::create(

@@ -16,7 +16,7 @@ use SpomkyLabs\Pki\X501\StringPrep\TranscodeStep;
 final class TranscodeStepTest extends TestCase
 {
     #[Test]
-    public function uTF8()
+    public function uTF8(): void
     {
         static $str = 'κόσμε';
         $step = TranscodeStep::create(Element::TYPE_UTF8_STRING);
@@ -24,7 +24,7 @@ final class TranscodeStepTest extends TestCase
     }
 
     #[Test]
-    public function printableString()
+    public function printableString(): void
     {
         static $str = 'ASCII';
         $step = TranscodeStep::create(Element::TYPE_PRINTABLE_STRING);
@@ -32,7 +32,7 @@ final class TranscodeStepTest extends TestCase
     }
 
     #[Test]
-    public function bMP()
+    public function bMP(): void
     {
         static $str = 'κόσμε';
         $step = TranscodeStep::create(Element::TYPE_BMP_STRING);
@@ -40,7 +40,7 @@ final class TranscodeStepTest extends TestCase
     }
 
     #[Test]
-    public function universal()
+    public function universal(): void
     {
         static $str = 'κόσμε';
         $step = TranscodeStep::create(Element::TYPE_UNIVERSAL_STRING);
@@ -48,7 +48,7 @@ final class TranscodeStepTest extends TestCase
     }
 
     #[Test]
-    public function teletex()
+    public function teletex(): void
     {
         static $str = 'TEST';
         $step = TranscodeStep::create(Element::TYPE_T61_STRING);
@@ -56,7 +56,7 @@ final class TranscodeStepTest extends TestCase
     }
 
     #[Test]
-    public function invalidType()
+    public function invalidType(): void
     {
         $step = TranscodeStep::create(Element::TYPE_BOOLEAN);
         $this->expectException(LogicException::class);

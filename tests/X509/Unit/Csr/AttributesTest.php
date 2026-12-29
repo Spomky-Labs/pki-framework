@@ -54,35 +54,35 @@ final class AttributesTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Attributes $ref, Attributes $new)
+    public function recoded(Attributes $ref, Attributes $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function extensionRequest(Attributes $attribs)
+    public function extensionRequest(Attributes $attribs): void
     {
         static::assertInstanceOf(ExtensionRequestValue::class, $attribs->extensionRequest());
     }
 
     #[Test]
     #[Depends('create')]
-    public function all(Attributes $attribs)
+    public function all(Attributes $attribs): void
     {
         static::assertContainsOnlyInstancesOf(Attribute::class, $attribs->all());
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(Attributes $attribs)
+    public function countMethod(Attributes $attribs): void
     {
         static::assertCount(1, $attribs);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(Attributes $attribs)
+    public function iterator(Attributes $attribs): void
     {
         $values = [];
         foreach ($attribs as $attr) {
@@ -93,14 +93,14 @@ final class AttributesTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function firstOfFail(Attributes $attribs)
+    public function firstOfFail(Attributes $attribs): void
     {
         $this->expectException(UnexpectedValueException::class);
         $attribs->firstOf('1.3.6.1.3');
     }
 
     #[Test]
-    public function noExtensionRequestFail()
+    public function noExtensionRequestFail(): void
     {
         $attribs = Attributes::create();
         $this->expectException(LogicException::class);
@@ -139,7 +139,7 @@ final class AttributesTest extends TestCase
 
     #[Test]
     #[Depends('decodeWithAdditional')]
-    public function decodedWithAdditionalHasCustomAttribute(Attributes $attribs)
+    public function decodedWithAdditionalHasCustomAttribute(Attributes $attribs): void
     {
         static::assertInstanceOf(
             CommonNameValue::class,

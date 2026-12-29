@@ -20,7 +20,7 @@ final class InsignificantSpaceStepTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideApplyNonSubstring')]
-    public function applyNonSubstring($string, $expected)
+    public function applyNonSubstring($string, $expected): void
     {
         $step = new InsignificantNonSubstringSpaceStep();
         static::assertSame($expected, $step->apply($string));

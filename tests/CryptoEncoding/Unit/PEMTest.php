@@ -18,7 +18,7 @@ use UnexpectedValueException;
 final class PEMTest extends TestCase
 {
     #[Test]
-    public function fromString()
+    public function fromString(): void
     {
         $str = file_get_contents(TEST_ASSETS_DIR . '/public_key.pem');
         $pem = PEM::fromString($str);
@@ -35,13 +35,13 @@ final class PEMTest extends TestCase
 
     #[Test]
     #[Depends('fromFile')]
-    public function type(PEM $pem)
+    public function type(PEM $pem): void
     {
         static::assertSame(PEM::TYPE_PUBLIC_KEY, $pem->type());
     }
 
     #[Test]
-    public function data()
+    public function data(): void
     {
         $data = 'payload';
         $encoded = base64_encode($data);
@@ -54,14 +54,14 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function invalidPEM()
+    public function invalidPEM(): void
     {
         $this->expectException(UnexpectedValueException::class);
         PEM::fromString('invalid');
     }
 
     #[Test]
-    public function invalidPEMData()
+    public function invalidPEMData(): void
     {
         $str = <<<'CODE_SAMPLE'
 -----BEGIN TEST-----
@@ -73,7 +73,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function invalidFile()
+    public function invalidFile(): void
     {
         $this->expectException(RuntimeException::class);
         PEM::fromFile(TEST_ASSETS_DIR . '/nonexistent');
@@ -81,14 +81,14 @@ CODE_SAMPLE;
 
     #[Test]
     #[Depends('fromFile')]
-    public function string(PEM $pem)
+    public function string(PEM $pem): void
     {
         static::assertIsString($pem->string());
     }
 
     #[Test]
     #[Depends('fromFile')]
-    public function toStringMethod(PEM $pem)
+    public function toStringMethod(PEM $pem): void
     {
         static::assertIsString(strval($pem));
     }

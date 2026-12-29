@@ -19,21 +19,21 @@ use SpomkyLabs\Pki\CryptoTypes\Asymmetric\EC\ECConversion;
 final class BS2OSTest extends TestCase
 {
     #[Test]
-    public function oSType()
+    public function oSType(): void
     {
         $os = ECConversion::bitStringToOctetString(BitString::create('test'));
         static::assertInstanceOf(OctetString::class, $os);
     }
 
     #[Test]
-    public function bSType()
+    public function bSType(): void
     {
         $bs = ECConversion::octetStringToBitString(OctetString::create('test'));
         static::assertInstanceOf(BitString::class, $bs);
     }
 
     #[Test]
-    public function unusedBits()
+    public function unusedBits(): void
     {
         $this->expectException(RuntimeException::class);
         ECConversion::bitStringToOctetString(BitString::create("\0", 4));
@@ -41,7 +41,7 @@ final class BS2OSTest extends TestCase
 
     #[Test]
     #[DataProvider('provideConvert')]
-    public function convert(OctetString $os, BitString $bs)
+    public function convert(OctetString $os, BitString $bs): void
     {
         $tmp = ECConversion::octetStringToBitString($os);
         static::assertEquals($bs, $tmp);

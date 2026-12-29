@@ -31,7 +31,7 @@ final class PrivateTypeTest extends TestCase
     }
 
     #[Test]
-    public function createImplicit()
+    public function createImplicit(): void
     {
         $el = ImplicitlyTaggedType::create(1, Integer::create(42), Identifier::CLASS_PRIVATE);
         static::assertSame("\xc1\x01\x2a", $el->toDER());
@@ -51,7 +51,7 @@ final class PrivateTypeTest extends TestCase
      */
     #[Test]
     #[Depends('unwrapImplicit')]
-    public function implicitValue(Integer $el)
+    public function implicitValue(Integer $el): void
     {
         static::assertSame(42, $el->intNumber());
     }
@@ -66,7 +66,7 @@ final class PrivateTypeTest extends TestCase
     }
 
     #[Test]
-    public function createExplicit()
+    public function createExplicit(): void
     {
         $el = ExplicitlyTaggedType::create(1, Integer::create(42), Identifier::CLASS_PRIVATE);
         static::assertSame("\xe1\x03\x02\x01\x2a", $el->toDER());
@@ -87,28 +87,28 @@ final class PrivateTypeTest extends TestCase
      */
     #[Test]
     #[Depends('unwrapExplicit')]
-    public function explicitValue(Integer $el)
+    public function explicitValue(Integer $el): void
     {
         static::assertSame(42, $el->intNumber());
     }
 
     #[Test]
     #[Depends('explicitType')]
-    public function recodeExplicit(PrivateType $el)
+    public function recodeExplicit(PrivateType $el): void
     {
         $der = $el->toDER();
         static::assertSame("\xe1\x03\x02\x01\x2a", $der);
     }
 
     #[Test]
-    public function fromUnspecified()
+    public function fromUnspecified(): void
     {
         $el = UnspecifiedType::fromDER("\xc1\x01\x2a");
         static::assertInstanceOf(PrivateType::class, $el->asPrivate());
     }
 
     #[Test]
-    public function fromUnspecifiedFail()
+    public function fromUnspecifiedFail(): void
     {
         $el = UnspecifiedType::fromDER("\x5\0");
         $this->expectException(UnexpectedValueException::class);

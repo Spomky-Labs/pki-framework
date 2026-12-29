@@ -26,13 +26,13 @@ final class Ed25519SignatureTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function bitString(Ed25519Signature $sig)
+    public function bitString(Ed25519Signature $sig): void
     {
         static::assertInstanceOf(BitString::class, $sig->bitString());
     }
 
     #[Test]
-    public function invalid()
+    public function invalid(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/must be 64 octets/');

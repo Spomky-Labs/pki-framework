@@ -44,7 +44,7 @@ final class EDIPartyNameTest extends TestCase
      */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag($der): void
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_EDI_PARTY_NAME, $el->tag());
@@ -65,14 +65,14 @@ final class EDIPartyNameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(EDIPartyName $ref, EDIPartyName $new)
+    public function recoded(EDIPartyName $ref, EDIPartyName $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(EDIPartyName $name)
+    public function string(EDIPartyName $name): void
     {
         static::assertIsString($name->string());
     }

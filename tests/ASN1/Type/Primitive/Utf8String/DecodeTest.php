@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\UTF8String;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = UTF8String::fromDER("\x0c\x0");
         static::assertInstanceOf(UTF8String::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = '⠠⠓⠑⠇⠇⠕ ⠠⠺⠕⠗⠇⠙!';
         $el = UTF8String::fromDER("\x0c\x26{$str}");
@@ -30,7 +30,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidValue()
+    public function invalidValue(): void
     {
         $str = "Hello W\x94rld!";
         $this->expectException(DecodeException::class);

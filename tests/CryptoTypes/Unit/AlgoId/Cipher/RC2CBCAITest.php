@@ -40,7 +40,7 @@ final class RC2CBCAITest extends TestCase
     }
 
     #[Test]
-    public function decodeRFC2268OnlyIV()
+    public function decodeRFC2268OnlyIV(): void
     {
         $seq = Sequence::create(
             ObjectIdentifier::create(AlgorithmIdentifier::OID_RC2_CBC),
@@ -52,21 +52,21 @@ final class RC2CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function effectiveKeyBits(RC2CBCAlgorithmIdentifier $ai)
+    public function effectiveKeyBits(RC2CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(64, $ai->effectiveKeyBits());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function iV(RC2CBCAlgorithmIdentifier $ai)
+    public function iV(RC2CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(self::IV, $ai->initializationVector());
     }
 
     #[Test]
     #[Depends('encode')]
-    public function decodeNoParamsFail(Sequence $seq)
+    public function decodeNoParamsFail(Sequence $seq): void
     {
         $seq = $seq->withoutElement(1);
         $this->expectException(UnexpectedValueException::class);
@@ -75,14 +75,14 @@ final class RC2CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function blockSize(RC2CBCAlgorithmIdentifier $ai)
+    public function blockSize(RC2CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(8, $ai->blockSize());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function keySize(RC2CBCAlgorithmIdentifier $ai)
+    public function keySize(RC2CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(8, $ai->keySize());
     }
@@ -98,14 +98,14 @@ final class RC2CBCAITest extends TestCase
 
     #[Test]
     #[Depends('encodeLargeKey')]
-    public function decodeLargeKey(Sequence $seq)
+    public function decodeLargeKey(Sequence $seq): void
     {
         $ai = AlgorithmIdentifier::fromASN1($seq);
         static::assertInstanceOf(RC2CBCAlgorithmIdentifier::class, $ai);
     }
 
     #[Test]
-    public function invalidIVSizeFail()
+    public function invalidIVSizeFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         RC2CBCAlgorithmIdentifier::create(64, '1234');
@@ -113,7 +113,7 @@ final class RC2CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function verifyName(?AlgorithmIdentifier $algo = null)
+    public function verifyName(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

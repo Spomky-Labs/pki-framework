@@ -14,7 +14,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\RelativeOID;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function decode()
+    public function decode(): void
     {
         $el = RelativeOID::fromDER("\x0d\x07\x01\02\x86\x48\x86\xf7\x0d");
         static::assertSame('1.2.840.113549', $el->oid());

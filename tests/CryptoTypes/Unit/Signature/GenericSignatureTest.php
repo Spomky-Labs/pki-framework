@@ -27,14 +27,14 @@ final class GenericSignatureTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function bitString(GenericSignature $sig)
+    public function bitString(GenericSignature $sig): void
     {
         static::assertInstanceOf(BitString::class, $sig->bitString());
     }
 
     #[Test]
     #[Depends('create')]
-    public function signatureAlgorithm(GenericSignature $sig)
+    public function signatureAlgorithm(GenericSignature $sig): void
     {
         static::assertInstanceOf(AlgorithmIdentifier::class, $sig->signatureAlgorithm());
     }

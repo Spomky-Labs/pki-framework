@@ -20,7 +20,7 @@ use UnexpectedValueException;
 final class RFC4231HMACAITest extends TestCase
 {
     #[Test]
-    public function decodeWithParams()
+    public function decodeWithParams(): void
     {
         $seq = Sequence::create(
             ObjectIdentifier::create(AlgorithmIdentifier::OID_HMAC_WITH_SHA256),
@@ -31,7 +31,7 @@ final class RFC4231HMACAITest extends TestCase
     }
 
     #[Test]
-    public function decodeWithInvalidParamsFail()
+    public function decodeWithInvalidParamsFail(): void
     {
         $seq = Sequence::create(
             ObjectIdentifier::create(AlgorithmIdentifier::OID_HMAC_WITH_SHA256),

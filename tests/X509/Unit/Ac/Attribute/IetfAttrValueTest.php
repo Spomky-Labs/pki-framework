@@ -20,14 +20,14 @@ use UnexpectedValueException;
 final class IetfAttrValueTest extends TestCase
 {
     #[Test]
-    public function fromUnsupportedTypeFail()
+    public function fromUnsupportedTypeFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         IetfAttrValue::fromASN1(UnspecifiedType::create(NullType::create()));
     }
 
     #[Test]
-    public function toUnsupportedTypeFail()
+    public function toUnsupportedTypeFail(): void
     {
         $val = IetfAttrValue::create('', Element::TYPE_NULL);
         $this->expectException(LogicException::class);
@@ -44,21 +44,21 @@ final class IetfAttrValueTest extends TestCase
 
     #[Test]
     #[Depends('createOctetString')]
-    public function octetStringType(IetfAttrValue $val)
+    public function octetStringType(IetfAttrValue $val): void
     {
         static::assertSame(Element::TYPE_OCTET_STRING, $val->type());
     }
 
     #[Test]
     #[Depends('createOctetString')]
-    public function isOctetString(IetfAttrValue $val)
+    public function isOctetString(IetfAttrValue $val): void
     {
         static::assertTrue($val->isOctets());
     }
 
     #[Test]
     #[Depends('createOctetString')]
-    public function value(IetfAttrValue $val)
+    public function value(IetfAttrValue $val): void
     {
         static::assertSame('test', $val->value());
     }
@@ -73,14 +73,14 @@ final class IetfAttrValueTest extends TestCase
 
     #[Test]
     #[Depends('createUTF8String')]
-    public function uTF8StringType(IetfAttrValue $val)
+    public function uTF8StringType(IetfAttrValue $val): void
     {
         static::assertSame(Element::TYPE_UTF8_STRING, $val->type());
     }
 
     #[Test]
     #[Depends('createUTF8String')]
-    public function isUTF8String(IetfAttrValue $val)
+    public function isUTF8String(IetfAttrValue $val): void
     {
         static::assertTrue($val->isString());
     }
@@ -95,14 +95,14 @@ final class IetfAttrValueTest extends TestCase
 
     #[Test]
     #[Depends('createOID')]
-    public function oIDType(IetfAttrValue $val)
+    public function oIDType(IetfAttrValue $val): void
     {
         static::assertSame(Element::TYPE_OBJECT_IDENTIFIER, $val->type());
     }
 
     #[Test]
     #[Depends('createOID')]
-    public function isOID(IetfAttrValue $val)
+    public function isOID(IetfAttrValue $val): void
     {
         static::assertTrue($val->isOID());
     }

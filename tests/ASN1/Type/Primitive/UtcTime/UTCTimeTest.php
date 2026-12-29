@@ -30,7 +30,7 @@ final class UTCTimeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Element $el)
+    public function tag(Element $el): void
     {
         static::assertSame(Element::TYPE_UTC_TIME, $el->tag());
     }
@@ -56,21 +56,21 @@ final class UTCTimeTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(TimeType $ref, TimeType $el)
+    public function recoded(TimeType $ref, TimeType $el): void
     {
         static::assertSame($ref->dateTime()->getTimestamp(), $el->dateTime()->getTimestamp());
     }
 
     #[Test]
     #[Depends('create')]
-    public function wrapped(Element $el)
+    public function wrapped(Element $el): void
     {
         $wrap = UnspecifiedType::create($el);
         static::assertInstanceOf(UTCTime::class, $wrap->asUTCTime());
     }
 
     #[Test]
-    public function wrappedFail()
+    public function wrappedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -80,7 +80,7 @@ final class UTCTimeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function stringable(TimeType $time)
+    public function stringable(TimeType $time): void
     {
         static::assertSame('060102220405Z', $time->string());
         static::assertSame('060102220405Z', strval($time));

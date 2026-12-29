@@ -53,35 +53,35 @@ final class SubjectAccessDescriptionTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(SubjectAccessDescription $ref, SubjectAccessDescription $new)
+    public function recoded(SubjectAccessDescription $ref, SubjectAccessDescription $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function isCARepository(SubjectAccessDescription $desc)
+    public function isCARepository(SubjectAccessDescription $desc): void
     {
         static::assertTrue($desc->isCARepositoryMethod());
     }
 
     #[Test]
     #[Depends('create')]
-    public function isNotTimeStamping(SubjectAccessDescription $desc)
+    public function isNotTimeStamping(SubjectAccessDescription $desc): void
     {
         static::assertFalse($desc->isTimeStampingMethod());
     }
 
     #[Test]
     #[Depends('create')]
-    public function accessMethod(SubjectAccessDescription $desc)
+    public function accessMethod(SubjectAccessDescription $desc): void
     {
         static::assertSame(SubjectAccessDescription::OID_METHOD_CA_REPOSITORY, $desc->accessMethod());
     }
 
     #[Test]
     #[Depends('create')]
-    public function location(SubjectAccessDescription $desc)
+    public function location(SubjectAccessDescription $desc): void
     {
         static::assertSame(self::URI, $desc->accessLocation()->string());
     }

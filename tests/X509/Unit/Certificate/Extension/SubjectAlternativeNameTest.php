@@ -34,14 +34,14 @@ final class SubjectAlternativeNameTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_SUBJECT_ALT_NAME, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -70,14 +70,14 @@ final class SubjectAlternativeNameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function verifyName(?SubjectAlternativeNameExtension $ext = null)
+    public function verifyName(?SubjectAlternativeNameExtension $ext = null): void
     {
         static::assertSame(self::DN, $ext->names()->firstDN()->toString());
     }
@@ -93,7 +93,7 @@ final class SubjectAlternativeNameTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->subjectAlternativeName();
         static::assertInstanceOf(SubjectAlternativeNameExtension::class, $ext);

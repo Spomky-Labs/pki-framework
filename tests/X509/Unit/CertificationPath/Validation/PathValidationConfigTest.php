@@ -28,21 +28,21 @@ final class PathValidationConfigTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function maxLength(PathValidationConfig $config)
+    public function maxLength(PathValidationConfig $config): void
     {
         static::assertSame(3, $config->maxLength());
     }
 
     #[Test]
     #[Depends('create')]
-    public function dateTime(PathValidationConfig $config)
+    public function dateTime(PathValidationConfig $config): void
     {
         static::assertInstanceOf(DateTimeImmutable::class, $config->dateTime());
     }
 
     #[Test]
     #[Depends('create')]
-    public function policySet(PathValidationConfig $config)
+    public function policySet(PathValidationConfig $config): void
     {
         foreach ($config->policySet() as $value) {
             static::assertIsString($value);
@@ -51,7 +51,7 @@ final class PathValidationConfigTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withMaxLength(PathValidationConfig $config)
+    public function withMaxLength(PathValidationConfig $config): void
     {
         $config = $config->withMaxLength(5);
         static::assertInstanceOf(PathValidationConfig::class, $config);
@@ -59,7 +59,7 @@ final class PathValidationConfigTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withDateTime(PathValidationConfig $config)
+    public function withDateTime(PathValidationConfig $config): void
     {
         $config = $config->withDateTime(new DateTimeImmutable());
         static::assertInstanceOf(PathValidationConfig::class, $config);
@@ -105,14 +105,14 @@ final class PathValidationConfigTest extends TestCase
 
     #[Test]
     #[Depends('withTrustAnchor')]
-    public function trustAnchor(PathValidationConfig $config)
+    public function trustAnchor(PathValidationConfig $config): void
     {
         static::assertInstanceOf(Certificate::class, $config->trustAnchor());
     }
 
     #[Test]
     #[Depends('create')]
-    public function trustAnchorFail(PathValidationConfig $config)
+    public function trustAnchorFail(PathValidationConfig $config): void
     {
         $this->expectException(LogicException::class);
         $config->trustAnchor();
@@ -120,21 +120,21 @@ final class PathValidationConfigTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function policyMappingInhibit(PathValidationConfig $config)
+    public function policyMappingInhibit(PathValidationConfig $config): void
     {
         static::assertIsBool($config->policyMappingInhibit());
     }
 
     #[Test]
     #[Depends('create')]
-    public function explicitPolicy(PathValidationConfig $config)
+    public function explicitPolicy(PathValidationConfig $config): void
     {
         static::assertIsBool($config->explicitPolicy());
     }
 
     #[Test]
     #[Depends('create')]
-    public function anyPolicyInhibit(PathValidationConfig $config)
+    public function anyPolicyInhibit(PathValidationConfig $config): void
     {
         static::assertIsBool($config->anyPolicyInhibit());
     }

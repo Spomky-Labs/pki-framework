@@ -17,28 +17,28 @@ use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 final class LengthDecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $length = Length::fromDER("\x0");
         static::assertInstanceOf(Length::class, $length);
     }
 
     #[Test]
-    public function definite()
+    public function definite(): void
     {
         $length = Length::fromDER("\x00");
         static::assertFalse($length->isIndefinite());
     }
 
     #[Test]
-    public function indefinite()
+    public function indefinite(): void
     {
         $length = Length::fromDER("\x80");
         static::assertTrue($length->isIndefinite());
     }
 
     #[Test]
-    public function lengthFailsBecauseIndefinite()
+    public function lengthFailsBecauseIndefinite(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Length is indefinite');
@@ -46,7 +46,7 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function intLengthFailsBecauseIndefinite()
+    public function intLengthFailsBecauseIndefinite(): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Length is indefinite');
@@ -54,7 +54,7 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function hugeLengthHasNoIntval()
+    public function hugeLengthHasNoIntval(): void
     {
         // A length that does not fit in an int can never describe an in-memory string. It is reported as a
         // DecodeException like every other malformed encoding, rather than letting brick/math's
@@ -66,7 +66,7 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function shortForm()
+    public function shortForm(): void
     {
         $length = Length::fromDER("\x7f");
         static::assertSame((string) 0x7F, $length->length());
@@ -74,14 +74,14 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function longForm()
+    public function longForm(): void
     {
         $length = Length::fromDER("\x81\xff");
         static::assertSame((string) 0xFF, $length->length());
     }
 
     #[Test]
-    public function longForm2()
+    public function longForm2(): void
     {
         $length = Length::fromDER("\x82\xca\xfe");
         static::assertSame((string) 0xCAFE, $length->length());
@@ -92,7 +92,7 @@ final class LengthDecodeTest extends TestCase
      * Tests failure when there's too few bytes.
      */
     #[Test]
-    public function invalidLongForm()
+    public function invalidLongForm(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unexpected end of data while decoding long form length');
@@ -103,7 +103,7 @@ final class LengthDecodeTest extends TestCase
      * Tests failure when first byte is 0xff.
      */
     #[Test]
-    public function invalidLength()
+    public function invalidLength(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid number of length octets');
@@ -111,7 +111,7 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function hugeLength()
+    public function hugeLength(): void
     {
         $der = "\xfe" . str_repeat("\xff", 126);
         $length = Length::fromDER($der);
@@ -120,7 +120,7 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function offsetFail()
+    public function offsetFail(): void
     {
         $offset = 1;
         $this->expectException(DecodeException::class);
@@ -129,7 +129,7 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function expectFail()
+    public function expectFail(): void
     {
         $offset = 0;
         $this->expectException(DecodeException::class);
@@ -138,7 +138,7 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function expectFail2()
+    public function expectFail2(): void
     {
         $offset = 0;
         $this->expectException(DecodeException::class);
@@ -147,7 +147,7 @@ final class LengthDecodeTest extends TestCase
     }
 
     #[Test]
-    public function expectFailIndefinite()
+    public function expectFailIndefinite(): void
     {
         $offset = 0;
         $this->expectException(DecodeException::class);

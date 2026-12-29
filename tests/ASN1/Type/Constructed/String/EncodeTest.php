@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Constructed\ConstructedString;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function encodeDefinite()
+    public function encodeDefinite(): void
     {
         $el = ConstructedString::createWithTag(Element::TYPE_OCTET_STRING);
         static::assertEquals(hex2bin('2400'), $el->toDER());
     }
 
     #[Test]
-    public function encodeIndefinite()
+    public function encodeIndefinite(): void
     {
         $el = ConstructedString::createWithTag(Element::TYPE_OCTET_STRING)
             ->withIndefiniteLength();

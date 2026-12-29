@@ -23,7 +23,7 @@ final class DNParserTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideParseString')]
-    public function parseString($dn, $expected)
+    public function parseString($dn, $expected): void
     {
         $result = DNParser::parseString($dn);
         static::assertEquals($expected, $result);
@@ -164,7 +164,7 @@ final class DNParserTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideEscapeString')]
-    public function escapeString($str, $expected)
+    public function escapeString($str, $expected): void
     {
         $escaped = DNParser::escapeString($str);
         static::assertSame($expected, $escaped);
@@ -189,7 +189,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function unexpectedNameEnd()
+    public function unexpectedNameEnd(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Parser finished before the end of string');
@@ -197,7 +197,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function invalidTypeAndValuePair()
+    public function invalidTypeAndValuePair(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Invalid type and value pair');
@@ -205,7 +205,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function invalidAttributeType()
+    public function invalidAttributeType(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Invalid attribute type');
@@ -213,7 +213,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function unexpectedQuotation()
+    public function unexpectedQuotation(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Unexpected quotation');
@@ -221,7 +221,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function invalidHexString()
+    public function invalidHexString(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Invalid hexstring');
@@ -229,7 +229,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function invalidHexDER()
+    public function invalidHexDER(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Invalid DER encoding from hexstring');
@@ -237,7 +237,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function unexpectedPairEnd()
+    public function unexpectedPairEnd(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Unexpected end of escape sequence');
@@ -245,7 +245,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function unexpectedHexPairEnd()
+    public function unexpectedHexPairEnd(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Unexpected end of hexpair');
@@ -253,7 +253,7 @@ final class DNParserTest extends TestCase
     }
 
     #[Test]
-    public function invalidHexPair()
+    public function invalidHexPair(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Invalid hexpair');

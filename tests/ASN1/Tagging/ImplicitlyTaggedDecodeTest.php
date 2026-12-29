@@ -18,49 +18,49 @@ use SpomkyLabs\Pki\ASN1\Type\TaggedType;
 final class ImplicitlyTaggedDecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = TaggedType::fromDER("\x80\x0");
         static::assertInstanceOf(DERTaggedType::class, $el);
     }
 
     #[Test]
-    public function tag()
+    public function tag(): void
     {
         $el = TaggedType::fromDER("\x81\x0");
         static::assertSame(1, $el->tag());
     }
 
     #[Test]
-    public function typeClass()
+    public function typeClass(): void
     {
         $el = TaggedType::fromDER("\x80\x0");
         static::assertSame(Identifier::CLASS_CONTEXT_SPECIFIC, $el->typeClass());
     }
 
     #[Test]
-    public function innerType()
+    public function innerType(): void
     {
         $el = TaggedType::fromDER("\x80\x0");
         static::assertSame(Element::TYPE_NULL, $el->implicit(Element::TYPE_NULL)->tag());
     }
 
     #[Test]
-    public function innerClass()
+    public function innerClass(): void
     {
         $el = TaggedType::fromDER("\x80\x0");
         static::assertSame(Identifier::CLASS_UNIVERSAL, $el->implicit(Element::TYPE_NULL)->typeClass());
     }
 
     #[Test]
-    public function innerPrimitive()
+    public function innerPrimitive(): void
     {
         $el = TaggedType::fromDER("\x80\x0");
         static::assertFalse($el->implicit(Element::TYPE_NULL)->isConstructed());
     }
 
     #[Test]
-    public function innerConstructed()
+    public function innerConstructed(): void
     {
         $el = TaggedType::fromDER("\xa0\x0");
         static::assertTrue($el->implicit(Element::TYPE_SEQUENCE)->isConstructed());
@@ -70,7 +70,7 @@ final class ImplicitlyTaggedDecodeTest extends TestCase
      * Test that attempting to decode implicitly tagged sequence that doesn't have constructed bit set fails.
      */
     #[Test]
-    public function innerConstructedFail()
+    public function innerConstructedFail(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Structured element must have constructed bit set');
@@ -78,7 +78,7 @@ final class ImplicitlyTaggedDecodeTest extends TestCase
     }
 
     #[Test]
-    public function nested()
+    public function nested(): void
     {
         $el = TaggedType::fromDER("\xa1\x2\x82\x0");
         static::assertSame(1, $el->tag());

@@ -18,7 +18,7 @@ use UnexpectedValueException;
 final class IPAddressNameTest extends TestCase
 {
     #[Test]
-    public function invalidASN1()
+    public function invalidASN1(): void
     {
         $el = ImplicitlyTaggedType::create(GeneralName::TAG_IP_ADDRESS, OctetString::create(''));
         $this->expectException(UnexpectedValueException::class);

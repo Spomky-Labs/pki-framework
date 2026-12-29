@@ -50,34 +50,34 @@ final class CertificationPathBuildingTest extends TestCase
 
     #[Test]
     #[Depends('buildPath')]
-    public function pathLength(CertificationPath $path)
+    public function pathLength(CertificationPath $path): void
     {
         static::assertCount(3, $path);
     }
 
     #[Test]
     #[Depends('buildPath')]
-    public function pathAnchor(CertificationPath $path)
+    public function pathAnchor(CertificationPath $path): void
     {
         static::assertEquals(self::$_ca, $path->certificates()[0]);
     }
 
     #[Test]
     #[Depends('buildPath')]
-    public function pathIntermediate(CertificationPath $path)
+    public function pathIntermediate(CertificationPath $path): void
     {
         static::assertEquals(self::$_interm, $path->certificates()[1]);
     }
 
     #[Test]
     #[Depends('buildPath')]
-    public function pathTarget(CertificationPath $path)
+    public function pathTarget(CertificationPath $path): void
     {
         static::assertEquals(self::$_cert, $path->certificates()[2]);
     }
 
     #[Test]
-    public function buildPathFail()
+    public function buildPathFail(): void
     {
         $builder = CertificationPathBuilder::create(CertificateBundle::create(self::$_ca));
         $this->expectException(PathBuildingException::class);
@@ -85,7 +85,7 @@ final class CertificationPathBuildingTest extends TestCase
     }
 
     #[Test]
-    public function buildSelfSigned()
+    public function buildSelfSigned(): void
     {
         $builder = CertificationPathBuilder::create(CertificateBundle::create(self::$_ca));
         $path = $builder->shortestPathToTarget(self::$_ca);
@@ -93,7 +93,7 @@ final class CertificationPathBuildingTest extends TestCase
     }
 
     #[Test]
-    public function buildLength2()
+    public function buildLength2(): void
     {
         $builder = CertificationPathBuilder::create(CertificateBundle::create(self::$_ca));
         $path = $builder->shortestPathToTarget(self::$_interm);
@@ -101,7 +101,7 @@ final class CertificationPathBuildingTest extends TestCase
     }
 
     #[Test]
-    public function buildWithCAInIntermediate()
+    public function buildWithCAInIntermediate(): void
     {
         $builder = CertificationPathBuilder::create(CertificateBundle::create(self::$_ca));
         $path = $builder->shortestPathToTarget(self::$_cert, CertificateBundle::create(self::$_ca, self::$_interm));
@@ -109,7 +109,7 @@ final class CertificationPathBuildingTest extends TestCase
     }
 
     #[Test]
-    public function buildMultipleChoices()
+    public function buildMultipleChoices(): void
     {
         $builder = CertificationPathBuilder::create(CertificateBundle::create(self::$_ca, self::$_interm));
         $paths = $builder->allPathsToTarget(self::$_cert, CertificateBundle::create(self::$_interm));
@@ -118,7 +118,7 @@ final class CertificationPathBuildingTest extends TestCase
     }
 
     #[Test]
-    public function buildShortest()
+    public function buildShortest(): void
     {
         $builder = CertificationPathBuilder::create(CertificateBundle::create(self::$_ca, self::$_interm));
         $path = $builder->shortestPathToTarget(self::$_cert, CertificateBundle::create(self::$_interm));

@@ -36,7 +36,7 @@ final class MD5AITest extends TestCase
 
     #[Test]
     #[Depends('encode')]
-    public function decodeWithoutParams(Sequence $seq)
+    public function decodeWithoutParams(Sequence $seq): void
     {
         $seq = $seq->withoutElement(1);
         $ai = AlgorithmIdentifier::fromASN1($seq);
@@ -45,7 +45,7 @@ final class MD5AITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function naverifyNameme(?AlgorithmIdentifier $algo = null)
+    public function naverifyNameme(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

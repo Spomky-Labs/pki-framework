@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = NullType::fromDER("\x5\0");
         static::assertInstanceOf(NullType::class, $el);
     }
 
     #[Test]
-    public function invalidLength()
+    public function invalidLength(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Expected length 0, got 1');
@@ -30,7 +30,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function notPrimitive()
+    public function notPrimitive(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Null value must be primitive');

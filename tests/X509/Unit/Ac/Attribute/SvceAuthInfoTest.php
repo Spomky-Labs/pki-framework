@@ -32,7 +32,7 @@ final class SvceAuthInfoTest extends TestCase
 
     #[Test]
     #[Depends('createWithoutAuthInfo')]
-    public function noAuthInfoFail(SvceAuthInfo $val)
+    public function noAuthInfoFail(SvceAuthInfo $val): void
     {
         $this->expectException(LogicException::class);
         $val->authInfo();
@@ -40,28 +40,28 @@ final class SvceAuthInfoTest extends TestCase
 
     #[Test]
     #[Depends('createWithoutAuthInfo')]
-    public function stringValue(SvceAuthInfo $val)
+    public function stringValue(SvceAuthInfo $val): void
     {
         static::assertIsString($val->stringValue());
     }
 
     #[Test]
     #[Depends('createWithoutAuthInfo')]
-    public function equalityMatchingRule(SvceAuthInfo $val)
+    public function equalityMatchingRule(SvceAuthInfo $val): void
     {
         static::assertInstanceOf(MatchingRule::class, $val->equalityMatchingRule());
     }
 
     #[Test]
     #[Depends('createWithoutAuthInfo')]
-    public function rFC2253String(SvceAuthInfo $val)
+    public function rFC2253String(SvceAuthInfo $val): void
     {
         static::assertIsString($val->rfc2253String());
     }
 
     #[Test]
     #[Depends('createWithoutAuthInfo')]
-    public function toStringMethod(SvceAuthInfo $val)
+    public function toStringMethod(SvceAuthInfo $val): void
     {
         static::assertIsString(strval($val));
     }

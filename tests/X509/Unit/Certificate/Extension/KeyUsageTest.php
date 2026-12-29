@@ -31,14 +31,14 @@ final class KeyUsageTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_KEY_USAGE, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -67,70 +67,70 @@ final class KeyUsageTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function digitalSignature(KeyUsageExtension $ext)
+    public function digitalSignature(KeyUsageExtension $ext): void
     {
         static::assertTrue($ext->isDigitalSignature());
     }
 
     #[Test]
     #[Depends('create')]
-    public function nonRepudiation(KeyUsageExtension $ext)
+    public function nonRepudiation(KeyUsageExtension $ext): void
     {
         static::assertFalse($ext->isNonRepudiation());
     }
 
     #[Test]
     #[Depends('create')]
-    public function keyEncipherment(KeyUsageExtension $ext)
+    public function keyEncipherment(KeyUsageExtension $ext): void
     {
         static::assertTrue($ext->isKeyEncipherment());
     }
 
     #[Test]
     #[Depends('create')]
-    public function dataEncipherment(KeyUsageExtension $ext)
+    public function dataEncipherment(KeyUsageExtension $ext): void
     {
         static::assertFalse($ext->isDataEncipherment());
     }
 
     #[Test]
     #[Depends('create')]
-    public function keyAgreement(KeyUsageExtension $ext)
+    public function keyAgreement(KeyUsageExtension $ext): void
     {
         static::assertFalse($ext->isKeyAgreement());
     }
 
     #[Test]
     #[Depends('create')]
-    public function keyCertSign(KeyUsageExtension $ext)
+    public function keyCertSign(KeyUsageExtension $ext): void
     {
         static::assertFalse($ext->isKeyCertSign());
     }
 
     #[Test]
     #[Depends('create')]
-    public function cRLSign(KeyUsageExtension $ext)
+    public function cRLSign(KeyUsageExtension $ext): void
     {
         static::assertFalse($ext->isCRLSign());
     }
 
     #[Test]
     #[Depends('create')]
-    public function encipherOnly(KeyUsageExtension $ext)
+    public function encipherOnly(KeyUsageExtension $ext): void
     {
         static::assertFalse($ext->isEncipherOnly());
     }
 
     #[Test]
     #[Depends('create')]
-    public function decipherOnly(KeyUsageExtension $ext)
+    public function decipherOnly(KeyUsageExtension $ext): void
     {
         static::assertFalse($ext->isDecipherOnly());
     }
@@ -146,7 +146,7 @@ final class KeyUsageTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->keyUsage();
         static::assertInstanceOf(KeyUsageExtension::class, $ext);

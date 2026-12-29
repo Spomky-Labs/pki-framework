@@ -33,14 +33,14 @@ use UnexpectedValueException;
 final class AttributeValueTest extends TestCase
 {
     #[Test]
-    public function toAttribute()
+    public function toAttribute(): void
     {
         $val = CommonNameValue::create('name');
         static::assertInstanceOf(Attribute::class, $val->toAttribute());
     }
 
     #[Test]
-    public function toAttributeTypeAndValue()
+    public function toAttributeTypeAndValue(): void
     {
         $val = CommonNameValue::create('name');
         static::assertInstanceOf(AttributeTypeAndValue::class, $val->toAttributeTypeAndValue());

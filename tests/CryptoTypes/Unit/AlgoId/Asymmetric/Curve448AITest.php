@@ -39,14 +39,14 @@ final class Curve448AITest extends TestCase
 
     #[Test]
     #[Depends('decodeEd448')]
-    public function ed448Name(Ed448AlgorithmIdentifier $ai)
+    public function ed448Name(Ed448AlgorithmIdentifier $ai): void
     {
         static::assertIsString($ai->name());
     }
 
     #[Test]
     #[Depends('decodeEd448')]
-    public function ed448SupportsKeyAlgo(Ed448AlgorithmIdentifier $ai)
+    public function ed448SupportsKeyAlgo(Ed448AlgorithmIdentifier $ai): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed448_private_key.pem');
         $pk = PrivateKeyInfo::fromPEM($pem);
@@ -73,7 +73,7 @@ final class Curve448AITest extends TestCase
 
     #[Test]
     #[Depends('decodeX448')]
-    public function x448Name(X448AlgorithmIdentifier $ai)
+    public function x448Name(X448AlgorithmIdentifier $ai): void
     {
         static::assertIsString($ai->name());
     }

@@ -20,7 +20,7 @@ final class FlagsTest extends TestCase
 {
     #[Test]
     #[DataProvider('flagsProvider')]
-    public function flags(BigInteger|int|string $num, int $width, string $result)
+    public function flags(BigInteger|int|string $num, int $width, string $result): void
     {
         $flags = Flags::create($num, $width);
         static::assertSame($result, $flags->string());
@@ -48,7 +48,7 @@ final class FlagsTest extends TestCase
 
     #[Test]
     #[DataProvider('setBitProvider')]
-    public function setBit(int $num, int $width, int $idx)
+    public function setBit(int $num, int $width, int $idx): void
     {
         $flags = Flags::create($num, $width);
         static::assertTrue($flags->test($idx));
@@ -69,7 +69,7 @@ final class FlagsTest extends TestCase
 
     #[Test]
     #[DataProvider('unsetBitProvider')]
-    public function unsetBit(int $num, int $width, int $idx)
+    public function unsetBit(int $num, int $width, int $idx): void
     {
         $flags = Flags::create($num, $width);
         static::assertFalse($flags->test($idx));
@@ -89,7 +89,7 @@ final class FlagsTest extends TestCase
      */
     #[Test]
     #[DataProvider('toBitStringProvider')]
-    public function toBitString(int $num, int $width, $result, int $unused_bits)
+    public function toBitString(int $num, int $width, $result, int $unused_bits): void
     {
         $flags = Flags::create($num, $width);
         $bs = $flags->bitString();
@@ -112,7 +112,7 @@ final class FlagsTest extends TestCase
 
     #[Test]
     #[DataProvider('fromBitStringProvider')]
-    public function fromBitString(string $str, int $unused_bits, int $width, string $result)
+    public function fromBitString(string $str, int $unused_bits, int $width, string $result): void
     {
         $flags = Flags::fromBitString(BitString::create($str, $unused_bits), $width);
         static::assertSame($result, $flags->string());
@@ -134,7 +134,7 @@ final class FlagsTest extends TestCase
      */
     #[Test]
     #[DataProvider('numberProvider')]
-    public function number(BigInteger|int|string $num, int $width, $result)
+    public function number(BigInteger|int|string $num, int $width, $result): void
     {
         $flags = Flags::create($num, $width);
         static::assertEquals($result, $flags->number());
@@ -167,7 +167,7 @@ final class FlagsTest extends TestCase
      */
     #[Test]
     #[DataProvider('bitStringToNumberProvider')]
-    public function bitStringToNumber($str, int $unused_bits, int $width, $number)
+    public function bitStringToNumber($str, int $unused_bits, int $width, $number): void
     {
         $bs = BitString::create($str, $unused_bits);
         $flags = Flags::fromBitString($bs, $width);
@@ -180,7 +180,7 @@ final class FlagsTest extends TestCase
     }
 
     #[Test]
-    public function intNumber()
+    public function intNumber(): void
     {
         $flags = Flags::create(0x80, 16);
         static::assertSame(128, $flags->intNumber());
@@ -190,7 +190,7 @@ final class FlagsTest extends TestCase
     /**
      * @test
      */
-    public function oOB()
+    public function oOB(): void
     {
         $flags = Flags::create(0, 8);
         $this->expectException(OutOfBoundsException::class);

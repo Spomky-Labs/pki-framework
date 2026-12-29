@@ -16,7 +16,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifierFactory;
 final class AIFactoryTest extends TestCase
 {
     #[Test]
-    public function provider()
+    public function provider(): void
     {
         $factory = AlgorithmIdentifierFactory::create(new AIFactoryTestProvider());
         $seq = Sequence::create(ObjectIdentifier::create('1.3.6.1.3'));
@@ -25,7 +25,7 @@ final class AIFactoryTest extends TestCase
     }
 
     #[Test]
-    public function providerNoMatch()
+    public function providerNoMatch(): void
     {
         $factory = AlgorithmIdentifierFactory::create(new AIFactoryTestProvider());
         $seq = Sequence::create(ObjectIdentifier::create('1.3.6.1.3.1'));

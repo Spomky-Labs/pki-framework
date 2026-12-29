@@ -120,7 +120,7 @@ final class CriticalExtensionsTest extends TestCase
 
     #[Test]
     #[DataProvider('unprocessedCriticalExtensions')]
-    public function unprocessedCriticalExtensionInEndEntityCertificateIsRejected(Extension $extension)
+    public function unprocessedCriticalExtensionInEndEntityCertificateIsRejected(Extension $extension): void
     {
         $path = self::createPath([], [$extension]);
         $this->expectException(PathValidationException::class);
@@ -130,7 +130,7 @@ final class CriticalExtensionsTest extends TestCase
 
     #[Test]
     #[DataProvider('unprocessedCriticalExtensions')]
-    public function unprocessedCriticalExtensionInIssuerCertificateIsRejected(Extension $extension)
+    public function unprocessedCriticalExtensionInIssuerCertificateIsRejected(Extension $extension): void
     {
         $path = self::createPath([$extension], []);
         $this->expectException(PathValidationException::class);
@@ -140,7 +140,7 @@ final class CriticalExtensionsTest extends TestCase
 
     #[Test]
     #[DataProvider('processedCriticalExtensions')]
-    public function processedCriticalExtensionIsAccepted(Extension $extension)
+    public function processedCriticalExtensionIsAccepted(Extension $extension): void
     {
         $path = self::createPath([], [$extension]);
         $result = $path->validate(PathValidationConfig::create(new DateTimeImmutable(), 3));
@@ -148,7 +148,7 @@ final class CriticalExtensionsTest extends TestCase
     }
 
     #[Test]
-    public function unknownNonCriticalExtensionIsAccepted()
+    public function unknownNonCriticalExtensionIsAccepted(): void
     {
         $path = self::createPath([self::unknownExtension(false)], [self::unknownExtension(false)]);
         $result = $path->validate(PathValidationConfig::create(new DateTimeImmutable(), 3));
@@ -156,7 +156,7 @@ final class CriticalExtensionsTest extends TestCase
     }
 
     #[Test]
-    public function unknownCriticalExtensionIsReportedByItsOID()
+    public function unknownCriticalExtensionIsReportedByItsOID(): void
     {
         $path = self::createPath([], [self::unknownExtension(true)]);
         $this->expectException(PathValidationException::class);
@@ -165,7 +165,7 @@ final class CriticalExtensionsTest extends TestCase
     }
 
     #[Test]
-    public function criticalExtensionDeclaredInConfigurationIsAccepted()
+    public function criticalExtensionDeclaredInConfigurationIsAccepted(): void
     {
         $path = self::createPath([self::unknownExtension(true)], [self::unknownExtension(true)]);
         $config = PathValidationConfig::create(new DateTimeImmutable(), 3)
@@ -175,7 +175,7 @@ final class CriticalExtensionsTest extends TestCase
     }
 
     #[Test]
-    public function criticalExtensionDeclaredInConfigurationDoesNotAcceptOtherExtensions()
+    public function criticalExtensionDeclaredInConfigurationDoesNotAcceptOtherExtensions(): void
     {
         $path = self::createPath([], [
             ExtendedKeyUsageExtension::create(true, ExtendedKeyUsageExtension::OID_CLIENT_AUTH),
@@ -193,7 +193,7 @@ final class CriticalExtensionsTest extends TestCase
      * the validator must not turn it away.
      */
     #[Test]
-    public function emptySubjectWithCriticalSubjectAlternativeNameIsAccepted()
+    public function emptySubjectWithCriticalSubjectAlternativeNameIsAccepted(): void
     {
         $sanExtension = SubjectAlternativeNameExtension::create(
             true,

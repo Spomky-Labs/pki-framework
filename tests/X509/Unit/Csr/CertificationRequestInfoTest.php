@@ -92,28 +92,28 @@ final class CertificationRequestInfoTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(CertificationRequestInfo $ref, CertificationRequestInfo $new)
+    public function recoded(CertificationRequestInfo $ref, CertificationRequestInfo $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function version(CertificationRequestInfo $cri)
+    public function version(CertificationRequestInfo $cri): void
     {
         static::assertSame(CertificationRequestInfo::VERSION_1, $cri->version());
     }
 
     #[Test]
     #[Depends('create')]
-    public function subject(CertificationRequestInfo $cri)
+    public function subject(CertificationRequestInfo $cri): void
     {
         static::assertEquals(self::$_subject, $cri->subject());
     }
 
     #[Test]
     #[Depends('create')]
-    public function withSubject(CertificationRequestInfo $cri)
+    public function withSubject(CertificationRequestInfo $cri): void
     {
         static $name = 'cn=New Name';
         $cri = $cri->withSubject(Name::fromString($name));
@@ -122,14 +122,14 @@ final class CertificationRequestInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withExtensionRequest(CertificationRequestInfo $cri)
+    public function withExtensionRequest(CertificationRequestInfo $cri): void
     {
         $cri = $cri->withExtensionRequest(Extensions::create());
         static::assertTrue($cri->attributes()->hasExtensionRequest());
     }
 
     #[Test]
-    public function withExtensionRequestWithoutAttributes()
+    public function withExtensionRequestWithoutAttributes(): void
     {
         $cri = CertificationRequestInfo::create(self::$_subject, self::$_privateKeyInfo->publicKeyInfo());
         $cri = $cri->withExtensionRequest(Extensions::create());
@@ -138,7 +138,7 @@ final class CertificationRequestInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function subjectPKI(CertificationRequestInfo $cri)
+    public function subjectPKI(CertificationRequestInfo $cri): void
     {
         $pkinfo = self::$_privateKeyInfo->publicKeyInfo();
         static::assertEquals($pkinfo, $cri->subjectPKInfo());
@@ -154,7 +154,7 @@ final class CertificationRequestInfoTest extends TestCase
     }
 
     #[Test]
-    public function noAttributesFail()
+    public function noAttributesFail(): void
     {
         $cri = CertificationRequestInfo::create(self::$_subject, self::$_privateKeyInfo->publicKeyInfo());
         $this->expectException(LogicException::class);
@@ -163,7 +163,7 @@ final class CertificationRequestInfoTest extends TestCase
 
     #[Test]
     #[Depends('attribs')]
-    public function sAN(Attributes $attribs)
+    public function sAN(Attributes $attribs): void
     {
         $dn = $attribs->extensionRequest()
             ->extensions()
@@ -175,7 +175,7 @@ final class CertificationRequestInfoTest extends TestCase
     }
 
     #[Test]
-    public function invalidVersionFail()
+    public function invalidVersionFail(): void
     {
         $seq = Sequence::create(
             Integer::create(1),
@@ -188,7 +188,7 @@ final class CertificationRequestInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function sign(CertificationRequestInfo $cri)
+    public function sign(CertificationRequestInfo $cri): void
     {
         $csr = $cri->sign(SHA1WithRSAEncryptionAlgorithmIdentifier::create(), self::$_privateKeyInfo);
         static::assertInstanceOf(CertificationRequest::class, $csr);

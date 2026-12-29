@@ -23,14 +23,14 @@ final class BasicConstraintsTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('basicConstraintsExtension')]
-    public function basicConstraintsCA(BasicConstraintsExtension $bc)
+    public function basicConstraintsCA(BasicConstraintsExtension $bc): void
     {
         static::assertTrue($bc->isCA());
     }
 
     #[Test]
     #[Depends('basicConstraintsExtension')]
-    public function basicConstraintsPathLen(BasicConstraintsExtension $bc)
+    public function basicConstraintsPathLen(BasicConstraintsExtension $bc): void
     {
         static::assertSame(3, $bc->pathLen());
     }

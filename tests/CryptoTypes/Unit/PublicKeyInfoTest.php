@@ -50,14 +50,14 @@ final class PublicKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('algoObj')]
-    public function algoOID(AlgorithmIdentifier $algo)
+    public function algoOID(AlgorithmIdentifier $algo): void
     {
         static::assertSame(AlgorithmIdentifier::OID_RSA_ENCRYPTION, $algo->oid());
     }
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function getRSAPublicKey(PublicKeyInfo $pki)
+    public function getRSAPublicKey(PublicKeyInfo $pki): void
     {
         $pk = $pki->publicKey();
         static::assertInstanceOf(RSAPublicKey::class, $pk);
@@ -77,7 +77,7 @@ final class PublicKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('decodeEC')]
-    public function getECPublicKey(PublicKeyInfo $pki)
+    public function getECPublicKey(PublicKeyInfo $pki): void
     {
         $pk = $pki->publicKey();
         static::assertInstanceOf(ECPublicKey::class, $pk);
@@ -106,14 +106,14 @@ final class PublicKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('toPEM')]
-    public function recodedPEM(PEM $pem)
+    public function recodedPEM(PEM $pem): void
     {
         $ref = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/public_key.pem');
         static::assertEquals($ref, $pem);
     }
 
     #[Test]
-    public function decodeFromRSAPublicKey()
+    public function decodeFromRSAPublicKey(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/rsa_public_key.pem');
         $pki = PublicKeyInfo::fromPEM($pem);
@@ -122,7 +122,7 @@ final class PublicKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function keyIdentifier(PublicKeyInfo $pki)
+    public function keyIdentifier(PublicKeyInfo $pki): void
     {
         $id = $pki->keyIdentifier();
         static::assertSame(160, mb_strlen($id, '8bit') * 8);
@@ -130,14 +130,14 @@ final class PublicKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function keyIdentifier64(PublicKeyInfo $pki)
+    public function keyIdentifier64(PublicKeyInfo $pki): void
     {
         $id = $pki->keyIdentifier64();
         static::assertSame(64, mb_strlen($id, '8bit') * 8);
     }
 
     #[Test]
-    public function invalidPEMType()
+    public function invalidPEMType(): void
     {
         $pem = PEM::create('nope', '');
         $this->expectException(UnexpectedValueException::class);
@@ -146,7 +146,7 @@ final class PublicKeyInfoTest extends TestCase
 
     #[Test]
     #[Depends('decodeRSA')]
-    public function invalidAI(PublicKeyInfo $pki)
+    public function invalidAI(PublicKeyInfo $pki): void
     {
         $seq = $pki->toASN1();
         $ai = $seq->at(0)
@@ -158,7 +158,7 @@ final class PublicKeyInfoTest extends TestCase
     }
 
     #[Test]
-    public function invalidECAlgoFail()
+    public function invalidECAlgoFail(): void
     {
         $pki = PublicKeyInfo::create(new PubliceKeyInfoTest_InvalidECAlgo(), BitString::create(''));
         $this->expectException(UnexpectedValueException::class);
