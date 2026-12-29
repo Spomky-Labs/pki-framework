@@ -13,6 +13,7 @@ use RangeException;
 use const SORT_STRING;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
+use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue;
 use SpomkyLabs\Pki\X501\DN\DNParser;
@@ -79,7 +80,7 @@ final class Name implements Countable, IteratorAggregate, Stringable
      */
     public static function fromASN1(Sequence $seq): self
     {
-        $rdns = array_map(static fn (UnspecifiedType $el) => RDN::fromASN1($el->asSet()), $seq->elements());
+        $rdns = array_map(static fn (UnspecifiedType $el): RDN => RDN::fromASN1($el->asSet()), $seq->elements());
         return self::create(...$rdns);
     }
 
@@ -114,7 +115,7 @@ final class Name implements Countable, IteratorAggregate, Stringable
      */
     public function toASN1(): Sequence
     {
-        $elements = array_map(static fn (RDN $rdn) => $rdn->toASN1(), $this->rdns);
+        $elements = array_map(static fn (RDN $rdn): Set => $rdn->toASN1(), $this->rdns);
         return Sequence::create(...$elements);
     }
 
@@ -125,7 +126,7 @@ final class Name implements Countable, IteratorAggregate, Stringable
      */
     public function toString(): string
     {
-        $parts = array_map(static fn (RDN $rdn) => $rdn->toString(), array_reverse($this->rdns));
+        $parts = array_map(static fn (RDN $rdn): string => $rdn->toString(), array_reverse($this->rdns));
         return implode(',', $parts);
     }
 

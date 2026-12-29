@@ -10,6 +10,7 @@ use Countable;
 use const E_USER_DEPRECATED;
 use IteratorAggregate;
 use LogicException;
+use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
@@ -66,7 +67,7 @@ final class Attribute implements Countable, IteratorAggregate
     {
         $type = AttributeType::fromASN1($seq->at(0)->asObjectIdentifier());
         $values = array_map(
-            static fn (UnspecifiedType $el) => AttributeValue::fromASN1ByOID($type->oid(), $el),
+            static fn (UnspecifiedType $el): AttributeValue => AttributeValue::fromASN1ByOID($type->oid(), $el),
             $seq->at(1)
                 ->asSet()
                 ->elements()
@@ -123,7 +124,7 @@ final class Attribute implements Countable, IteratorAggregate
      */
     public function toASN1(): Sequence
     {
-        $values = array_map(static fn (AttributeValue $value) => $value->toASN1(), $this->values);
+        $values = array_map(static fn (AttributeValue $value): Element => $value->toASN1(), $this->values);
         $valueset = Set::create(...$values);
         return Sequence::create($this->type->toASN1(), $valueset->sortedSetOf());
     }

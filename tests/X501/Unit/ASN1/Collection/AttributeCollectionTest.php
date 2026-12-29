@@ -66,7 +66,7 @@ final class AttributeCollectionTest extends TestCase
     #[Depends('create')]
     public function allOf(AttributeCollection $c)
     {
-        $vals = array_map(fn (Attribute $attr) => $attr->first()->stringValue(), $c->allOf('name'));
+        $vals = array_map(fn (Attribute $attr): string => $attr->first()->stringValue(), $c->allOf('name'));
         static::assertSame(['n1', 'n2'], $vals);
     }
 
@@ -81,7 +81,7 @@ final class AttributeCollectionTest extends TestCase
     #[Depends('create')]
     public function all(AttributeCollection $c)
     {
-        $vals = array_map(fn (Attribute $attr) => $attr->first()->stringValue(), $c->all());
+        $vals = array_map(fn (Attribute $attr): string => $attr->first()->stringValue(), $c->all());
         static::assertSame(['n1', 'n2', 'd'], $vals);
     }
 
@@ -90,7 +90,7 @@ final class AttributeCollectionTest extends TestCase
     public function withAdditional(AttributeCollection $c)
     {
         $c = $c->withAdditional(Attribute::fromAttributeValues(CommonNameValue::create('cn')));
-        $vals = array_map(fn (Attribute $attr) => $attr->first()->stringValue(), $c->all());
+        $vals = array_map(fn (Attribute $attr): string => $attr->first()->stringValue(), $c->all());
         static::assertSame(['n1', 'n2', 'd', 'cn'], $vals);
     }
 
@@ -99,7 +99,7 @@ final class AttributeCollectionTest extends TestCase
     public function withUnique(AttributeCollection $c)
     {
         $c = $c->withUnique(Attribute::fromAttributeValues(NameValue::create('uniq')));
-        $vals = array_map(fn (Attribute $attr) => $attr->first()->stringValue(), $c->all());
+        $vals = array_map(fn (Attribute $attr): string => $attr->first()->stringValue(), $c->all());
         static::assertSame(['d', 'uniq'], $vals);
     }
 

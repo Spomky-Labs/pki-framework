@@ -128,7 +128,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
     public function aTrailingByteStillGivesTheCoordinatesOfTheGenuineKey(): void
     {
         $genuine = ECPublicKey::create(self::genuinePoint(), self::P256);
-        [$key] = self::collect(static fn () => ECPublicKey::create(self::genuinePoint() . "\x00", self::P256));
+        [$key] = self::collect(static fn (): ECPublicKey => ECPublicKey::create(self::genuinePoint() . "\x00", self::P256));
 
         [$octets, $octetNotices] = self::collect(static fn () => $key->curvePointOctets());
         [$numbers, $numberNotices] = self::collect(static fn () => $key->curvePoint());
@@ -143,7 +143,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
     public function aMissingByteStillGivesShorterCoordinates(): void
     {
         $point = mb_substr(self::genuinePoint(), 0, -1, '8bit');
-        [$key] = self::collect(static fn () => ECPublicKey::create($point, self::P256));
+        [$key] = self::collect(static fn (): ECPublicKey => ECPublicKey::create($point, self::P256));
 
         [$octets, $notices] = self::collect(static fn () => $key->curvePointOctets());
 
@@ -155,7 +155,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
     public function anEvenRestIsSplitInTwoSilently(): void
     {
         $point = "\x04" . str_repeat("\xAB", 48) . str_repeat("\xCD", 48);
-        [$key] = self::collect(static fn () => ECPublicKey::create($point, self::P256));
+        [$key] = self::collect(static fn (): ECPublicKey => ECPublicKey::create($point, self::P256));
 
         [$octets, $notices] = self::collect(static fn () => $key->curvePointOctets());
 
@@ -176,7 +176,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
             static::assertSame($point, $key->ECPoint(), $path);
             static::assertSame([], $notices, $path);
         }
-        [$key, $notices] = self::collect(static fn () => ECPublicKey::create($point));
+        [$key, $notices] = self::collect(static fn (): ECPublicKey => ECPublicKey::create($point));
         static::assertSame([], $notices);
 
         [$octets, $notices] = self::collect(static fn () => $key->curvePointOctets());
@@ -240,7 +240,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
         $pem = PEM::create(PEM::TYPE_PUBLIC_KEY, $der);
         foreach ([
             static fn () => PublicKey::fromPEM($pem),
-            static fn () => ECPublicKey::fromPEM($pem),
+            static fn (): ECPublicKey => ECPublicKey::fromPEM($pem),
         ] as $decode) {
             [$outcome, $notices] = self::collect(static function () use ($decode): string {
                 try {
@@ -377,7 +377,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
     {
         $x = str_repeat("\x01", $size);
         foreach (["\x04" . $x . $x, "\x02" . $x, "\x03" . $x] as $point) {
-            [, $notices] = self::collect(static fn () => ECPublicKey::create($point, $oid));
+            [, $notices] = self::collect(static fn (): ECPublicKey => ECPublicKey::create($point, $oid));
             static::assertSame([], $notices, $name);
         }
         foreach ([
@@ -386,7 +386,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
             ["\x02" . $x . "\x00", 'compressed', 1 + $size],
             ["\x03" . mb_substr($x, 1, null, '8bit'), 'compressed', 1 + $size],
         ] as [$point, $form, $expected]) {
-            [, $notices] = self::collect(static fn () => ECPublicKey::create($point, $oid));
+            [, $notices] = self::collect(static fn (): ECPublicKey => ECPublicKey::create($point, $oid));
             static::assertSame([self::lengthNotice(strlen($point), $form, $oid, $expected)], $notices, $name);
         }
     }
@@ -418,7 +418,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
             static fn () => PrivateKey::fromPEM(PEM::fromString($privatePem))->publicKey()
         );
         [$x, $y] = $public->curvePoint();
-        [$rebuilt, $rebuiltNotices] = self::collect(static fn () => ECPublicKey::fromCoordinates($x, $y, $oid));
+        [$rebuilt, $rebuiltNotices] = self::collect(static fn (): ECPublicKey => ECPublicKey::fromCoordinates($x, $y, $oid));
 
         static::assertSame(1 + 2 * $size, strlen($public->ECPoint()));
         static::assertSame($public->ECPoint(), $derived->ECPoint());
@@ -430,7 +430,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
     public function fromCoordinatesPadsToTheFieldSizeOfEveryKnownCurve(): void
     {
         foreach (self::knownCurveProvider() as $name => [, $oid, $size]) {
-            [$key, $notices] = self::collect(static fn () => ECPublicKey::fromCoordinates(1, 2, $oid));
+            [$key, $notices] = self::collect(static fn (): ECPublicKey => ECPublicKey::fromCoordinates(1, 2, $oid));
 
             static::assertSame(1 + 2 * $size, strlen($key->ECPoint()), $name);
             static::assertSame([], $notices, $name);
@@ -440,7 +440,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
     #[Test]
     public function fromCoordinatesWithAnotherSizeIsDeprecated(): void
     {
-        [$key, $notices] = self::collect(static fn () => ECPublicKey::fromCoordinates(1, 2, self::P256, 384));
+        [$key, $notices] = self::collect(static fn (): ECPublicKey => ECPublicKey::fromCoordinates(1, 2, self::P256, 384));
 
         static::assertSame(97, strlen($key->ECPoint()));
         static::assertSame([self::lengthNotice(97, 'uncompressed', self::P256, 65)], $notices);
@@ -450,7 +450,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
     public function fromCoordinatesRoundsTheGivenSizeUpToWholeBytes(): void
     {
         [$key, $notices] = self::collect(
-            static fn () => ECPublicKey::fromCoordinates(1, 2, ECPublicKeyAlgorithmIdentifier::CURVE_SECP521R1, 521)
+            static fn (): ECPublicKey => ECPublicKey::fromCoordinates(1, 2, ECPublicKeyAlgorithmIdentifier::CURVE_SECP521R1, 521)
         );
 
         static::assertSame(133, strlen($key->ECPoint()));
@@ -484,7 +484,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
             [1, $largeNumber, "\x04\x01" . $large],
             [$largeNumber, $largeNumber, "\x04" . $large . $large],
         ] as [$x, $y, $point]) {
-            [$key, $notices] = self::collect(static fn () => ECPublicKey::fromCoordinates($x, $y, $oid));
+            [$key, $notices] = self::collect(static fn (): ECPublicKey => ECPublicKey::fromCoordinates($x, $y, $oid));
 
             static::assertSame(bin2hex($point), bin2hex($key->ECPoint()), $name);
             static::assertSame(
@@ -508,7 +508,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
     ): void {
         $large = "\x01" . str_repeat("\x00", $size);
         $short = str_repeat("\xFF", $size - 1);
-        [$key, $notices] = self::collect(static fn () => ECPublicKey::fromCoordinates(
+        [$key, $notices] = self::collect(static fn (): ECPublicKey => ECPublicKey::fromCoordinates(
             (string) BigInteger::of(2)->power(8 * $size),
             (string) BigInteger::of(2)->power(8 * ($size - 1))->minus(1),
             $oid
@@ -556,7 +556,7 @@ final class ECPublicKeyPointLengthTest extends TestCase
         string $point,
         int $expected
     ): void {
-        [$key, $notices] = self::collect(static fn () => ECPublicKey::fromCoordinates($x, $y, $oid));
+        [$key, $notices] = self::collect(static fn (): ECPublicKey => ECPublicKey::fromCoordinates($x, $y, $oid));
 
         static::assertSame($point, bin2hex($key->ECPoint()));
         static::assertSame(

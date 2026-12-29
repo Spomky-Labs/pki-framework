@@ -98,7 +98,7 @@ final class PolicyMappingsExtension extends Extension implements Countable, Iter
      */
     public function issuerDomainPolicies(): array
     {
-        $idps = array_map(static fn (PolicyMapping $mapping) => $mapping->issuerDomainPolicy(), $this->mappings);
+        $idps = array_map(static fn (PolicyMapping $mapping): string => $mapping->issuerDomainPolicy(), $this->mappings);
         return array_values(array_unique($idps));
     }
 
@@ -143,7 +143,7 @@ final class PolicyMappingsExtension extends Extension implements Countable, Iter
     protected static function fromDER(string $data, bool $critical): static
     {
         $mappings = array_map(
-            static fn (UnspecifiedType $el) => PolicyMapping::fromASN1($el->asSequence()),
+            static fn (UnspecifiedType $el): PolicyMapping => PolicyMapping::fromASN1($el->asSequence()),
             UnspecifiedType::fromDER($data)->asSequence()->elements()
         );
         if (count($mappings) === 0) {
@@ -157,7 +157,7 @@ final class PolicyMappingsExtension extends Extension implements Countable, Iter
         if (count($this->mappings) === 0) {
             throw new LogicException('No mappings.');
         }
-        $elements = array_map(static fn (PolicyMapping $mapping) => $mapping->toASN1(), $this->mappings);
+        $elements = array_map(static fn (PolicyMapping $mapping): Sequence => $mapping->toASN1(), $this->mappings);
         return Sequence::create(...$elements);
     }
 }

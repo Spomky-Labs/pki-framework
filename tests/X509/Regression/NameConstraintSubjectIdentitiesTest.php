@@ -38,6 +38,7 @@ use SpomkyLabs\Pki\X509\Certificate\Validity;
 use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
 use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
+use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationResult;
 use SpomkyLabs\Pki\X509\GeneralName\DNSName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralName;
 use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
@@ -498,7 +499,7 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         );
         $config = self::config($root)->withCommonNameHostsConstrained(true);
 
-        static::assertSame(['valid', []], self::outcome(static fn () => CertificationPath::create($ca, $innerCA, $leaf)
+        static::assertSame(['valid', []], self::outcome(static fn (): PathValidationResult => CertificationPath::create($ca, $innerCA, $leaf)
             ->validate($config)));
     }
 
@@ -562,7 +563,7 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
         );
 
         [$outcome, $notices] = self::outcome(
-            static fn () => CertificationPath::create($ca, $leaf)
+            static fn (): PathValidationResult => CertificationPath::create($ca, $leaf)
                 ->validate(self::config($root))
         );
 
@@ -753,13 +754,13 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
             [self::cn('Leaf'), self::email("alice\x01@other.example")],
             $altNames
         );
-        [$outcome, $notices] = self::outcome(static fn () => $atTheBound->validate(self::config($root)));
+        [$outcome, $notices] = self::outcome(static fn (): PathValidationResult => $atTheBound->validate(self::config($root)));
         static::assertSame('valid', $outcome);
         static::assertCount(2, $notices);
         static::assertStringContainsString("'alice@victim0.example' is within an excluded subtree", $notices[0]);
         static::assertStringContainsString('cannot be checked', $notices[1]);
         static::assertSame(['refused', []], self::outcome(
-            static fn () => $atTheBound->validate(self::config($root)->withSubjectEmailAddressesConstrained(true))
+            static fn (): PathValidationResult => $atTheBound->validate(self::config($root)->withSubjectEmailAddressesConstrained(true))
         ));
 
         $pastTheBound = $path(
@@ -767,12 +768,12 @@ final class NameConstraintSubjectIdentitiesTest extends TestCase
             [self::cn('Leaf')],
             GeneralNames::create(RFC822Name::create('bob@other.example'))
         );
-        [$outcome, $notices] = self::outcome(static fn () => $pastTheBound->validate(self::config($root)));
+        [$outcome, $notices] = self::outcome(static fn (): PathValidationResult => $pastTheBound->validate(self::config($root)));
         static::assertSame('valid', $outcome);
         static::assertCount(1, $notices);
         static::assertStringContainsString('too many comparisons', $notices[0]);
         static::assertSame(['refused', []], self::outcome(
-            static fn () => $pastTheBound->validate(self::config($root)->withSubjectEmailAddressesConstrained(true))
+            static fn (): PathValidationResult => $pastTheBound->validate(self::config($root)->withSubjectEmailAddressesConstrained(true))
         ));
     }
 

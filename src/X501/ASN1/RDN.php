@@ -10,6 +10,7 @@ use Countable;
 use const E_USER_DEPRECATED;
 use IteratorAggregate;
 use const SORT_STRING;
+use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Set;
 use SpomkyLabs\Pki\ASN1\Type\StringType;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
@@ -70,7 +71,7 @@ final class RDN implements Countable, IteratorAggregate, Stringable
     public static function fromAttributeValues(AttributeValue ...$values): self
     {
         $attribs = array_map(
-            static fn (AttributeValue $value) => AttributeTypeAndValue::create(AttributeType::create(
+            static fn (AttributeValue $value): AttributeTypeAndValue => AttributeTypeAndValue::create(AttributeType::create(
                 $value->oid()
             ), $value),
             $values
@@ -100,7 +101,7 @@ final class RDN implements Countable, IteratorAggregate, Stringable
      */
     public function toASN1(): Set
     {
-        $elements = array_map(static fn (AttributeTypeAndValue $tv) => $tv->toASN1(), $this->_attribs);
+        $elements = array_map(static fn (AttributeTypeAndValue $tv): Sequence => $tv->toASN1(), $this->_attribs);
         return Set::create(...$elements)->sortedSetOf();
     }
 
@@ -111,7 +112,7 @@ final class RDN implements Countable, IteratorAggregate, Stringable
      */
     public function toString(): string
     {
-        $parts = array_map(static fn (AttributeTypeAndValue $tv) => $tv->toString(), $this->_attribs);
+        $parts = array_map(static fn (AttributeTypeAndValue $tv): string => $tv->toString(), $this->_attribs);
         return implode('+', $parts);
     }
 
@@ -275,7 +276,7 @@ final class RDN implements Countable, IteratorAggregate, Stringable
     public function allOf(string $name): array
     {
         $oid = AttributeType::attrNameToOID($name);
-        $attribs = array_filter($this->_attribs, static fn (AttributeTypeAndValue $tv) => $tv->oid() === $oid);
+        $attribs = array_filter($this->_attribs, static fn (AttributeTypeAndValue $tv): bool => $tv->oid() === $oid);
         return array_values($attribs);
     }
 

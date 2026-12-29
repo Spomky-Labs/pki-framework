@@ -143,7 +143,7 @@ final class CsrExtensionCopyTest extends TestCase
     {
         // The deny list is the wrong default: the set of extensions that matter grows over time and every future
         // one would be copied. A request whose subject is cn=Attacker can carry DNS:victim-bank.example.com.
-        $deprecations = self::collectDeprecations(static fn () => TBSCertificate::fromCSR(self::hostileCsr()));
+        $deprecations = self::collectDeprecations(static fn (): TBSCertificate => TBSCertificate::fromCSR(self::hostileCsr()));
 
         static::assertCount(1, $deprecations);
         static::assertStringContainsString(Extension::OID_SUBJECT_ALT_NAME, $deprecations[0]);
@@ -153,7 +153,7 @@ final class CsrExtensionCopyTest extends TestCase
     public function namingTheExtensionsIsSilent(): void
     {
         $deprecations = self::collectDeprecations(
-            static fn () => TBSCertificate::fromCSR(self::hostileCsr(), [Extension::OID_SUBJECT_ALT_NAME])
+            static fn (): TBSCertificate => TBSCertificate::fromCSR(self::hostileCsr(), [Extension::OID_SUBJECT_ALT_NAME])
         );
 
         static::assertSame([], $deprecations);
@@ -163,7 +163,7 @@ final class CsrExtensionCopyTest extends TestCase
     public function askingForTheOldDefaultOnPurposeIsSilent(): void
     {
         $deprecations = self::collectDeprecations(
-            static fn () => TBSCertificate::fromCSR(self::hostileCsr(), null)
+            static fn (): TBSCertificate => TBSCertificate::fromCSR(self::hostileCsr(), null)
         );
 
         static::assertSame([], $deprecations);

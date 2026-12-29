@@ -73,7 +73,7 @@ final class RSASSAPSSPrivateKey extends PrivateKey
             throw new UnexpectedValueException('Version must be 0.');
         }
         // helper function get integer from given index
-        $get_int = static fn ($idx) => $seq->at($idx)
+        $get_int = static fn ($idx): string => $seq->at($idx)
             ->asInteger()
             ->number();
         $n = $get_int(1);

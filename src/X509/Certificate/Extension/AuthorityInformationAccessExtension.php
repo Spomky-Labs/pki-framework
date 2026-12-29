@@ -73,7 +73,7 @@ final class AuthorityInformationAccessExtension extends Extension implements Cou
     protected static function fromDER(string $data, bool $critical): static
     {
         $access = array_map(
-            static fn (UnspecifiedType $el) => AuthorityAccessDescription::fromASN1($el->asSequence()),
+            static fn (UnspecifiedType $el): AuthorityAccessDescription => AuthorityAccessDescription::fromASN1($el->asSequence()),
             UnspecifiedType::fromDER($data)->asSequence()->elements()
         );
         return self::create($critical, ...$access);
@@ -81,7 +81,7 @@ final class AuthorityInformationAccessExtension extends Extension implements Cou
 
     protected function valueASN1(): Element
     {
-        $elements = array_map(static fn (AccessDescription $access) => $access->toASN1(), $this->accessDescriptions);
+        $elements = array_map(static fn (AccessDescription $access): Sequence => $access->toASN1(), $this->accessDescriptions);
         return Sequence::create(...$elements);
     }
 }

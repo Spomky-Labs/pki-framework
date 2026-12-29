@@ -145,7 +145,7 @@ final class ExtendedKeyUsageExtension extends Extension implements Countable, It
     protected static function fromDER(string $data, bool $critical): static
     {
         $purposes = array_map(
-            static fn (UnspecifiedType $el) => $el->asObjectIdentifier()
+            static fn (UnspecifiedType $el): string => $el->asObjectIdentifier()
                 ->oid(),
             UnspecifiedType::fromDER($data)->asSequence()->elements()
         );

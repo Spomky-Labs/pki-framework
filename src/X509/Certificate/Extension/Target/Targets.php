@@ -8,6 +8,7 @@ use ArrayIterator;
 use function count;
 use Countable;
 use IteratorAggregate;
+use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 
@@ -40,7 +41,7 @@ final class Targets implements Countable, IteratorAggregate
      */
     public static function fromASN1(Sequence $seq): self
     {
-        $targets = array_map(static fn (UnspecifiedType $el) => Target::fromASN1($el->asTagged()), $seq->elements());
+        $targets = array_map(static fn (UnspecifiedType $el): Target => Target::fromASN1($el->asTagged()), $seq->elements());
         return self::create(...$targets);
     }
 
@@ -92,7 +93,7 @@ final class Targets implements Countable, IteratorAggregate
      */
     public function toASN1(): Sequence
     {
-        $elements = array_map(static fn (Target $target) => $target->toASN1(), $this->targets);
+        $elements = array_map(static fn (Target $target): Element => $target->toASN1(), $this->targets);
         return Sequence::create(...$elements);
     }
 
@@ -121,6 +122,6 @@ final class Targets implements Countable, IteratorAggregate
      */
     private function allOfType(int $type): array
     {
-        return array_values(array_filter($this->targets, static fn (Target $target) => $target->type() === $type));
+        return array_values(array_filter($this->targets, static fn (Target $target): bool => $target->type() === $type));
     }
 }

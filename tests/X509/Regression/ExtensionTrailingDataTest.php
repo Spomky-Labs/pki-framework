@@ -69,7 +69,7 @@ final class ExtensionTrailingDataTest extends TestCase
     #[DataProvider('trailingProvider')]
     public function aKnownExtensionWithTrailingDataIsDeprecated(string $oid, string $value, bool $critical): void
     {
-        [$ext, $notices] = self::decode(static fn () => Extension::fromASN1(self::extension($oid, $value, $critical)));
+        [$ext, $notices] = self::decode(static fn (): Extension => Extension::fromASN1(self::extension($oid, $value, $critical)));
 
         static::assertSame($oid, $ext->oid());
         static::assertSame($critical, $ext->isCritical());
@@ -81,7 +81,7 @@ final class ExtensionTrailingDataTest extends TestCase
     {
         $value = Sequence::create()->toDER() . Sequence::create(Boolean::create(true))->toDER();
 
-        [$ext] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.19', $value, true)));
+        [$ext] = self::decode(static fn (): Extension => Extension::fromASN1(self::extension('2.5.29.19', $value, true)));
 
         static::assertInstanceOf(BasicConstraintsExtension::class, $ext);
         static::assertFalse($ext->isCA());
@@ -92,7 +92,7 @@ final class ExtensionTrailingDataTest extends TestCase
     {
         $value = BitString::create("\x80", 7)->toDER() . BitString::create("\x04", 2)->toDER();
 
-        [$ext] = self::decode(static fn () => Extension::fromASN1(self::extension('2.5.29.15', $value, true)));
+        [$ext] = self::decode(static fn (): Extension => Extension::fromASN1(self::extension('2.5.29.15', $value, true)));
 
         static::assertInstanceOf(KeyUsageExtension::class, $ext);
         static::assertTrue($ext->isDigitalSignature());
@@ -103,7 +103,7 @@ final class ExtensionTrailingDataTest extends TestCase
     public function aKnownExtensionWithoutTrailingDataIsSilent(): void
     {
         [$ext, $notices] = self::decode(
-            static fn () => Extension::fromASN1(
+            static fn (): Extension => Extension::fromASN1(
                 self::extension('2.5.29.19', Sequence::create(Boolean::create(true))->toDER(), true)
             )
         );
@@ -117,7 +117,7 @@ final class ExtensionTrailingDataTest extends TestCase
     public function anUnknownExtensionKeepsItsRawValueSilently(): void
     {
         [$ext, $notices] = self::decode(
-            static fn () => Extension::fromASN1(self::extension('1.2.3.4', "\x05\x00\xAA", true))
+            static fn (): Extension => Extension::fromASN1(self::extension('1.2.3.4', "\x05\x00\xAA", true))
         );
 
         static::assertInstanceOf(UnknownExtension::class, $ext);
@@ -138,7 +138,7 @@ final class ExtensionTrailingDataTest extends TestCase
     {
         $der = self::certificate(self::extension('2.5.29.17', self::twoSubjectAltNames(), false));
 
-        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER($der));
+        [$cert, $notices] = self::decode(static fn (): Certificate => Certificate::fromDER($der));
 
         $names = $cert->tbsCertificate()->extensions()->subjectAlternativeName()->names();
         static::assertCount(1, $names);
@@ -151,7 +151,7 @@ final class ExtensionTrailingDataTest extends TestCase
     {
         $der = self::certificate(self::extension('2.5.29.17', self::subjectAltName('a.example'), false));
 
-        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER($der));
+        [$cert, $notices] = self::decode(static fn (): Certificate => Certificate::fromDER($der));
 
         static::assertSame(
             'a.example',
@@ -169,7 +169,7 @@ final class ExtensionTrailingDataTest extends TestCase
     {
         $der = self::certificationRequest(self::extension('2.5.29.17', self::twoSubjectAltNames(), false));
 
-        [$csr, $notices] = self::decode(static fn () => CertificationRequest::fromDER($der));
+        [$csr, $notices] = self::decode(static fn (): CertificationRequest => CertificationRequest::fromDER($der));
 
         $names = self::requestedSubjectAltNames($csr);
         static::assertCount(1, $names);
@@ -182,7 +182,7 @@ final class ExtensionTrailingDataTest extends TestCase
     {
         $der = self::certificationRequest(self::extension('2.5.29.17', self::subjectAltName('a.example'), false));
 
-        [$csr, $notices] = self::decode(static fn () => CertificationRequest::fromDER($der));
+        [$csr, $notices] = self::decode(static fn (): CertificationRequest => CertificationRequest::fromDER($der));
 
         static::assertSame('a.example', self::requestedSubjectAltNames($csr)->firstDNS());
         static::assertSame([], $notices);

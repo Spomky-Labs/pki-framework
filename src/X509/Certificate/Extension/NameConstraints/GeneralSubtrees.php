@@ -50,7 +50,7 @@ final class GeneralSubtrees implements Countable, IteratorAggregate
     public static function fromASN1(Sequence $seq): self
     {
         $subtrees = array_map(
-            static fn (UnspecifiedType $el) => GeneralSubtree::fromASN1($el->asSequence()),
+            static fn (UnspecifiedType $el): GeneralSubtree => GeneralSubtree::fromASN1($el->asSequence()),
             $seq->elements()
         );
         if (count($subtrees) === 0) {
@@ -99,7 +99,7 @@ final class GeneralSubtrees implements Countable, IteratorAggregate
         if (count($this->subtrees) === 0) {
             throw new LogicException('No subtrees.');
         }
-        $elements = array_map(static fn (GeneralSubtree $gs) => $gs->toASN1(), $this->subtrees);
+        $elements = array_map(static fn (GeneralSubtree $gs): Sequence => $gs->toASN1(), $this->subtrees);
         return Sequence::create(...$elements);
     }
 

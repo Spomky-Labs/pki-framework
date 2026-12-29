@@ -10,6 +10,7 @@ use Countable;
 use IteratorAggregate;
 use LogicException;
 use RuntimeException;
+use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 use SpomkyLabs\Pki\X501\ASN1\Name;
@@ -52,7 +53,7 @@ final class GeneralNames implements Countable, IteratorAggregate
         if (count($seq) === 0) {
             throw new UnexpectedValueException('GeneralNames must have at least one GeneralName.');
         }
-        $names = array_map(static fn (UnspecifiedType $el) => GeneralName::fromASN1($el->asTagged()), $seq->elements());
+        $names = array_map(static fn (UnspecifiedType $el): GeneralName => GeneralName::fromASN1($el->asTagged()), $seq->elements());
         return self::create(...$names);
     }
 
@@ -99,7 +100,7 @@ final class GeneralNames implements Countable, IteratorAggregate
      */
     public function allOf(int $tag): array
     {
-        $names = array_filter($this->_names, fn (GeneralName $name) => $name->tag() === $tag);
+        $names = array_filter($this->_names, fn (GeneralName $name): bool => $name->tag() === $tag);
         return array_values($names);
     }
 
@@ -147,7 +148,7 @@ final class GeneralNames implements Countable, IteratorAggregate
         if (count($this->_names) === 0) {
             throw new LogicException('GeneralNames must have at least one GeneralName.');
         }
-        $elements = array_map(static fn (GeneralName $name) => $name->toASN1(), $this->_names);
+        $elements = array_map(static fn (GeneralName $name): Element => $name->toASN1(), $this->_names);
         return Sequence::create(...$elements);
     }
 

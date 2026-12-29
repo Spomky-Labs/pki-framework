@@ -107,7 +107,7 @@ final class InputElementBudgetTest extends TestCase
     public function theOtherNamesOfACertificateTriggerOneNotice(): void
     {
         $der = self::certificate(self::subjectAltName(str_repeat(self::otherName(9999), 11)));
-        [$cert, $notices] = self::collectNotices(static fn () => Certificate::fromDER($der));
+        [$cert, $notices] = self::collectNotices(static fn (): Certificate => Certificate::fromDER($der));
 
         static::assertCount(11, $cert->tbsCertificate()->extensions()->subjectAlternativeName()->names());
         static::assertCount(1, $notices);
@@ -157,15 +157,15 @@ final class InputElementBudgetTest extends TestCase
     public static function treesOfACertificate(): iterable
     {
         yield 'Extensions::fromASN1()' => [
-            static fn (string $der) => Extensions::fromASN1(
+            static fn (string $der): Extensions => Extensions::fromASN1(
                 Sequence::fromDER($der)->at(0)->asSequence()->getTagged(3)->asExplicit()->asSequence()
             ),
         ];
         yield 'TBSCertificate::fromASN1()' => [
-            static fn (string $der) => TBSCertificate::fromASN1(Sequence::fromDER($der)->at(0)->asSequence()),
+            static fn (string $der): TBSCertificate => TBSCertificate::fromASN1(Sequence::fromDER($der)->at(0)->asSequence()),
         ];
         yield 'Certificate::fromASN1()' => [
-            static fn (string $der) => Certificate::fromASN1(Sequence::fromDER($der)),
+            static fn (string $der): Certificate => Certificate::fromASN1(Sequence::fromDER($der)),
         ];
     }
 
@@ -195,7 +195,7 @@ final class InputElementBudgetTest extends TestCase
 
         foreach ([
             AttributeCertificate::fromDER(...),
-            static fn (string $der) => AttributeCertificate::fromASN1(Sequence::fromDER($der)),
+            static fn (string $der): AttributeCertificate => AttributeCertificate::fromASN1(Sequence::fromDER($der)),
         ] as $decode) {
             try {
                 $decode($der);
@@ -422,7 +422,7 @@ final class InputElementBudgetTest extends TestCase
 
         return [
             $result,
-            array_values(array_filter($notices, static fn (string $notice) => str_contains($notice, 'elements'))),
+            array_values(array_filter($notices, static fn (string $notice): bool => str_contains($notice, 'elements'))),
         ];
     }
 

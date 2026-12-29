@@ -95,7 +95,7 @@ final class CertificationPathBuilder
         }
         // every path is headed by a certificate taken from the trust list this builder was given, so its head is
         // a trust anchor the application chose
-        return array_map(static fn ($certs) => CertificationPath::fromTrustList(...$certs), $paths);
+        return array_map(static fn ($certs): CertificationPath => CertificationPath::fromTrustList(...$certs), $paths);
     }
 
     /**
@@ -115,7 +115,7 @@ final class CertificationPathBuilder
         // a comparison that never returns 0 leaves the order among equal length paths to PHP's sort; the
         // spaceship operator makes the choice deterministic instead. When more than one path is possible, use
         // allPathsToTarget() and validate them in turn rather than committing to this one.
-        usort($paths, static fn ($a, $b) => count($a) <=> count($b));
+        usort($paths, static fn ($a, $b): int => count($a) <=> count($b));
         return reset($paths);
     }
 

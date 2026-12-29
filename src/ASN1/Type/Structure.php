@@ -54,7 +54,7 @@ abstract class Structure extends Element implements Countable, IteratorAggregate
     protected function __construct(int $typeTag, ElementBase ...$elements)
     {
         parent::__construct($typeTag);
-        $this->elements = array_map(static fn (ElementBase $el) => $el->asElement(), $elements);
+        $this->elements = array_map(static fn (ElementBase $el): Element => $el->asElement(), $elements);
     }
 
     /**

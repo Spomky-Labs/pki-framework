@@ -120,7 +120,7 @@ final class TargetInformationExtension extends Extension implements Countable, I
     protected static function fromDER(string $data, bool $critical): static
     {
         $targets = array_map(
-            static fn (UnspecifiedType $el) => Targets::fromASN1($el->asSequence()),
+            static fn (UnspecifiedType $el): Targets => Targets::fromASN1($el->asSequence()),
             UnspecifiedType::fromDER($data)->asSequence()->elements()
         );
         return self::create($critical, ...$targets);
@@ -128,7 +128,7 @@ final class TargetInformationExtension extends Extension implements Countable, I
 
     protected function valueASN1(): Element
     {
-        $elements = array_map(static fn (Targets $targets) => $targets->toASN1(), $this->targets);
+        $elements = array_map(static fn (Targets $targets): Sequence => $targets->toASN1(), $this->targets);
         return Sequence::create(...$elements);
     }
 }

@@ -177,7 +177,7 @@ final class TrailingSequenceElementTest extends TestCase
             Sequence::create($spki->at(0)->asElement(), $spki->at(1)->asElement(), NullType::create())->toDER()
         );
 
-        [$key, $notices] = self::decode(static fn () => RSAPublicKey::fromPEM($pem));
+        [$key, $notices] = self::decode(static fn (): RSAPublicKey => RSAPublicKey::fromPEM($pem));
 
         static::assertSame([self::notice('A SubjectPublicKeyInfo', 3)], $notices);
         static::assertSame(self::rsaPublicKey()->toDER(), $key->toDER());
@@ -188,7 +188,7 @@ final class TrailingSequenceElementTest extends TestCase
     {
         $pem = PEM::create(PEM::TYPE_RSA_PUBLIC_KEY, self::rsaPublicKey(Integer::create(1))->toDER());
 
-        [$info, $notices] = self::decode(static fn () => PublicKeyInfo::fromPEM($pem));
+        [$info, $notices] = self::decode(static fn (): PublicKeyInfo => PublicKeyInfo::fromPEM($pem));
 
         static::assertSame([self::notice('An RSAPublicKey', 3)], $notices);
         static::assertSame(self::spki()->toDER(), $info->toDER());
@@ -199,7 +199,7 @@ final class TrailingSequenceElementTest extends TestCase
     {
         $der = self::spki(self::rsaPublicKey(Integer::create(1)))->toDER();
 
-        [$info, $notices] = self::decode(static fn () => PublicKeyInfo::fromDER($der));
+        [$info, $notices] = self::decode(static fn (): PublicKeyInfo => PublicKeyInfo::fromDER($der));
         static::assertSame([], $notices);
         static::assertSame($der, $info->toDER());
 
@@ -234,7 +234,7 @@ final class TrailingSequenceElementTest extends TestCase
     #[DataProvider('certificationRequestProvider')]
     public function aCertificationRequestSignedByItsRequesterIsDeprecated(string $der, string $notice): void
     {
-        [$csr, $notices] = self::decode(static fn () => CertificationRequest::fromDER($der));
+        [$csr, $notices] = self::decode(static fn (): CertificationRequest => CertificationRequest::fromDER($der));
 
         static::assertSame([$notice], $notices);
         static::assertTrue($csr->verify());
@@ -245,7 +245,7 @@ final class TrailingSequenceElementTest extends TestCase
     public function theKeyOfACertificationRequestWithAThirdIntegerIsDeprecated(): void
     {
         [$csr, $notices] = self::decode(
-            static fn () => CertificationRequest::fromDER(
+            static fn (): CertificationRequest => CertificationRequest::fromDER(
                 self::certificationRequest(spki: self::spki(self::rsaPublicKey(Integer::create(1))))
             )
         );
@@ -264,7 +264,7 @@ final class TrailingSequenceElementTest extends TestCase
     #[Test]
     public function aCertificationRequestWithTwoElementsEverywhereIsSilent(): void
     {
-        [$csr, $notices] = self::decode(static fn () => CertificationRequest::fromDER(self::certificationRequest()));
+        [$csr, $notices] = self::decode(static fn (): CertificationRequest => CertificationRequest::fromDER(self::certificationRequest()));
 
         static::assertSame([], $notices);
         static::assertTrue($csr->verify());
@@ -293,7 +293,7 @@ final class TrailingSequenceElementTest extends TestCase
     #[DataProvider('certificateProvider')]
     public function aSignedCertificateIsDeprecated(string $der, string $notice): void
     {
-        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER($der));
+        [$cert, $notices] = self::decode(static fn (): Certificate => Certificate::fromDER($der));
 
         static::assertSame([$notice], $notices);
         static::assertTrue($cert->verify(self::key()->publicKeyInfo()));
@@ -304,7 +304,7 @@ final class TrailingSequenceElementTest extends TestCase
     #[Test]
     public function aCertificateWithTwoElementsEverywhereIsSilent(): void
     {
-        [$cert, $notices] = self::decode(static fn () => Certificate::fromDER(self::certificate()));
+        [$cert, $notices] = self::decode(static fn (): Certificate => Certificate::fromDER(self::certificate()));
 
         static::assertSame([], $notices);
         static::assertTrue($cert->verify(self::key()->publicKeyInfo()));
@@ -411,7 +411,7 @@ final class TrailingSequenceElementTest extends TestCase
     {
         return Sequence::create(
             ObjectIdentifier::create(ExtensionRequestValue::OID),
-            ...array_map(static fn (string $name) => Set::create(self::extensions($name)), $dnsNames)
+            ...array_map(static fn (string $name): Set => Set::create(self::extensions($name)), $dnsNames)
         );
     }
 

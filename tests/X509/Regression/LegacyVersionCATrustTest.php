@@ -117,7 +117,7 @@ final class LegacyVersionCATrustTest extends TestCase
     ): void {
         $intermediate = self::intermediate($version, $cA);
 
-        [$result, $notices] = self::collect(static fn () => self::validate($intermediate, true));
+        [$result, $notices] = self::collect(static fn (): PathValidationResult => self::validate($intermediate, true));
 
         static::assertInstanceOf(PathValidationResult::class, $result);
         static::assertSame([$expectedNotice], $notices);
@@ -149,7 +149,7 @@ final class LegacyVersionCATrustTest extends TestCase
     {
         $intermediate = self::intermediate(TBSCertificate::VERSION_1, null);
 
-        [$result, $notices] = self::collect(static fn () => self::validate($intermediate, true));
+        [$result, $notices] = self::collect(static fn (): PathValidationResult => self::validate($intermediate, true));
 
         static::assertInstanceOf(PathValidationResult::class, $result);
         static::assertSame([], $notices);
@@ -160,7 +160,7 @@ final class LegacyVersionCATrustTest extends TestCase
     {
         $intermediate = self::intermediate(TBSCertificate::VERSION_2, null, true);
 
-        [$result, $notices] = self::collect(static fn () => self::validate($intermediate, true));
+        [$result, $notices] = self::collect(static fn (): PathValidationResult => self::validate($intermediate, true));
 
         static::assertInstanceOf(PathValidationResult::class, $result);
         static::assertSame([], $notices);
@@ -190,7 +190,7 @@ final class LegacyVersionCATrustTest extends TestCase
     {
         $intermediate = self::intermediate(TBSCertificate::VERSION_3, true);
 
-        [$result, $notices] = self::collect(static fn () => self::validate($intermediate, true));
+        [$result, $notices] = self::collect(static fn (): PathValidationResult => self::validate($intermediate, true));
 
         static::assertInstanceOf(PathValidationResult::class, $result);
         static::assertSame([], $notices);
@@ -224,7 +224,7 @@ final class LegacyVersionCATrustTest extends TestCase
             $tbs = $tbs->withSubjectUniqueID(UniqueIdentifier::fromString('intermediate'));
         }
         [$cert] = self::collect(
-            static fn () => Certificate::fromDER(
+            static fn (): Certificate => Certificate::fromDER(
                 $tbs->withVersion($version)
                     ->sign(SHA256WithRSAEncryptionAlgorithmIdentifier::create(), self::$rootKey)
                     ->toDER()

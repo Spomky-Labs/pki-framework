@@ -65,7 +65,7 @@ final class MLDSAAlgorithmIdentifierParametersTest extends TestCase
     {
         $seq = Sequence::create(ObjectIdentifier::create($oid), $params);
 
-        [$algo, $notices] = self::decode(static fn () => AlgorithmIdentifier::fromASN1($seq));
+        [$algo, $notices] = self::decode(static fn (): AlgorithmIdentifier => AlgorithmIdentifier::fromASN1($seq));
 
         static::assertInstanceOf($class, $algo);
         static::assertSame($seq->toDER(), $algo->toASN1()->toDER());
@@ -76,7 +76,7 @@ final class MLDSAAlgorithmIdentifierParametersTest extends TestCase
     public function absentParametersRaiseNoNotice(): void
     {
         [$algo, $notices] = self::decode(
-            static fn () => AlgorithmIdentifier::fromASN1(Sequence::create(ObjectIdentifier::create(
+            static fn (): AlgorithmIdentifier => AlgorithmIdentifier::fromASN1(Sequence::create(ObjectIdentifier::create(
                 AlgorithmIdentifier::OID_ML_DSA_44
             )))
         );
@@ -109,7 +109,7 @@ final class MLDSAAlgorithmIdentifierParametersTest extends TestCase
             ->sign(SHA256WithRSAEncryptionAlgorithmIdentifier::create(), $rootKey)
             ->toDER();
 
-        [$leaf, $notices] = self::decode(static fn () => Certificate::fromDER($der));
+        [$leaf, $notices] = self::decode(static fn (): Certificate => Certificate::fromDER($der));
         $result = CertificationPath::create($root, $leaf)->validate(
             PathValidationConfig::create(new DateTimeImmutable(), 5)->withTrustAnchor($root)
         );

@@ -102,10 +102,10 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
     #[DataProvider('valuesThatDifferOnlyInTheSpacesBeforeAMark')]
     public function namesStillCompareEqualWithANotice(string $left, string $right): void
     {
-        static::assertSame([true, [self::NOTICE]], self::collect(static fn () => self::dn($left)->equals(
+        static::assertSame([true, [self::NOTICE]], self::collect(static fn (): bool => self::dn($left)->equals(
             self::dn($right)
         )));
-        static::assertSame([true, [self::NOTICE]], self::collect(static fn () => self::dn($right)->equals(
+        static::assertSame([true, [self::NOTICE]], self::collect(static fn (): bool => self::dn($right)->equals(
             self::dn($left)
         )));
     }
@@ -114,13 +114,13 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
     #[DataProvider('valuesThatDifferOnlyInTheSpacesBeforeAMark')]
     public function rdnsAttributesAndTheRuleStillCompareEqualWithANotice(string $left, string $right): void
     {
-        static::assertSame([true, [self::NOTICE]], self::collect(static fn () => RDN::create(
+        static::assertSame([true, [self::NOTICE]], self::collect(static fn (): bool => RDN::create(
             static::attribute($left)
         )->equals(RDN::create(static::attribute($right)))));
-        static::assertSame([true, [self::NOTICE]], self::collect(static fn () => static::attribute($left)->equals(
+        static::assertSame([true, [self::NOTICE]], self::collect(static fn (): bool => static::attribute($left)->equals(
             static::attribute($right)
         )));
-        static::assertSame([true, [self::NOTICE]], self::collect(static fn () => CaseIgnoreMatch::create(
+        static::assertSame([true, [self::NOTICE]], self::collect(static fn (): ?bool => CaseIgnoreMatch::create(
             Element::TYPE_UTF8_STRING
         )->compare($left, $right)));
     }
@@ -133,9 +133,9 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
             BMPString::create(mb_convert_encoding("Victim  \u{0301}Bank", 'UCS-2BE', 'UTF-8'))
         );
 
-        static::assertSame([true, [self::NOTICE]], self::collect(static fn () => $left->equals($right)));
+        static::assertSame([true, [self::NOTICE]], self::collect(static fn (): bool => $left->equals($right)));
         static::assertSame([true, [self::NOTICE]], self::collect(
-            static fn () => Name::create(RDN::create($left))->equals(Name::create(RDN::create($right)))
+            static fn (): bool => Name::create(RDN::create($left))->equals(Name::create(RDN::create($right)))
         ));
     }
 
@@ -146,10 +146,10 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
         $two = static::attribute("Victim  \u{0301}Bank");
 
         static::assertSame([true, []], self::collect(
-            static fn () => RDN::create($one, $two)->equals(RDN::create($two, $one))
+            static fn (): bool => RDN::create($one, $two)->equals(RDN::create($two, $one))
         ));
         static::assertSame([true, [self::NOTICE]], self::collect(
-            static fn () => RDN::create($one, $one)->equals(RDN::create($two, $one))
+            static fn (): bool => RDN::create($one, $one)->equals(RDN::create($two, $one))
         ));
     }
 
@@ -171,16 +171,16 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
     #[DataProvider('comparisonsThatDoNotChange')]
     public function aComparisonThatDoesNotChangeIsSilent(string $left, string $right, bool $equal): void
     {
-        static::assertSame([$equal, []], self::collect(static fn () => self::dn($left)->equals(
+        static::assertSame([$equal, []], self::collect(static fn (): bool => self::dn($left)->equals(
             self::dn($right)
         )));
-        static::assertSame([$equal, []], self::collect(static fn () => RDN::create(
+        static::assertSame([$equal, []], self::collect(static fn (): bool => RDN::create(
             static::attribute($left)
         )->equals(RDN::create(static::attribute($right)))));
-        static::assertSame([$equal, []], self::collect(static fn () => static::attribute($left)->equals(
+        static::assertSame([$equal, []], self::collect(static fn (): bool => static::attribute($left)->equals(
             static::attribute($right)
         )));
-        static::assertSame([$equal, []], self::collect(static fn () => CaseIgnoreMatch::create(
+        static::assertSame([$equal, []], self::collect(static fn (): ?bool => CaseIgnoreMatch::create(
             Element::TYPE_UTF8_STRING
         )->compare($left, $right)));
     }
@@ -189,7 +189,7 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
     public function aNameThatDiffersInAnotherRdnIsSilent(): void
     {
         static::assertSame([false, []], self::collect(
-            static fn () => self::dn("Victim \u{0301}Bank")->equals(self::dn("Victim  \u{0301}Bank", 'Other CA'))
+            static fn (): bool => self::dn("Victim \u{0301}Bank")->equals(self::dn("Victim  \u{0301}Bank", 'Other CA'))
         ));
     }
 
@@ -202,13 +202,13 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
         );
 
         static::assertSame([false, []], self::collect(
-            static fn () => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim  \u{0301}Bank", 'y'))
+            static fn (): bool => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim  \u{0301}Bank", 'y'))
         ));
         static::assertSame([true, [self::NOTICE]], self::collect(
-            static fn () => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim  \u{0301}Bank", 'X'))
+            static fn (): bool => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim  \u{0301}Bank", 'X'))
         ));
         static::assertSame([true, []], self::collect(
-            static fn () => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim \u{0301}Bank", 'X'))
+            static fn (): bool => $name("Victim \u{0301}Bank", 'x')->equals($name("Victim \u{0301}Bank", 'X'))
         ));
     }
 
@@ -221,13 +221,13 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
         );
 
         static::assertSame([false, []], self::collect(
-            static fn () => $rdn("Victim \u{0301}Bank", 'x')->equals($rdn("Victim  \u{0301}Bank", 'y'))
+            static fn (): bool => $rdn("Victim \u{0301}Bank", 'x')->equals($rdn("Victim  \u{0301}Bank", 'y'))
         ));
         static::assertSame([true, [self::NOTICE]], self::collect(
-            static fn () => $rdn("Victim \u{0301}Bank", 'x')->equals($rdn("Victim  \u{0301}Bank", 'X'))
+            static fn (): bool => $rdn("Victim \u{0301}Bank", 'x')->equals($rdn("Victim  \u{0301}Bank", 'X'))
         ));
         static::assertSame([true, [self::NOTICE]], self::collect(
-            static fn () => Name::create($rdn("Victim \u{0301}Bank", 'x'))->equals(
+            static fn (): bool => Name::create($rdn("Victim \u{0301}Bank", 'x'))->equals(
                 Name::create($rdn("Victim  \u{0301}Bank", 'X'))
             )
         ));
@@ -250,7 +250,7 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
             }
         }));
         static::assertSame([true, [self::NOTICE]], self::collect(
-            static fn () => self::dn("Victim \u{0301}Bank")->equals(self::dn("Victim  \u{0301}Bank"))
+            static fn (): bool => self::dn("Victim \u{0301}Bank")->equals(self::dn("Victim  \u{0301}Bank"))
         ));
     }
 
@@ -282,7 +282,7 @@ final class SpaceBeforeCombiningMarkTest extends TestCase
         $right = self::countedRdn('  ', '');
 
         static::assertSame([true, []], self::collect(
-            static fn () => $left->equals($right) && Name::create($left)->equals(Name::create($right))
+            static fn (): bool => $left->equals($right) && Name::create($left)->equals(Name::create($right))
         ));
         static::assertSame(0, CountingCaseIgnoreMatch::$preparedStrictly);
     }

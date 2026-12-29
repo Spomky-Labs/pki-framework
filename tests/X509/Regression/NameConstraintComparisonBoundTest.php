@@ -297,7 +297,7 @@ final class NameConstraintComparisonBoundTest extends TestCase
         $path = [
             $ca('cn=Delegated', 'cn=Root'),
             $ca('cn=Delegated', 'cn=Delegated', NameConstraintsExtension::create(true, null, GeneralSubtrees::create(
-                ...array_map(static fn (GeneralName $base) => GeneralSubtree::create($base), $excluded)
+                ...array_map(static fn (GeneralName $base): GeneralSubtree => GeneralSubtree::create($base), $excluded)
             ))),
         ];
         $leafIssuer = 'cn=Delegated';
@@ -323,7 +323,7 @@ final class NameConstraintComparisonBoundTest extends TestCase
      */
     private static function dnsNames(string $prefix, int $count): array
     {
-        return array_map(static fn (int $i) => DNSName::create("{$prefix}{$i}.example.com"), range(1, $count));
+        return array_map(static fn (int $i): DNSName => DNSName::create("{$prefix}{$i}.example.com"), range(1, $count));
     }
 
     /**
@@ -332,7 +332,7 @@ final class NameConstraintComparisonBoundTest extends TestCase
     private static function uris(int $count): array
     {
         return array_map(
-            static fn (int $i) => UniformResourceIdentifier::create("https://u{$i}.example.com/"),
+            static fn (int $i): UniformResourceIdentifier => UniformResourceIdentifier::create("https://u{$i}.example.com/"),
             range(1, $count)
         );
     }
@@ -345,8 +345,8 @@ final class NameConstraintComparisonBoundTest extends TestCase
     private static function directoryNames(int $count, int $rdns): array
     {
         return array_map(
-            static fn (int $i) => DirectoryName::fromDNString(
-                implode(',', array_map(static fn (int $j) => "ou=x{$i}r{$j}", range(1, $rdns)))
+            static fn (int $i): DirectoryName => DirectoryName::fromDNString(
+                implode(',', array_map(static fn (int $j): string => "ou=x{$i}r{$j}", range(1, $rdns)))
             ),
             range(1, $count)
         );
@@ -358,7 +358,7 @@ final class NameConstraintComparisonBoundTest extends TestCase
     private static function sanDirectoryNames(int $count): array
     {
         return array_map(
-            static fn (int $i) => DirectoryName::fromDNString("cn=y{$i},ou=r4,ou=r3,ou=r2,ou=r1"),
+            static fn (int $i): DirectoryName => DirectoryName::fromDNString("cn=y{$i},ou=r4,ou=r3,ou=r2,ou=r1"),
             range(1, $count)
         );
     }

@@ -105,7 +105,7 @@ final class CertificatePoliciesExtension extends Extension implements Countable,
     protected static function fromDER(string $data, bool $critical): static
     {
         $policies = array_map(
-            static fn (UnspecifiedType $el) => PolicyInformation::fromASN1($el->asSequence()),
+            static fn (UnspecifiedType $el): PolicyInformation => PolicyInformation::fromASN1($el->asSequence()),
             UnspecifiedType::fromDER($data)->asSequence()->elements()
         );
         if (count($policies) === 0) {
@@ -131,7 +131,7 @@ final class CertificatePoliciesExtension extends Extension implements Countable,
         if (count($this->_policies) === 0) {
             throw new LogicException('No policies.');
         }
-        $elements = array_map(static fn (PolicyInformation $pi) => $pi->toASN1(), array_values($this->_policies));
+        $elements = array_map(static fn (PolicyInformation $pi): Sequence => $pi->toASN1(), array_values($this->_policies));
         return Sequence::create(...$elements);
     }
 }

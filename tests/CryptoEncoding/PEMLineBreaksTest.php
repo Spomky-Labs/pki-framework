@@ -69,7 +69,7 @@ final class PEMLineBreaksTest extends TestCase
     public function aRunOfLineBreaksIsRefusedWithoutBacktracking(string $input): void
     {
         $this->assertRefusedBelowALowBacktrackLimit(
-            static fn () => PEM::fromString($input),
+            static fn (): PEM => PEM::fromString($input),
             'Not a PEM formatted string.'
         );
     }
@@ -78,7 +78,7 @@ final class PEMLineBreaksTest extends TestCase
     #[DataProvider('runsOfLineBreaks')]
     public function aBundleOfRunsOfLineBreaksIsRefusedWithoutBacktracking(string $input): void
     {
-        $this->assertRefusedBelowALowBacktrackLimit(static fn () => PEMBundle::fromString($input), 'No PEM blocks.');
+        $this->assertRefusedBelowALowBacktrackLimit(static fn (): PEMBundle => PEMBundle::fromString($input), 'No PEM blocks.');
     }
 
     #[Test]
@@ -86,7 +86,7 @@ final class PEMLineBreaksTest extends TestCase
     public function aChainOfRunsOfLineBreaksIsRefusedWithoutBacktracking(string $input): void
     {
         $this->assertRefusedBelowALowBacktrackLimit(
-            static fn () => CertificateChain::fromPEMString($input),
+            static fn (): CertificateChain => CertificateChain::fromPEMString($input),
             'No PEM blocks.'
         );
     }
@@ -155,7 +155,7 @@ final class PEMLineBreaksTest extends TestCase
 
         foreach (self::layouts($lf) as $layout => $string) {
             $bundle = PEMBundle::fromString($string);
-            $read = array_map(static fn (PEM $pem) => [$pem->type(), $pem->data()], $bundle->all());
+            $read = array_map(static fn (PEM $pem): array => [$pem->type(), $pem->data()], $bundle->all());
             static::assertSame($expected, $read, $layout);
 
             $first = PEM::fromString($string);
@@ -178,7 +178,7 @@ final class PEMLineBreaksTest extends TestCase
             PEM::TYPE_ENCRYPTED_PRIVATE_KEY,
             PEM::TYPE_ATTRIBUTE_CERTIFICATE,
             PEM::TYPE_PUBLIC_KEY,
-        ], array_map(static fn (PEM $pem) => $pem->type(), $bundle->all()));
+        ], array_map(static fn (PEM $pem): string => $pem->type(), $bundle->all()));
     }
 
     #[Test]

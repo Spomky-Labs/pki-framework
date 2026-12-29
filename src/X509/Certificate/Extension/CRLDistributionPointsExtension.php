@@ -73,7 +73,7 @@ class CRLDistributionPointsExtension extends Extension implements Countable, Ite
     protected static function fromDER(string $data, bool $critical): static
     {
         $dps = array_map(
-            static fn (UnspecifiedType $el) => DistributionPoint::fromASN1($el->asSequence()),
+            static fn (UnspecifiedType $el): DistributionPoint => DistributionPoint::fromASN1($el->asSequence()),
             UnspecifiedType::fromDER($data)->asSequence()->elements()
         );
         if (count($dps) === 0) {
@@ -88,7 +88,7 @@ class CRLDistributionPointsExtension extends Extension implements Countable, Ite
         if (count($this->distributionPoints) === 0) {
             throw new LogicException('No distribution points.');
         }
-        $elements = array_map(static fn (DistributionPoint $dp) => $dp->toASN1(), $this->distributionPoints);
+        $elements = array_map(static fn (DistributionPoint $dp): Sequence => $dp->toASN1(), $this->distributionPoints);
         return Sequence::create(...$elements);
     }
 }

@@ -253,12 +253,12 @@ final class NameConstraintHostReadingTest extends TestCase
      */
     public static function evasions(): iterable
     {
-        $excluded = static fn (GeneralName $base) => NameConstraintsExtension::create(
+        $excluded = static fn (GeneralName $base): NameConstraintsExtension => NameConstraintsExtension::create(
             true,
             null,
             GeneralSubtrees::create(GeneralSubtree::create($base))
         );
-        $permitted = static fn (GeneralName $base) => NameConstraintsExtension::create(
+        $permitted = static fn (GeneralName $base): NameConstraintsExtension => NameConstraintsExtension::create(
             true,
             GeneralSubtrees::create(GeneralSubtree::create($base))
         );

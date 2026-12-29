@@ -74,7 +74,7 @@ final class Extensions implements Countable, IteratorAggregate
     public static function fromASN1(Sequence $seq): self
     {
         $extensions = ElementBudget::share(static fn (): array => array_map(
-            static fn (UnspecifiedType $el) => Extension::fromASN1($el->asSequence()),
+            static fn (UnspecifiedType $el): Extension => Extension::fromASN1($el->asSequence()),
             $seq->elements()
         ));
         // RFC 5280 section 4.2: a certificate MUST NOT include more than one instance of a particular extension.

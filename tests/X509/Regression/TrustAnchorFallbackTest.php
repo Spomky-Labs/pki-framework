@@ -20,6 +20,7 @@ use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\Validity;
 use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
+use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationResult;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidator;
 
 /**
@@ -56,7 +57,7 @@ final class TrustAnchorFallbackTest extends TestCase
         [$root, $leaf] = self::path();
 
         $deprecations = self::collectDeprecations(
-            static fn () => CertificationPath::create($root, $leaf)
+            static fn (): PathValidationResult => CertificationPath::create($root, $leaf)
                 ->validate(PathValidationConfig::defaultConfig())
         );
 
@@ -70,7 +71,7 @@ final class TrustAnchorFallbackTest extends TestCase
         [$root] = self::path();
 
         $deprecations = self::collectDeprecations(
-            static fn () => CertificationPath::create($root)->validate(PathValidationConfig::defaultConfig())
+            static fn (): PathValidationResult => CertificationPath::create($root)->validate(PathValidationConfig::defaultConfig())
         );
 
         static::assertCount(1, $deprecations);
@@ -82,7 +83,7 @@ final class TrustAnchorFallbackTest extends TestCase
         [$root, $leaf] = self::path();
 
         $deprecations = self::collectDeprecations(
-            static fn () => CertificationPath::create($root, $leaf)
+            static fn (): PathValidationResult => CertificationPath::create($root, $leaf)
                 ->validate(PathValidationConfig::defaultConfig()->withTrustAnchor($root))
         );
 
@@ -97,7 +98,7 @@ final class TrustAnchorFallbackTest extends TestCase
         [$root, $leaf] = self::path();
 
         $deprecations = self::collectDeprecations(
-            static fn () => CertificationPath::toTarget($leaf, CertificateBundle::create($root))
+            static fn (): PathValidationResult => CertificationPath::toTarget($leaf, CertificateBundle::create($root))
                 ->validate(PathValidationConfig::defaultConfig())
         );
 
@@ -110,14 +111,14 @@ final class TrustAnchorFallbackTest extends TestCase
         [$root, $leaf] = self::path();
 
         $deprecations = self::collectDeprecations(
-            static fn () => PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig(), $root, $leaf)
+            static fn (): PathValidationResult => PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig(), $root, $leaf)
                 ->validate()
         );
 
         static::assertCount(1, $deprecations);
         static::assertSame(
             self::collectDeprecations(
-                static fn () => CertificationPath::create($root, $leaf)
+                static fn (): PathValidationResult => CertificationPath::create($root, $leaf)
                     ->validate(PathValidationConfig::defaultConfig())
             ),
             $deprecations
@@ -144,7 +145,7 @@ final class TrustAnchorFallbackTest extends TestCase
         [$root, $leaf] = self::path();
 
         $deprecations = self::collectDeprecations(
-            static fn () => PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig(), $root, $leaf)
+            static fn (): PathValidator => PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig(), $root, $leaf)
         );
 
         static::assertSame([], $deprecations);
@@ -156,7 +157,7 @@ final class TrustAnchorFallbackTest extends TestCase
         [$root, $leaf] = self::path();
 
         $deprecations = self::collectDeprecations(
-            static fn () => PathValidator::create(
+            static fn (): PathValidationResult => PathValidator::create(
                 Crypto::getDefault(),
                 PathValidationConfig::defaultConfig()->withTrustAnchor($root),
                 $root,
