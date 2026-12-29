@@ -38,12 +38,9 @@ final class AuthorityAccessDescriptionTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): AuthorityAccessDescription
+    public function decode(string $data): AuthorityAccessDescription
     {
         $desc = AuthorityAccessDescription::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(AuthorityAccessDescription::class, $desc);

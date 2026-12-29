@@ -43,12 +43,9 @@ final class GeneralNamesTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): GeneralNames
+    public function decode(string $der): GeneralNames
     {
         $gns = GeneralNames::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(GeneralNames::class, $gns);

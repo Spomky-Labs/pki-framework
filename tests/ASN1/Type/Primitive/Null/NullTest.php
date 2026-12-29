@@ -42,12 +42,9 @@ final class NullTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): NullType
+    public function decode(string $data): NullType
     {
         $el = NullType::fromDER($data);
         static::assertInstanceOf(NullType::class, $el);

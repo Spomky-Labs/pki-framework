@@ -50,12 +50,9 @@ final class ChargingIdentityTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): ChargingIdentityAttributeValue
+    public function decode(string $der): ChargingIdentityAttributeValue
     {
         $value = ChargingIdentityAttributeValue::fromASN1(Sequence::fromDER($der)->asUnspecified());
         static::assertInstanceOf(ChargingIdentityAttributeValue::class, $value);

@@ -64,12 +64,9 @@ final class HolderTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): Holder
+    public function decode(string $data): Holder
     {
         $holder = Holder::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(Holder::class, $holder);

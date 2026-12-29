@@ -42,12 +42,9 @@ final class NumericStringTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): NumericString
+    public function decode(string $data): NumericString
     {
         $el = NumericString::fromDER($data);
         static::assertInstanceOf(NumericString::class, $el);

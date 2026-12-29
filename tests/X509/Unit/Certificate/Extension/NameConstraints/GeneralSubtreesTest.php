@@ -40,12 +40,9 @@ final class GeneralSubtreesTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): GeneralSubtrees
+    public function decode(string $data): GeneralSubtrees
     {
         $subtrees = GeneralSubtrees::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(GeneralSubtrees::class, $subtrees);

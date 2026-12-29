@@ -96,12 +96,9 @@ final class TBSCertificateTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encodeWithAll')]
-    public function decodeWithAll($der): TBSCertificate
+    public function decodeWithAll(string $der): TBSCertificate
     {
         $tc = TBSCertificate::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(TBSCertificate::class, $tc);

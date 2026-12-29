@@ -43,12 +43,9 @@ final class UTF8StringTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): UTF8String
+    public function decode(string $data): UTF8String
     {
         $el = UTF8String::fromDER($data);
         static::assertInstanceOf(UTF8String::class, $el);

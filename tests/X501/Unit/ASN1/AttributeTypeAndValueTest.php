@@ -35,12 +35,9 @@ final class AttributeTypeAndValueTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): AttributeTypeAndValue
+    public function decode(string $der): AttributeTypeAndValue
     {
         $atv = AttributeTypeAndValue::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(AttributeTypeAndValue::class, $atv);

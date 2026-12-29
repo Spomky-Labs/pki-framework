@@ -39,12 +39,9 @@ final class ExtensionsTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): Extensions
+    public function decode(string $der): Extensions
     {
         $exts = Extensions::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(Extensions::class, $exts);

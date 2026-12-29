@@ -44,12 +44,9 @@ final class ObjectDescriptorTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): ObjectDescriptor
+    public function decode(string $data): ObjectDescriptor
     {
         $el = ObjectDescriptor::fromDER($data);
         static::assertInstanceOf(ObjectDescriptor::class, $el);

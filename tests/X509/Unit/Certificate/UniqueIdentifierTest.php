@@ -34,12 +34,9 @@ final class UniqueIdentifierTest extends TestCase
         return $bs->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): UniqueIdentifier
+    public function decode(string $der): UniqueIdentifier
     {
         $id = UniqueIdentifier::fromASN1(BitString::fromDER($der));
         static::assertInstanceOf(UniqueIdentifier::class, $id);

@@ -40,12 +40,9 @@ final class TimeTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): Time
+    public function decode(string $der): Time
     {
         $time = Time::fromASN1(UTCTime::fromDER($der));
         static::assertInstanceOf(Time::class, $time);
@@ -91,12 +88,9 @@ final class TimeTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encodeGeneralized')]
-    public function decodeGeneralized($der): Time
+    public function decodeGeneralized(string $der): Time
     {
         $time = Time::fromASN1(GeneralizedTime::fromDER($der));
         static::assertInstanceOf(Time::class, $time);

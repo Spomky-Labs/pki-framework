@@ -37,12 +37,9 @@ final class RDNTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): RDN
+    public function decode(string $der): RDN
     {
         $rdn = RDN::fromASN1(Set::fromDER($der));
         static::assertInstanceOf(RDN::class, $rdn);

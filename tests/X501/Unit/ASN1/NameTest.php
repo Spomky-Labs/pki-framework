@@ -36,12 +36,9 @@ final class NameTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): Name
+    public function decode(string $der): Name
     {
         $name = Name::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(Name::class, $name);

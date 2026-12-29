@@ -38,12 +38,9 @@ final class RelativeNameTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): RelativeName
+    public function decode(string $data): RelativeName
     {
         $name = RelativeName::fromTaggedType(TaggedType::fromDER($data));
         static::assertInstanceOf(RelativeName::class, $name);

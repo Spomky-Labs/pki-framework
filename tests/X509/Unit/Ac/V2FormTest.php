@@ -54,12 +54,9 @@ final class V2FormTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): V2Form
+    public function decode(string $data): V2Form
     {
         $issuer = V2Form::fromASN1(Element::fromDER($data)->asUnspecified());
         static::assertInstanceOf(V2Form::class, $issuer);

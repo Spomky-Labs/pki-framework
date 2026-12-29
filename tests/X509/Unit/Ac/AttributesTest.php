@@ -47,12 +47,9 @@ final class AttributesTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): Attributes
+    public function decode(string $der): Attributes
     {
         $tc = Attributes::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(Attributes::class, $tc);

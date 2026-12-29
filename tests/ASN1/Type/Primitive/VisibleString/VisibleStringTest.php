@@ -42,12 +42,9 @@ final class VisibleStringTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): VisibleString
+    public function decode(string $data): VisibleString
     {
         $el = VisibleString::fromDER($data);
         static::assertInstanceOf(VisibleString::class, $el);
