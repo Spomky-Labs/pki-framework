@@ -17,6 +17,8 @@ use SpomkyLabs\Pki\X509\Certificate\Extension\AccessDescription\AuthorityAccessD
 /**
  * Implements 'Authority Information Access' extension.
  *
+ * @implements IteratorAggregate<int|string, AuthorityAccessDescription>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.2.1
  */
 final class AuthorityInformationAccessExtension extends Extension implements Countable, IteratorAggregate
@@ -62,7 +64,8 @@ final class AuthorityInformationAccessExtension extends Extension implements Cou
     /**
      * Get iterator for access descriptions.
      *
-     * @return ArrayIterator List of AuthorityAccessDescription objects
+     * @return ArrayIterator<int|string, AuthorityAccessDescription>
+     *
      * @see \IteratorAggregate::getIterator()
      */
     public function getIterator(): ArrayIterator

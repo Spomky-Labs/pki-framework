@@ -18,6 +18,8 @@ use UnexpectedValueException;
 /**
  * Implements 'CRL Distribution Points' certificate extension.
  *
+ * @implements IteratorAggregate<int, DistributionPoint>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.1.13
  */
 class CRLDistributionPointsExtension extends Extension implements Countable, IteratorAggregate
@@ -62,6 +64,8 @@ class CRLDistributionPointsExtension extends Extension implements Countable, Ite
 
     /**
      * Get iterator for distribution points.
+     *
+     * @return ArrayIterator<int, DistributionPoint>
      *
      * @see \IteratorAggregate::getIterator()
      */

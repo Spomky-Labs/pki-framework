@@ -19,6 +19,8 @@ use UnexpectedValueException;
  * Container for multiple PEM objects.
  *
  * The order of PEMs shall be retained, eg. when read from a file.
+ *
+ * @implements IteratorAggregate<int, PEM>
  */
 final class PEMBundle implements Countable, IteratorAggregate, Stringable
 {
@@ -128,6 +130,8 @@ final class PEMBundle implements Countable, IteratorAggregate, Stringable
 
     /**
      * Get iterator for PEMs.
+     *
+     * @return ArrayIterator<int, PEM>
      *
      * @see \IteratorAggregate::getIterator()
      */

@@ -17,6 +17,8 @@ use SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyQualifierI
  *
  * @internal Mutable class used by PolicyTree
  *
+ * @implements IteratorAggregate<int, PolicyNode>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-6.1.2
  */
 final class PolicyNode implements IteratorAggregate, Countable
@@ -230,6 +232,8 @@ final class PolicyNode implements IteratorAggregate, Countable
 
     /**
      * Get iterator for the child nodes.
+     *
+     * @return ArrayIterator<int, PolicyNode>
      *
      * @see \IteratorAggregate::getIterator()
      */

@@ -14,6 +14,8 @@ use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 /**
  * Implements *Targets* ASN.1 type as a *SEQUENCE OF Target*.
  *
+ * @implements IteratorAggregate<int|string, Target>
+ *
  * @see https://tools.ietf.org/html/rfc5755#section-4.3.2
  */
 final class Targets implements Countable, IteratorAggregate
@@ -106,6 +108,8 @@ final class Targets implements Countable, IteratorAggregate
 
     /**
      * Get iterator for targets.
+     *
+     * @return ArrayIterator<int|string, Target>
      *
      * @see \IteratorAggregate::getIterator()
      */

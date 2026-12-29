@@ -20,6 +20,8 @@ use SpomkyLabs\Pki\X509\Certificate\Extension\Target\Targets;
  * NOTE**: Syntax is *SEQUENCE OF Targets*, but only one *Targets* element must be used. Multiple *Targets* elements
  * shall be merged into single *Targets*.
  *
+ * @implements IteratorAggregate<int, Target>
+ *
  * @see https://tools.ietf.org/html/rfc5755#section-4.3.2
  */
 final class TargetInformationExtension extends Extension implements Countable, IteratorAggregate
@@ -109,6 +111,8 @@ final class TargetInformationExtension extends Extension implements Countable, I
 
     /**
      * Get iterator for targets.
+     *
+     * @return ArrayIterator<int, Target>
      *
      * @see \IteratorAggregate::getIterator()
      */

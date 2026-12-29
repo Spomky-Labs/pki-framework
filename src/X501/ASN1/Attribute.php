@@ -19,6 +19,8 @@ use function sprintf;
 /**
  * Implements *Attribute* ASN.1 type.
  *
+ * @implements IteratorAggregate<int|string, AttributeValue>
+ *
  * @see https://www.itu.int/ITU-T/formal-language/itu-t/x/x501/2012/InformationFramework.html#InformationFramework.Attribute
  */
 final class Attribute implements Countable, IteratorAggregate
@@ -169,6 +171,8 @@ final class Attribute implements Countable, IteratorAggregate
     }
 
     /**
+     * @return ArrayIterator<int|string, AttributeValue>
+     *
      * @see \IteratorAggregate::getIterator()
      */
     public function getIterator(): ArrayIterator

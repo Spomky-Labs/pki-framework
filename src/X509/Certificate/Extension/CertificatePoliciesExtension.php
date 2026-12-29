@@ -19,6 +19,8 @@ use UnexpectedValueException;
 /**
  * Implements 'Certificate Policies' certificate extension.
  *
+ * @implements IteratorAggregate<string, PolicyInformation>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.1.4
  */
 final class CertificatePoliciesExtension extends Extension implements Countable, IteratorAggregate
@@ -94,6 +96,8 @@ final class CertificatePoliciesExtension extends Extension implements Countable,
 
     /**
      * Get iterator for policy information terms.
+     *
+     * @return ArrayIterator<string, PolicyInformation>
      *
      * @see \IteratorAggregate::getIterator()
      */

@@ -18,6 +18,8 @@ use function sprintf;
 /**
  * Implements *PolicyInformation* ASN.1 type used by 'Certificate Policies' certificate extension.
  *
+ * @implements IteratorAggregate<int, PolicyQualifierInfo>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.1.4
  */
 final class PolicyInformation implements Countable, IteratorAggregate
@@ -186,6 +188,8 @@ final class PolicyInformation implements Countable, IteratorAggregate
 
     /**
      * Get iterator for qualifiers.
+     *
+     * @return ArrayIterator<int, PolicyQualifierInfo>
      *
      * @see \IteratorAggregate::getIterator()
      */

@@ -19,6 +19,8 @@ use UnexpectedValueException;
 /**
  * Implements 'Policy Mappings' certificate extension.
  *
+ * @implements IteratorAggregate<int|string, PolicyMapping>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.1.5
  */
 final class PolicyMappingsExtension extends Extension implements Countable, IteratorAggregate
@@ -132,6 +134,8 @@ final class PolicyMappingsExtension extends Extension implements Countable, Iter
 
     /**
      * Get iterator for policy mappings.
+     *
+     * @return ArrayIterator<int|string, PolicyMapping>
      *
      * @see \IteratorAggregate::getIterator()
      */

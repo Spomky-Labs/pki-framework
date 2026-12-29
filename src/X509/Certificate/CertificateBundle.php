@@ -13,6 +13,8 @@ use SpomkyLabs\Pki\CryptoEncoding\PEMBundle;
 
 /**
  * Implements a list of certificates.
+ *
+ * @implements IteratorAggregate<int, Certificate>
  */
 final class CertificateBundle implements Countable, IteratorAggregate
 {
@@ -178,6 +180,8 @@ final class CertificateBundle implements Countable, IteratorAggregate
 
     /**
      * Get iterator for certificates.
+     *
+     * @return ArrayIterator<int, Certificate>
      *
      * @see \IteratorAggregate::getIterator()
      */

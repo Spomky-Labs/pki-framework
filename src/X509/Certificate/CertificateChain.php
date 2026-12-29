@@ -15,6 +15,8 @@ use SpomkyLabs\Pki\X509\CertificationPath\CertificationPath;
 
 /**
  * Ordered list of certificates from the end-entity to the trust anchor.
+ *
+ * @implements IteratorAggregate<int|string, Certificate>
  */
 final class CertificateChain implements Countable, IteratorAggregate
 {
@@ -114,6 +116,8 @@ final class CertificateChain implements Countable, IteratorAggregate
 
     /**
      * Get iterator for certificates.
+     *
+     * @return ArrayIterator<int|string, Certificate>
      *
      * @see \IteratorAggregate::getIterator()
      */
