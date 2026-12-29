@@ -53,12 +53,9 @@ final class TargetsTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): Targets
+    public function decode(string $data): Targets
     {
         $targets = Targets::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(Targets::class, $targets);

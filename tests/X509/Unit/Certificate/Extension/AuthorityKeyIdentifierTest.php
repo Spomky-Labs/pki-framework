@@ -83,12 +83,9 @@ final class AuthorityKeyIdentifierTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): AuthorityKeyIdentifierExtension
+    public function decode(string $der): AuthorityKeyIdentifierExtension
     {
         $ext = AuthorityKeyIdentifierExtension::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(AuthorityKeyIdentifierExtension::class, $ext);

@@ -53,12 +53,9 @@ final class IssuerSerialTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): IssuerSerial
+    public function decode(string $data): IssuerSerial
     {
         $iss_ser = IssuerSerial::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(IssuerSerial::class, $iss_ser);

@@ -39,12 +39,9 @@ final class EOCTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): EOC
+    public function decode(string $data): EOC
     {
         $el = EOC::fromDER($data);
         static::assertInstanceOf(EOC::class, $el);

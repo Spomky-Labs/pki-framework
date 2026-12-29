@@ -36,12 +36,9 @@ final class FullNameTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): FullName
+    public function decode(string $data): FullName
     {
         $name = FullName::fromTaggedType(TaggedType::fromDER($data));
         static::assertInstanceOf(FullName::class, $name);

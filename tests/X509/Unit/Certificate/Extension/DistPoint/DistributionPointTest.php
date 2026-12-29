@@ -46,12 +46,9 @@ final class DistributionPointTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encodeWithFullName')]
-    public function decodeWithFullName($data): DistributionPoint
+    public function decodeWithFullName(string $data): DistributionPoint
     {
         $qual = DistributionPoint::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(DistributionPoint::class, $qual);

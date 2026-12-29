@@ -35,23 +35,17 @@ final class RFC822NameTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag(string $der)
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_RFC822_NAME, $el->tag());
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der)
+    public function decode(string $der)
     {
         $name = RFC822Name::fromASN1(Element::fromDER($der));
         static::assertInstanceOf(RFC822Name::class, $name);

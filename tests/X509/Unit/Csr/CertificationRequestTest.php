@@ -65,12 +65,9 @@ final class CertificationRequestTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): CertificationRequest
+    public function decode(string $der): CertificationRequest
     {
         $cr = CertificationRequest::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(CertificationRequest::class, $cr);

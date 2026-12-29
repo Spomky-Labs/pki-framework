@@ -42,12 +42,9 @@ final class GroupTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): GroupAttributeValue
+    public function decode(string $der): GroupAttributeValue
     {
         $value = GroupAttributeValue::fromASN1(Sequence::fromDER($der)->asUnspecified());
         static::assertInstanceOf(GroupAttributeValue::class, $value);

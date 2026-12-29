@@ -49,12 +49,9 @@ final class AttCertValidityPeriodTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): AttCertValidityPeriod
+    public function decode(string $data): AttCertValidityPeriod
     {
         $iss_ser = AttCertValidityPeriod::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(AttCertValidityPeriod::class, $iss_ser);

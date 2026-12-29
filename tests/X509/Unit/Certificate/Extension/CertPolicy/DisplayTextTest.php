@@ -40,12 +40,9 @@ final class DisplayTextTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): DisplayText
+    public function decode(string $data): DisplayText
     {
         $qual = DisplayText::fromASN1(BaseString::fromDER($data));
         static::assertInstanceOf(DisplayText::class, $qual);

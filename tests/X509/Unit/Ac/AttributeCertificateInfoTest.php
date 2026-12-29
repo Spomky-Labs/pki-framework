@@ -106,12 +106,9 @@ final class AttributeCertificateInfoTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): AttributeCertificateInfo
+    public function decode(string $der): AttributeCertificateInfo
     {
         $tc = AttributeCertificateInfo::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(AttributeCertificateInfo::class, $tc);

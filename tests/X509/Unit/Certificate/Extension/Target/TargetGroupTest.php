@@ -38,12 +38,9 @@ final class TargetGroupTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): TargetGroup
+    public function decode(string $data): TargetGroup
     {
         $target = TargetGroup::fromASN1(TaggedType::fromDER($data));
         static::assertInstanceOf(TargetGroup::class, $target);

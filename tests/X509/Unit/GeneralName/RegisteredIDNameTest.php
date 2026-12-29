@@ -35,23 +35,17 @@ final class RegisteredIDNameTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der): void
+    public function choiceTag(string $der): void
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_REGISTERED_ID, $el->tag());
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): RegisteredID
+    public function decode(string $der): RegisteredID
     {
         $rid = RegisteredID::fromASN1(Element::fromDER($der));
         static::assertInstanceOf(RegisteredID::class, $rid);

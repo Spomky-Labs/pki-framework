@@ -38,12 +38,9 @@ final class SubjectAccessDescriptionTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): SubjectAccessDescription
+    public function decode(string $data): SubjectAccessDescription
     {
         $desc = SubjectAccessDescription::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(SubjectAccessDescription::class, $desc);

@@ -39,12 +39,9 @@ final class PolicyInformationTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encodeWithCPS')]
-    public function decodeWithCPS($data): PolicyInformation
+    public function decodeWithCPS(string $data): PolicyInformation
     {
         $pi = PolicyInformation::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(PolicyInformation::class, $pi);

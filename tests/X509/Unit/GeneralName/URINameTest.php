@@ -37,23 +37,17 @@ final class URINameTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag(string $der)
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_URI, $el->tag());
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der)
+    public function decode(string $der)
     {
         $uri = UniformResourceIdentifier::fromASN1(Element::fromDER($der));
         static::assertInstanceOf(UniformResourceIdentifier::class, $uri);

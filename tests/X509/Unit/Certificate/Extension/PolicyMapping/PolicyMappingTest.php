@@ -36,12 +36,9 @@ final class PolicyMappingTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): PolicyMapping
+    public function decode(string $data): PolicyMapping
     {
         $mapping = PolicyMapping::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(PolicyMapping::class, $mapping);

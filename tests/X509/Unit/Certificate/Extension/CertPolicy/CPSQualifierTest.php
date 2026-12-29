@@ -34,12 +34,9 @@ final class CPSQualifierTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): CPSQualifier
+    public function decode(string $data): CPSQualifier
     {
         $qual = CPSQualifier::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(CPSQualifier::class, $qual);

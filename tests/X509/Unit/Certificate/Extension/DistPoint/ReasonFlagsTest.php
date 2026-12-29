@@ -38,12 +38,9 @@ final class ReasonFlagsTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): ReasonFlags
+    public function decode(string $data): ReasonFlags
     {
         $reasons = ReasonFlags::fromASN1(BitString::fromDER($data));
         static::assertInstanceOf(ReasonFlags::class, $reasons);

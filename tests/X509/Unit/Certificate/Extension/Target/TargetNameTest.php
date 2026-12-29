@@ -38,12 +38,9 @@ final class TargetNameTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): TargetName
+    public function decode(string $data): TargetName
     {
         $target = TargetName::fromASN1(TaggedType::fromDER($data));
         static::assertInstanceOf(TargetName::class, $target);

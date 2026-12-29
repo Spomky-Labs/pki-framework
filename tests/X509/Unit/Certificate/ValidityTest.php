@@ -37,12 +37,9 @@ final class ValidityTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): Validity
+    public function decode(string $der): Validity
     {
         $validity = Validity::fromASN1(Sequence::fromDER($der));
         static::assertInstanceOf(Validity::class, $validity);

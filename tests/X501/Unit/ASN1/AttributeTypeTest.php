@@ -34,12 +34,9 @@ final class AttributeTypeTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): AttributeType
+    public function decode(string $der): AttributeType
     {
         $type = AttributeType::fromASN1(ObjectIdentifier::fromDER($der));
         static::assertInstanceOf(AttributeType::class, $type);

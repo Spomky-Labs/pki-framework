@@ -39,23 +39,17 @@ final class EDIPartyNameTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag(string $der)
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_EDI_PARTY_NAME, $el->tag());
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der)
+    public function decode(string $der)
     {
         $name = EDIPartyName::fromASN1(Element::fromDER($der));
         static::assertInstanceOf(EDIPartyName::class, $name);

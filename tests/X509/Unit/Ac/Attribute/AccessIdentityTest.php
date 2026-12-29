@@ -42,12 +42,9 @@ final class AccessIdentityTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): AccessIdentityAttributeValue
+    public function decode(string $der): AccessIdentityAttributeValue
     {
         $value = AccessIdentityAttributeValue::fromASN1(Sequence::fromDER($der)->asUnspecified());
         static::assertInstanceOf(AccessIdentityAttributeValue::class, $value);

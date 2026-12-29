@@ -45,12 +45,9 @@ final class ObjectDigestInfoTest extends TestCase
         return $seq->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): ObjectDigestInfo
+    public function decode(string $data): ObjectDigestInfo
     {
         $odi = ObjectDigestInfo::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(ObjectDigestInfo::class, $odi);

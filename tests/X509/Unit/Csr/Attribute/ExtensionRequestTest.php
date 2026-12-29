@@ -36,12 +36,9 @@ final class ExtensionRequestTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): ExtensionRequestValue
+    public function decode(string $der): ExtensionRequestValue
     {
         $value = ExtensionRequestValue::fromASN1(Sequence::fromDER($der)->asUnspecified());
         static::assertInstanceOf(ExtensionRequestValue::class, $value);

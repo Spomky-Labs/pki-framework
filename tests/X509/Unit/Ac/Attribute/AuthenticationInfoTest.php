@@ -45,12 +45,9 @@ final class AuthenticationInfoTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): AuthenticationInfoAttributeValue
+    public function decode(string $der): AuthenticationInfoAttributeValue
     {
         $value = AuthenticationInfoAttributeValue::fromASN1(Sequence::fromDER($der)->asUnspecified());
         static::assertInstanceOf(AuthenticationInfoAttributeValue::class, $value);

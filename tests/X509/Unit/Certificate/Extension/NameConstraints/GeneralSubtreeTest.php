@@ -37,12 +37,9 @@ final class GeneralSubtreeTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): GeneralSubtree
+    public function decode(string $data): GeneralSubtree
     {
         $subtree = GeneralSubtree::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(GeneralSubtree::class, $subtree);

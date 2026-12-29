@@ -41,12 +41,9 @@ final class ECSignatureTest extends TestCase
         return $der;
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('toDER')]
-    public function decode($data): ECSignature
+    public function decode(string $data): ECSignature
     {
         $sig = ECSignature::fromDER($data);
         static::assertInstanceOf(ECSignature::class, $sig);

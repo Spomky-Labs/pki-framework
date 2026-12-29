@@ -33,12 +33,9 @@ final class NoticeReferenceTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): NoticeReference
+    public function decode(string $data): NoticeReference
     {
         $ref = NoticeReference::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(NoticeReference::class, $ref);

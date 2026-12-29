@@ -38,12 +38,9 @@ final class UserNoticeQualifierTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $data
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($data): UserNoticeQualifier
+    public function decode(string $data): UserNoticeQualifier
     {
         $qual = UserNoticeQualifier::fromASN1(Sequence::fromDER($data));
         static::assertInstanceOf(UserNoticeQualifier::class, $qual);

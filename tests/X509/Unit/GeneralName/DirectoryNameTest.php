@@ -44,12 +44,9 @@ final class DirectoryNameTest extends TestCase
         static::assertSame(GeneralName::TAG_DIRECTORY_NAME, $el->tag());
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der)
+    public function decode(string $der)
     {
         $name = DirectoryName::fromASN1(Element::fromDER($der));
         static::assertInstanceOf(DirectoryName::class, $name);

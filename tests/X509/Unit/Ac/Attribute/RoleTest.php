@@ -48,12 +48,9 @@ final class RoleTest extends TestCase
         return $el->toDER();
     }
 
-    /**
-     * @param string $der
-     */
     #[Test]
     #[Depends('encode')]
-    public function decode($der): RoleAttributeValue
+    public function decode(string $der): RoleAttributeValue
     {
         $value = RoleAttributeValue::fromASN1(Sequence::fromDER($der)->asUnspecified());
         static::assertInstanceOf(RoleAttributeValue::class, $value);
