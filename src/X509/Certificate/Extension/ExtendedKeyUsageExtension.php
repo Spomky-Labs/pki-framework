@@ -17,6 +17,8 @@ use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
 /**
  * Implements 'Extended Key Usage' certificate extension.
  *
+ * @implements IteratorAggregate<int|string, string>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.1.12
  */
 final class ExtendedKeyUsageExtension extends Extension implements Countable, IteratorAggregate
@@ -134,6 +136,8 @@ final class ExtendedKeyUsageExtension extends Extension implements Countable, It
 
     /**
      * Get iterator for usage purposes.
+     *
+     * @return ArrayIterator<int|string, string>
      *
      * @see \IteratorAggregate::getIterator()
      */

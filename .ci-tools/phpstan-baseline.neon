@@ -109,18 +109,6 @@ parameters:
 			path: ../src/ASN1/Type/PrimitiveString.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\ASN1\Type\Structure implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/ASN1/Type/Structure.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\ASN1\Type\Structure::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/ASN1/Type/Structure.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\ASN1\Type\Structure::getTagged() should return SpomkyLabs\Pki\ASN1\Type\TaggedType but returns SpomkyLabs\Pki\ASN1\Element.'
 			identifier: return.type
 			count: 1
@@ -149,18 +137,6 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: ../src/CryptoBridge/Crypto/OpenSSLCrypto.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\CryptoEncoding\PEMBundle implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/CryptoEncoding/PEMBundle.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\CryptoEncoding\PEMBundle::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/CryptoEncoding/PEMBundle.php
 
 		-
 			rawMessage: 'Method SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifierFactory::parse() should return SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier but returns mixed.'
@@ -283,18 +259,6 @@ parameters:
 			path: ../src/CryptoTypes/Signature/RSASignature.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\X501\ASN1\Attribute implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X501/ASN1/Attribute.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X501\ASN1\Attribute::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X501/ASN1/Attribute.php
-
-		-
 			rawMessage: PHPDoc tag @var with type SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue is not subtype of native type class-string<SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue>.
 			identifier: varTag.nativeType
 			count: 1
@@ -307,46 +271,10 @@ parameters:
 			path: ../src/X501/ASN1/AttributeValue/Feature/DirectoryString.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\X501\ASN1\Collection\AttributeCollection implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X501/ASN1/Collection/AttributeCollection.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X501\ASN1\Collection\AttributeCollection::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X501/ASN1/Collection/AttributeCollection.php
-
-		-
 			rawMessage: 'Unsafe usage of new static() in abstract class SpomkyLabs\Pki\X501\ASN1\Collection\AttributeCollection in static method create().'
 			identifier: new.staticInAbstractClassStaticMethod
 			count: 1
 			path: ../src/X501/ASN1/Collection/AttributeCollection.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X501\ASN1\Name implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X501/ASN1/Name.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X501\ASN1\Name::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X501/ASN1/Name.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X501\ASN1\RDN implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X501/ASN1/RDN.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X501\ASN1\RDN::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X501/ASN1/RDN.php
 
 		-
 			rawMessage: 'Method SpomkyLabs\Pki\X501\DN\DNParser::_parseAttrHexValue() should return string but returns string|false.'
@@ -365,18 +293,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../src/X509/AttributeCertificate/AttCertValidityPeriod.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\AttributeCertificate\Attribute\IetfAttrSyntax implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/AttributeCertificate/Attribute/IetfAttrSyntax.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\AttributeCertificate\Attribute\IetfAttrSyntax::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/AttributeCertificate/Attribute/IetfAttrSyntax.php
 
 		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\AttributeCertificate\Attribute\IetfAttrSyntax::policyAuthority() should return SpomkyLabs\Pki\X509\GeneralName\GeneralNames but returns SpomkyLabs\Pki\X509\GeneralName\GeneralNames|null.'
@@ -481,36 +397,6 @@ parameters:
 			path: ../src/X509/AttributeCertificate/V2Form.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\CertificateBundle implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/CertificateBundle.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\CertificateBundle::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/CertificateBundle.php
-
-		-
-			rawMessage: 'Parameter #1 $pem of static method SpomkyLabs\Pki\X509\Certificate\Certificate::fromPEM() expects SpomkyLabs\Pki\CryptoEncoding\PEM, mixed given.'
-			identifier: argument.type
-			count: 1
-			path: ../src/X509/Certificate/CertificateBundle.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\CertificateChain implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/CertificateChain.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\CertificateChain::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/CertificateChain.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\AAControlsExtension::excludedAttrs() should return array<string> but returns array<string>|null.'
 			identifier: return.type
 			count: 1
@@ -527,18 +413,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../src/X509/Certificate/Extension/AAControlsExtension.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\AuthorityInformationAccessExtension implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/AuthorityInformationAccessExtension.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\AuthorityInformationAccessExtension::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/AuthorityInformationAccessExtension.php
 
 		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\AuthorityKeyIdentifierExtension::issuer() should return SpomkyLabs\Pki\X509\GeneralName\GeneralNames but returns SpomkyLabs\Pki\X509\GeneralName\GeneralNames|null.'
@@ -565,34 +439,10 @@ parameters:
 			path: ../src/X509/Certificate/Extension/BasicConstraintsExtension.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\CRLDistributionPointsExtension implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/CRLDistributionPointsExtension.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\CRLDistributionPointsExtension::fromDER() should return static(SpomkyLabs\Pki\X509\Certificate\Extension\CRLDistributionPointsExtension) but returns SpomkyLabs\Pki\X509\Certificate\Extension\CRLDistributionPointsExtension.'
 			identifier: return.type
 			count: 1
 			path: ../src/X509/Certificate/Extension/CRLDistributionPointsExtension.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\CRLDistributionPointsExtension::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/CRLDistributionPointsExtension.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePoliciesExtension implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/CertificatePoliciesExtension.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePoliciesExtension::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/CertificatePoliciesExtension.php
 
 		-
 			rawMessage: 'Parameter #1 ...$elements of static method SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence::create() expects SpomkyLabs\Pki\ASN1\Element, SpomkyLabs\Pki\ASN1\Type\StringType given.'
@@ -601,20 +451,8 @@ parameters:
 			path: ../src/X509/Certificate/Extension/CertificatePolicy/NoticeReference.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/CertificatePolicy/PolicyInformation.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation::CPSQualifier() should return SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\CPSQualifier but returns SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyQualifierInfo.'
 			identifier: return.type
-			count: 1
-			path: ../src/X509/Certificate/Extension/CertificatePolicy/PolicyInformation.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\CertificatePolicy\PolicyInformation::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
 			count: 1
 			path: ../src/X509/Certificate/Extension/CertificatePolicy/PolicyInformation.php
 
@@ -655,30 +493,6 @@ parameters:
 			path: ../src/X509/Certificate/Extension/DistributionPoint/DistributionPoint.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\ExtendedKeyUsageExtension implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/ExtendedKeyUsageExtension.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\ExtendedKeyUsageExtension::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/ExtendedKeyUsageExtension.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/NameConstraints/GeneralSubtrees.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/NameConstraints/GeneralSubtrees.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraintsExtension::excludedSubtrees() should return SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees but returns SpomkyLabs\Pki\X509\Certificate\Extension\NameConstraints\GeneralSubtrees|null.'
 			identifier: return.type
 			count: 1
@@ -701,66 +515,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../src/X509/Certificate/Extension/PolicyConstraintsExtension.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\PolicyMappingsExtension implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/PolicyMappingsExtension.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\PolicyMappingsExtension::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/PolicyMappingsExtension.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\SubjectDirectoryAttributesExtension implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/SubjectDirectoryAttributesExtension.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\SubjectDirectoryAttributesExtension::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/SubjectDirectoryAttributesExtension.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\SubjectInformationAccessExtension implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/SubjectInformationAccessExtension.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\SubjectInformationAccessExtension::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/SubjectInformationAccessExtension.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\Target\Targets implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/Target/Targets.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\Target\Targets::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/Target/Targets.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\Certificate\Extension\TargetInformationExtension implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/TargetInformationExtension.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extension\TargetInformationExtension::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/Certificate/Extension/TargetInformationExtension.php
 
 		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\Certificate\Extensions::authorityKeyIdentifier() should return SpomkyLabs\Pki\X509\Certificate\Extension\AuthorityKeyIdentifierExtension but returns SpomkyLabs\Pki\X509\Certificate\Extension\Extension.'
@@ -889,18 +643,6 @@ parameters:
 			path: ../src/X509/Certificate/Validity.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\CertificationPath\CertificationPath implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/CertificationPath/CertificationPath.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\CertificationPath\CertificationPath::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/CertificationPath/CertificationPath.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig::trustAnchor() should return SpomkyLabs\Pki\X509\Certificate\Certificate but returns SpomkyLabs\Pki\X509\Certificate\Certificate|null.'
 			identifier: return.type
 			count: 1
@@ -979,18 +721,6 @@ parameters:
 			path: ../src/X509/CertificationPath/PathValidation/ValidatorState.php
 
 		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\CertificationPath\Policy\PolicyNode implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/CertificationPath/Policy/PolicyNode.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\CertificationPath\Policy\PolicyNode::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/CertificationPath/Policy/PolicyNode.php
-
-		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\CertificationRequest\Attributes::extensionRequest() should return SpomkyLabs\Pki\X509\CertificationRequest\Attribute\ExtensionRequestValue but returns SpomkyLabs\Pki\X501\ASN1\AttributeValue\AttributeValue.'
 			identifier: return.type
 			count: 1
@@ -1001,18 +731,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: ../src/X509/CertificationRequest/CertificationRequestInfo.php
-
-		-
-			rawMessage: 'Class SpomkyLabs\Pki\X509\GeneralName\GeneralNames implements generic interface IteratorAggregate but does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/GeneralName/GeneralNames.php
-
-		-
-			rawMessage: 'Method SpomkyLabs\Pki\X509\GeneralName\GeneralNames::getIterator() return type with generic class ArrayIterator does not specify its types: TKey, TValue'
-			identifier: missingType.generics
-			count: 1
-			path: ../src/X509/GeneralName/GeneralNames.php
 
 		-
 			rawMessage: 'Method SpomkyLabs\Pki\X509\GeneralName\IPAddress::mask() should return string but returns string|null.'

@@ -17,6 +17,8 @@ use SpomkyLabs\Pki\X509\Certificate\Extension\AccessDescription\SubjectAccessDes
 /**
  * Implements 'Subject Information Access' extension.
  *
+ * @implements IteratorAggregate<int|string, SubjectAccessDescription>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.2.2
  */
 final class SubjectInformationAccessExtension extends Extension implements Countable, IteratorAggregate
@@ -62,7 +64,8 @@ final class SubjectInformationAccessExtension extends Extension implements Count
     /**
      * Get iterator for access descriptions.
      *
-     * @return ArrayIterator List of SubjectAccessDescription objects
+     * @return ArrayIterator<int|string, SubjectAccessDescription>
+     *
      * @see \IteratorAggregate::getIterator()
      */
     public function getIterator(): ArrayIterator

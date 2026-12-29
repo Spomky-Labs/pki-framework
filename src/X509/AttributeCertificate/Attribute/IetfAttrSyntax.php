@@ -21,6 +21,8 @@ use SpomkyLabs\Pki\X509\GeneralName\GeneralNames;
 /**
  * Base class implementing *IetfAttrSyntax* ASN.1 type used by attribute certificate attribute values.
  *
+ * @implements IteratorAggregate<int, IetfAttrValue>
+ *
  * @see https://tools.ietf.org/html/rfc5755#section-4.4
  */
 abstract class IetfAttrSyntax extends AttributeValue implements Countable, IteratorAggregate
@@ -156,6 +158,8 @@ abstract class IetfAttrSyntax extends AttributeValue implements Countable, Itera
 
     /**
      * Get iterator for values.
+     *
+     * @return ArrayIterator<int, IetfAttrValue>
      *
      * @see \IteratorAggregate::getIterator()
      */

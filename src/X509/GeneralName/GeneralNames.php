@@ -20,6 +20,8 @@ use UnexpectedValueException;
  *
  * Provides convenience methods to retrieve the first value of commonly used CHOICE types.
  *
+ * @implements IteratorAggregate<int|string, GeneralName>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.1.6
  */
 final class GeneralNames implements Countable, IteratorAggregate
@@ -161,6 +163,8 @@ final class GeneralNames implements Countable, IteratorAggregate
 
     /**
      * Get iterator for GeneralName objects.
+     *
+     * @return ArrayIterator<int|string, GeneralName>
      *
      * @see \IteratorAggregate::getIterator()
      */

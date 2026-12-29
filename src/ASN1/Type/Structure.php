@@ -22,6 +22,8 @@ use function sprintf;
 
 /**
  * Base class for the constructed types.
+ *
+ * @implements IteratorAggregate<int, UnspecifiedType>
  */
 abstract class Structure extends Element implements Countable, IteratorAggregate
 {
@@ -325,6 +327,8 @@ abstract class Structure extends Element implements Countable, IteratorAggregate
 
     /**
      * Get an iterator for the `UnspecifiedElement` objects.
+     *
+     * @return ArrayIterator<int, UnspecifiedType>
      *
      * @see \IteratorAggregate::getIterator()
      */

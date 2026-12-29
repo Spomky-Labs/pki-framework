@@ -19,6 +19,8 @@ use UnexpectedValueException;
 /**
  * Implements 'Subject Directory Attributes' certificate extension.
  *
+ * @implements IteratorAggregate<int, Attribute>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-4.2.1.8
  */
 final class SubjectDirectoryAttributesExtension extends Extension implements Countable, IteratorAggregate
@@ -94,6 +96,8 @@ final class SubjectDirectoryAttributesExtension extends Extension implements Cou
 
     /**
      * Get iterator for attributes.
+     *
+     * @return ArrayIterator<int, Attribute>
      */
     public function getIterator(): ArrayIterator
     {

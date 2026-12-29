@@ -16,6 +16,8 @@ use UnexpectedValueException;
 /**
  * Implements *GeneralSubtrees* ASN.1 type used by 'Name Constraints' certificate extension.
  *
+ * @implements IteratorAggregate<int|string, GeneralSubtree>
+ *
  * @see @see https://tools.ietf.org/html/rfc5280#section-4.2.1.10
  */
 final class GeneralSubtrees implements Countable, IteratorAggregate
@@ -113,6 +115,8 @@ final class GeneralSubtrees implements Countable, IteratorAggregate
 
     /**
      * Get iterator for subtrees.
+     *
+     * @return ArrayIterator<int|string, GeneralSubtree>
      *
      * @see \IteratorAggregate::getIterator()
      */

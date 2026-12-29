@@ -23,6 +23,8 @@ use WeakMap;
 /**
  * Implements *RelativeDistinguishedName* ASN.1 type.
  *
+ * @implements IteratorAggregate<int|string, AttributeTypeAndValue>
+ *
  * @see https://www.itu.int/ITU-T/formal-language/itu-t/x/x501/2012/InformationFramework.html#InformationFramework.RelativeDistinguishedName
  */
 final class RDN implements Countable, IteratorAggregate, Stringable
@@ -288,6 +290,8 @@ final class RDN implements Countable, IteratorAggregate, Stringable
     }
 
     /**
+     * @return ArrayIterator<int|string, AttributeTypeAndValue>
+     *
      * @see \IteratorAggregate::getIterator()
      */
     public function getIterator(): ArrayIterator

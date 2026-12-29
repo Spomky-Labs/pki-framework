@@ -18,6 +18,8 @@ use UnexpectedValueException;
  * Base class for X.501 attribute containers.
  *
  * Implements methods for Countable and IteratorAggregate interfaces.
+ *
+ * @implements IteratorAggregate<int, Attribute>
  */
 abstract class AttributeCollection implements Countable, IteratorAggregate
 {
@@ -132,6 +134,8 @@ abstract class AttributeCollection implements Countable, IteratorAggregate
 
     /**
      * Get iterator for attributes.
+     *
+     * @return ArrayIterator<int, Attribute>
      *
      * @see \IteratorAggregate::getIterator()
      */

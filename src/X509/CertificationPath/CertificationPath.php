@@ -26,6 +26,8 @@ use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidator;
  * Certification path is a list of certificates from the trust anchor to the end entity certificate, possibly spanning
  * over multiple intermediate certificates.
  *
+ * @implements IteratorAggregate<int|string, Certificate>
+ *
  * @see https://tools.ietf.org/html/rfc5280#section-3.2
  */
 final class CertificationPath implements Countable, IteratorAggregate
@@ -246,6 +248,8 @@ final class CertificationPath implements Countable, IteratorAggregate
 
     /**
      * Get iterator for certificates.
+     *
+     * @return ArrayIterator<int|string, Certificate>
      *
      * @see \IteratorAggregate::getIterator()
      */
