@@ -25,7 +25,7 @@ final class EOCTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Element $el)
+    public function tag(Element $el): void
     {
         static::assertSame(Element::TYPE_EOC, $el->tag());
     }
@@ -54,7 +54,7 @@ final class EOCTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Element $ref, Element $el)
+    public function recoded(Element $ref, Element $el): void
     {
         static::assertEquals($ref, $el);
     }

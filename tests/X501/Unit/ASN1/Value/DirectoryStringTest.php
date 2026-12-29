@@ -19,7 +19,7 @@ use UnexpectedValueException;
 final class DirectoryStringTest extends TestCase
 {
     #[Test]
-    public function fromASN1InvalidType()
+    public function fromASN1InvalidType(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Type NULL is not valid DirectoryString');
@@ -27,7 +27,7 @@ final class DirectoryStringTest extends TestCase
     }
 
     #[Test]
-    public function toASN1InvalidType()
+    public function toASN1InvalidType(): void
     {
         $value = CommonNameValue::create('name', Element::TYPE_NULL);
         $this->expectException(UnexpectedValueException::class);
@@ -36,7 +36,7 @@ final class DirectoryStringTest extends TestCase
     }
 
     #[Test]
-    public function teletexValue()
+    public function teletexValue(): void
     {
         $value = CommonNameValue::create('name', Element::TYPE_T61_STRING);
         static::assertSame('#1404' . bin2hex('name'), $value->rfc2253String());

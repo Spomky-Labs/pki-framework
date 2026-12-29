@@ -69,20 +69,20 @@ final class V2FormTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(V2Form $ref, V2Form $new)
+    public function recoded(V2Form $ref, V2Form $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function issuerName(V2Form $issuer)
+    public function issuerName(V2Form $issuer): void
     {
         static::assertEquals(self::$_issuerName, $issuer->issuerName());
     }
 
     #[Test]
-    public function noIssuerNameFail()
+    public function noIssuerNameFail(): void
     {
         $issuer = V2Form::create();
         $this->expectException(LogicException::class);
@@ -91,7 +91,7 @@ final class V2FormTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function verifyName(?V2Form $issuer = null)
+    public function verifyName(?V2Form $issuer = null): void
     {
         static::assertSame('cn=Test', $issuer->name()->toString());
     }
@@ -120,7 +120,7 @@ final class V2FormTest extends TestCase
 
     #[Test]
     #[Depends('decodeWithAll')]
-    public function encodeWithAll(V2Form $issuer)
+    public function encodeWithAll(V2Form $issuer): void
     {
         $el = $issuer->toASN1();
         static::assertInstanceOf(ImplicitlyTaggedType::class, $el);

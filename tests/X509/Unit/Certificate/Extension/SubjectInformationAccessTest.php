@@ -38,14 +38,14 @@ final class SubjectInformationAccessTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_SUBJECT_INFORMATION_ACCESS, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertFalse($ext->isCritical());
     }
@@ -74,28 +74,28 @@ final class SubjectInformationAccessTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function accessDescriptions(SubjectInformationAccessExtension $ext)
+    public function accessDescriptions(SubjectInformationAccessExtension $ext): void
     {
         static::assertContainsOnlyInstancesOf(SubjectAccessDescription::class, $ext->accessDescriptions());
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(SubjectInformationAccessExtension $ext)
+    public function countMethod(SubjectInformationAccessExtension $ext): void
     {
         static::assertCount(2, $ext);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(SubjectInformationAccessExtension $ext)
+    public function iterator(SubjectInformationAccessExtension $ext): void
     {
         $values = [];
         foreach ($ext as $desc) {

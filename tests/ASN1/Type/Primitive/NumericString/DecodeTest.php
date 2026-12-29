@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\NumericString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = NumericString::fromDER("\x12\x0");
         static::assertInstanceOf(NumericString::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = '123 456 789 0';
         $el = NumericString::fromDER("\x12\x0d{$str}");
@@ -30,7 +30,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidValue()
+    public function invalidValue(): void
     {
         $str = '123-456-789-0';
         $this->expectException(DecodeException::class);

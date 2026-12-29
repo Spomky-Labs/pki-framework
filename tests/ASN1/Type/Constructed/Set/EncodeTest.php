@@ -18,14 +18,14 @@ use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function encode()
+    public function encode(): void
     {
         $el = Set::create();
         static::assertSame("\x31\x0", $el->toDER());
     }
 
     #[Test]
-    public function setSort()
+    public function setSort(): void
     {
         $set = Set::create(
             ImplicitlyTaggedType::create(1, NullType::create()),
@@ -36,7 +36,7 @@ final class EncodeTest extends TestCase
     }
 
     #[Test]
-    public function setSortClasses()
+    public function setSortClasses(): void
     {
         $set = Set::create(
             ExplicitlyTaggedType::create(5, NullType::create()),
@@ -47,7 +47,7 @@ final class EncodeTest extends TestCase
     }
 
     #[Test]
-    public function setOfSort()
+    public function setOfSort(): void
     {
         $set = Set::create(PrintableString::create('B'), PrintableString::create('C'), PrintableString::create('A'));
         static::assertSame("\x31\x9\x13\x01A\x13\x01B\x13\x01C", $set->sortedSetOf()->toDER());

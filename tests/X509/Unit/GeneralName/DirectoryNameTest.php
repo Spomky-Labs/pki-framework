@@ -38,7 +38,7 @@ final class DirectoryNameTest extends TestCase
 
     #[Test]
     #[Depends('encode')]
-    public function choiceTag(string $der)
+    public function choiceTag(string $der): void
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_DIRECTORY_NAME, $el->tag());
@@ -59,21 +59,21 @@ final class DirectoryNameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(DirectoryName $ref, DirectoryName $new)
+    public function recoded(DirectoryName $ref, DirectoryName $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(DirectoryName $name)
+    public function string(DirectoryName $name): void
     {
         static::assertSame('cn=Test', $name->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function dN(DirectoryName $name)
+    public function dN(DirectoryName $name): void
     {
         static::assertEquals(Name::fromString('cn=Test'), $name->dn());
     }

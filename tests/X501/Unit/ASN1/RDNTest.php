@@ -52,49 +52,49 @@ final class RDNTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(RDN $ref, RDN $new)
+    public function recoded(RDN $ref, RDN $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function all(RDN $rdn)
+    public function all(RDN $rdn): void
     {
         static::assertContainsOnlyInstancesOf(AttributeTypeAndValue::class, $rdn->all());
     }
 
     #[Test]
     #[Depends('create')]
-    public function allOf(RDN $rdn)
+    public function allOf(RDN $rdn): void
     {
         static::assertContainsOnlyInstancesOf(AttributeTypeAndValue::class, $rdn->allOf('name'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function allOfCount(RDN $rdn)
+    public function allOfCount(RDN $rdn): void
     {
         static::assertCount(2, $rdn->allOf('name'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function allOfEmpty(RDN $rdn)
+    public function allOfEmpty(RDN $rdn): void
     {
         static::assertEmpty($rdn->allOf('cn'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(RDN $rdn)
+    public function countMethod(RDN $rdn): void
     {
         static::assertCount(2, $rdn);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterable(RDN $rdn)
+    public function iterable(RDN $rdn): void
     {
         $values = [];
         foreach ($rdn as $tv) {
@@ -105,20 +105,20 @@ final class RDNTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function string(RDN $rdn)
+    public function string(RDN $rdn): void
     {
         static::assertSame('name=one+name=two', $rdn->toString());
     }
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(RDN $rdn)
+    public function toStringMethod(RDN $rdn): void
     {
         static::assertIsString(strval($rdn));
     }
 
     #[Test]
-    public function createFail()
+    public function createFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('RDN must have at least one AttributeTypeAndValue');

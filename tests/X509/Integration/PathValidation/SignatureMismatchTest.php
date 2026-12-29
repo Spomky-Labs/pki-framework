@@ -80,7 +80,7 @@ final class SignatureMismatchTest extends TestCase
     }
 
     #[Test]
-    public function validate()
+    public function validate(): void
     {
         $path = CertificationPath::create(self::$_ca, self::$_cert);
         $this->expectException(PathValidationException::class);

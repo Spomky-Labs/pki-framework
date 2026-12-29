@@ -59,7 +59,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('signatureAlgorithm')]
-    public function algoType(AlgorithmIdentifier $algo)
+    public function algoType(AlgorithmIdentifier $algo): void
     {
         static::assertSame(AlgorithmIdentifier::OID_SHA1_WITH_RSA_ENCRYPTION, $algo->oid());
     }
@@ -78,7 +78,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('signature')]
-    public function signatureValue(Signature $signature)
+    public function signatureValue(Signature $signature): void
     {
         $expected = hex2bin(trim(file_get_contents(TEST_ASSETS_DIR . '/certs/acme-rsa.csr.sig')));
         static::assertEquals($expected, $signature->bitString()->string());
@@ -86,7 +86,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('certificationRequestInfo')]
-    public function version(CertificationRequestInfo $cri)
+    public function version(CertificationRequestInfo $cri): void
     {
         static::assertSame(CertificationRequestInfo::VERSION_1, $cri->version());
     }
@@ -105,7 +105,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('subject')]
-    public function subjectDN(Name $name)
+    public function subjectDN(Name $name): void
     {
         static::assertSame('o=ACME Ltd.,c=FI,cn=example.com', $name->toString());
     }
@@ -124,14 +124,14 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('subjectPKInfo')]
-    public function publicKeyAlgo(PublicKeyInfo $info)
+    public function publicKeyAlgo(PublicKeyInfo $info): void
     {
         static::assertSame(AlgorithmIdentifier::OID_RSA_ENCRYPTION, $info->algorithmIdentifier()->oid());
     }
 
     #[Test]
     #[Depends('subjectPKInfo')]
-    public function publicKey(PublicKeyInfo $info)
+    public function publicKey(PublicKeyInfo $info): void
     {
         $pk = PrivateKey::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/keys/acme-rsa.pem'))->publicKey();
         static::assertEquals($pk, $info->publicKey());
@@ -188,7 +188,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('keyUsageExtension')]
-    public function keyUsageExtensionValue(KeyUsageExtension $ext)
+    public function keyUsageExtensionValue(KeyUsageExtension $ext): void
     {
         static::assertTrue($ext->isKeyEncipherment());
         static::assertTrue($ext->isKeyCertSign());

@@ -27,14 +27,14 @@ final class AAControlsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_AA_CONTROLS, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -63,35 +63,35 @@ final class AAControlsTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function pathLen(AAControlsExtension $ext)
+    public function pathLen(AAControlsExtension $ext): void
     {
         static::assertSame(3, $ext->pathLen());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function permitted(AAControlsExtension $ext)
+    public function permitted(AAControlsExtension $ext): void
     {
         static::assertSame(['1.2.3.4'], $ext->permittedAttrs());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function excluded(AAControlsExtension $ext)
+    public function excluded(AAControlsExtension $ext): void
     {
         static::assertSame(['1.2.3.5', '1.2.3.6'], $ext->excludedAttrs());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function unspecified(AAControlsExtension $ext)
+    public function unspecified(AAControlsExtension $ext): void
     {
         static::assertFalse($ext->permitUnspecified());
     }
@@ -128,14 +128,14 @@ final class AAControlsTest extends TestCase
     #[Test]
     #[Depends('createEmpty')]
     #[Depends('decodeEmpty')]
-    public function recodedEmpty(Extension $ref, Extension $new)
+    public function recodedEmpty(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noPathLenFail(AAControlsExtension $ext)
+    public function noPathLenFail(AAControlsExtension $ext): void
     {
         $this->expectException(LogicException::class);
         $ext->pathLen();
@@ -143,7 +143,7 @@ final class AAControlsTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noPermittedAttrsFail(AAControlsExtension $ext)
+    public function noPermittedAttrsFail(AAControlsExtension $ext): void
     {
         $this->expectException(LogicException::class);
         $ext->permittedAttrs();
@@ -151,7 +151,7 @@ final class AAControlsTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noExcludedAttrsFail(AAControlsExtension $ext)
+    public function noExcludedAttrsFail(AAControlsExtension $ext): void
     {
         $this->expectException(LogicException::class);
         $ext->excludedAttrs();

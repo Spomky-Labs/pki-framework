@@ -65,35 +65,35 @@ final class ChargingIdentityTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttributeValue $ref, AttributeValue $new)
+    public function recoded(AttributeValue $ref, AttributeValue $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(AttributeValue $value)
+    public function oID(AttributeValue $value): void
     {
         static::assertSame(ChargingIdentityAttributeValue::OID, $value->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function authority(ChargingIdentityAttributeValue $value)
+    public function authority(ChargingIdentityAttributeValue $value): void
     {
         static::assertSame(self::AUTHORITY_DN, $value->policyAuthority()->firstDN()->toString());
     }
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(ChargingIdentityAttributeValue $value)
+    public function countMethod(ChargingIdentityAttributeValue $value): void
     {
         static::assertCount(3, $value);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(ChargingIdentityAttributeValue $value)
+    public function iterator(ChargingIdentityAttributeValue $value): void
     {
         $values = [];
         foreach ($value as $val) {
@@ -105,21 +105,21 @@ final class ChargingIdentityTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function octetStringValue(ChargingIdentityAttributeValue $value)
+    public function octetStringValue(ChargingIdentityAttributeValue $value): void
     {
         static::assertSame(self::OCTETS_VAL, (string) ($value->values()[0]));
     }
 
     #[Test]
     #[Depends('create')]
-    public function oIDValue(ChargingIdentityAttributeValue $value)
+    public function oIDValue(ChargingIdentityAttributeValue $value): void
     {
         static::assertSame(self::OID_VAL, (string) ($value->values()[1]));
     }
 
     #[Test]
     #[Depends('create')]
-    public function uTF8Value(ChargingIdentityAttributeValue $value)
+    public function uTF8Value(ChargingIdentityAttributeValue $value): void
     {
         static::assertSame(self::UTF8_VAL, (string) ($value->values()[2]));
     }
@@ -135,7 +135,7 @@ final class ChargingIdentityTest extends TestCase
 
     #[Test]
     #[Depends('attributes')]
-    public function fromAttributes(Attributes $attribs)
+    public function fromAttributes(Attributes $attribs): void
     {
         static::assertInstanceOf(ChargingIdentityAttributeValue::class, $attribs->chargingIdentity());
     }

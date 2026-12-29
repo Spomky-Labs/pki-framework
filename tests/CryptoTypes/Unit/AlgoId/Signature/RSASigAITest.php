@@ -16,7 +16,7 @@ use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Signature\SHA1WithRSAEncrypti
 final class RSASigAITest extends TestCase
 {
     #[Test]
-    public function supportsKeyAlgorithm()
+    public function supportsKeyAlgorithm(): void
     {
         $sig_algo = SHA1WithRSAEncryptionAlgorithmIdentifier::create();
         $key_algo = RSAEncryptionAlgorithmIdentifier::create();
@@ -24,7 +24,7 @@ final class RSASigAITest extends TestCase
     }
 
     #[Test]
-    public function doesntSupportsKeyAlgorithm()
+    public function doesntSupportsKeyAlgorithm(): void
     {
         $sig_algo = SHA1WithRSAEncryptionAlgorithmIdentifier::create();
         $key_algo = ECPublicKeyAlgorithmIdentifier::create(ECPublicKeyAlgorithmIdentifier::CURVE_PRIME192V1);

@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\Boolean;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function true()
+    public function true(): void
     {
         $el = Boolean::create(true);
         static::assertSame("\x1\x1\xff", $el->toDER());
     }
 
     #[Test]
-    public function false()
+    public function false(): void
     {
         $el = Boolean::create(false);
         static::assertSame("\x1\x1\x00", $el->toDER());

@@ -48,14 +48,14 @@ final class PolicyMappingsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_POLICY_MAPPINGS, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -84,21 +84,21 @@ final class PolicyMappingsTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function mappings(PolicyMappingsExtension $ext)
+    public function mappings(PolicyMappingsExtension $ext): void
     {
         static::assertContainsOnlyInstancesOf(PolicyMapping::class, $ext->mappings());
     }
 
     #[Test]
     #[Depends('create')]
-    public function issuerMappings(PolicyMappingsExtension $ext)
+    public function issuerMappings(PolicyMappingsExtension $ext): void
     {
         foreach ($ext->issuerMappings(self::ISSUER_POLICY_OID) as $value) {
             static::assertIsString($value);
@@ -107,14 +107,14 @@ final class PolicyMappingsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(PolicyMappingsExtension $ext)
+    public function countMethod(PolicyMappingsExtension $ext): void
     {
         static::assertCount(2, $ext);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(PolicyMappingsExtension $ext)
+    public function iterator(PolicyMappingsExtension $ext): void
     {
         $values = [];
         foreach ($ext as $mapping) {
@@ -135,27 +135,27 @@ final class PolicyMappingsTest extends TestCase
 
     #[Test]
     #[Depends('mapping')]
-    public function issuerPolicy(PolicyMapping $mapping)
+    public function issuerPolicy(PolicyMapping $mapping): void
     {
         static::assertSame(self::ISSUER_POLICY_OID, $mapping->issuerDomainPolicy());
     }
 
     #[Test]
     #[Depends('mapping')]
-    public function subjectPolicy(PolicyMapping $mapping)
+    public function subjectPolicy(PolicyMapping $mapping): void
     {
         static::assertSame(self::SUBJECT_POLICY_OID, $mapping->subjectDomainPolicy());
     }
 
     #[Test]
     #[Depends('create')]
-    public function hasAnyPolicyMapping(PolicyMappingsExtension $ext)
+    public function hasAnyPolicyMapping(PolicyMappingsExtension $ext): void
     {
         static::assertFalse($ext->hasAnyPolicyMapping());
     }
 
     #[Test]
-    public function hasAnyPolicyIssuer()
+    public function hasAnyPolicyIssuer(): void
     {
         $ext = PolicyMappingsExtension::create(
             false,
@@ -165,7 +165,7 @@ final class PolicyMappingsTest extends TestCase
     }
 
     #[Test]
-    public function hasAnyPolicySubject()
+    public function hasAnyPolicySubject(): void
     {
         $ext = PolicyMappingsExtension::create(
             false,
@@ -185,14 +185,14 @@ final class PolicyMappingsTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->policyMappings();
         static::assertInstanceOf(PolicyMappingsExtension::class, $ext);
     }
 
     #[Test]
-    public function encodeEmptyFail()
+    public function encodeEmptyFail(): void
     {
         $ext = PolicyMappingsExtension::create(false);
         $this->expectException(LogicException::class);
@@ -200,7 +200,7 @@ final class PolicyMappingsTest extends TestCase
     }
 
     #[Test]
-    public function decodeEmptyFail()
+    public function decodeEmptyFail(): void
     {
         $seq = Sequence::create();
         $ext_seq = Sequence::create(

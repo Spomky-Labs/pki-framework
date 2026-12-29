@@ -46,7 +46,7 @@ final class SetOfAttributesTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(SetOfAttributes $original, SetOfAttributes $recoded)
+    public function recoded(SetOfAttributes $original, SetOfAttributes $recoded): void
     {
         // compare DER encodings because SET OF sorts the elements
         static::assertSame($original->toASN1()->toDER(), $recoded->toASN1()->toDER());

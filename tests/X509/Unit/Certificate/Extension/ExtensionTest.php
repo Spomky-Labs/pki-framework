@@ -16,21 +16,21 @@ use SpomkyLabs\Pki\X509\Certificate\Extension\UnknownExtension;
 final class ExtensionTest extends TestCase
 {
     #[Test]
-    public function extensionName()
+    public function extensionName(): void
     {
         $ext = BasicConstraintsExtension::create(true, true);
         static::assertSame('basicConstraints', $ext->extensionName());
     }
 
     #[Test]
-    public function unknownExtensionName()
+    public function unknownExtensionName(): void
     {
         $ext = UnknownExtension::create('1.3.6.1.3', false, NullType::create());
         static::assertSame('1.3.6.1.3', $ext->extensionName());
     }
 
     #[Test]
-    public function toStringMethod()
+    public function toStringMethod(): void
     {
         $ext = BasicConstraintsExtension::create(true, true);
         static::assertSame('basicConstraints', (string) $ext);

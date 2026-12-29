@@ -18,7 +18,7 @@ use UnexpectedValueException;
 final class PolicyQualifierInfoTest extends TestCase
 {
     #[Test]
-    public function fromASN1UnknownTypeFail()
+    public function fromASN1UnknownTypeFail(): void
     {
         $seq = Sequence::create(ObjectIdentifier::create('1.3.6.1.3'), NullType::create());
         $this->expectException(UnexpectedValueException::class);

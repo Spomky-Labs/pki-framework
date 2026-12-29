@@ -80,7 +80,7 @@ final class CertificationRequestTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(CertificationRequest $ref, CertificationRequest $new)
+    public function recoded(CertificationRequest $ref, CertificationRequest $new): void
     {
         // the decoded object also keeps the encoding it was decoded from, so compare what it holds
         static::assertEquals($ref->certificationRequestInfo(), $new->certificationRequestInfo());
@@ -91,35 +91,35 @@ final class CertificationRequestTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function certificationRequestInfo(CertificationRequest $cr)
+    public function certificationRequestInfo(CertificationRequest $cr): void
     {
         static::assertInstanceOf(CertificationRequestInfo::class, $cr->certificationRequestInfo());
     }
 
     #[Test]
     #[Depends('create')]
-    public function algo(CertificationRequest $cr)
+    public function algo(CertificationRequest $cr): void
     {
         static::assertInstanceOf(SHA256WithRSAEncryptionAlgorithmIdentifier::class, $cr->signatureAlgorithm());
     }
 
     #[Test]
     #[Depends('create')]
-    public function signature(CertificationRequest $cr)
+    public function signature(CertificationRequest $cr): void
     {
         static::assertInstanceOf(Signature::class, $cr->signature());
     }
 
     #[Test]
     #[Depends('create')]
-    public function verify(CertificationRequest $cr)
+    public function verify(CertificationRequest $cr): void
     {
         static::assertTrue($cr->verify());
     }
 
     #[Test]
     #[Depends('create')]
-    public function invalidAlgoFail(CertificationRequest $cr)
+    public function invalidAlgoFail(CertificationRequest $cr): void
     {
         $seq = $cr->toASN1();
         $algo = GenericAlgorithmIdentifier::create('1.3.6.1.3');
@@ -139,14 +139,14 @@ final class CertificationRequestTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(CertificationRequest $cr)
+    public function toStringMethod(CertificationRequest $cr): void
     {
         static::assertIsString(strval($cr));
     }
 
     #[Test]
     #[Depends('toPEM')]
-    public function pEMType(PEM $pem)
+    public function pEMType(PEM $pem): void
     {
         static::assertSame(PEM::TYPE_CERTIFICATE_REQUEST, $pem->type());
     }
@@ -163,7 +163,7 @@ final class CertificationRequestTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('fromPEM')]
-    public function pEMRecoded(CertificationRequest $ref, CertificationRequest $new)
+    public function pEMRecoded(CertificationRequest $ref, CertificationRequest $new): void
     {
         // Compared on the encoding rather than on the object graph: a request decoded from DER also carries the
         // certificationRequestInfo bytes it was decoded from, which one built in memory has no reason to have.
@@ -172,7 +172,7 @@ final class CertificationRequestTest extends TestCase
     }
 
     #[Test]
-    public function fromInvalidPEMFail()
+    public function fromInvalidPEMFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         CertificationRequest::fromPEM(PEM::create('nope', ''));

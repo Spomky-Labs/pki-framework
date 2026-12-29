@@ -17,91 +17,91 @@ use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 final class IdentifierDecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $identifier = Identifier::fromDER("\x0");
         static::assertInstanceOf(Identifier::class, $identifier);
     }
 
     #[Test]
-    public function universal()
+    public function universal(): void
     {
         $identifier = Identifier::fromDER(chr(0b00000000));
         static::assertTrue($identifier->isUniversal());
     }
 
     #[Test]
-    public function application()
+    public function application(): void
     {
         $identifier = Identifier::fromDER(chr(0b01000000));
         static::assertTrue($identifier->isApplication());
     }
 
     #[Test]
-    public function contextSpecific()
+    public function contextSpecific(): void
     {
         $identifier = Identifier::fromDER(chr(0b10000000));
         static::assertTrue($identifier->isContextSpecific());
     }
 
     #[Test]
-    public function private()
+    public function private(): void
     {
         $identifier = Identifier::fromDER(chr(0b11000000));
         static::assertTrue($identifier->isPrivate());
     }
 
     #[Test]
-    public function pC()
+    public function pC(): void
     {
         $identifier = Identifier::fromDER(chr(0b00000000));
         static::assertSame(Identifier::PRIMITIVE, $identifier->pc());
     }
 
     #[Test]
-    public function primitive()
+    public function primitive(): void
     {
         $identifier = Identifier::fromDER(chr(0b00000000));
         static::assertTrue($identifier->isPrimitive());
     }
 
     #[Test]
-    public function constructed()
+    public function constructed(): void
     {
         $identifier = Identifier::fromDER(chr(0b00100000));
         static::assertTrue($identifier->isConstructed());
     }
 
     #[Test]
-    public function tag()
+    public function tag(): void
     {
         $identifier = Identifier::fromDER(chr(0b00001111));
         static::assertSame((string) 0b1111, $identifier->tag());
     }
 
     #[Test]
-    public function intTag()
+    public function intTag(): void
     {
         $identifier = Identifier::fromDER(chr(0b00001111));
         static::assertSame(0b1111, $identifier->intTag());
     }
 
     #[Test]
-    public function longTag()
+    public function longTag(): void
     {
         $identifier = Identifier::fromDER(chr(0b00011111) . "\x7f");
         static::assertSame((string) 0x7F, $identifier->tag());
     }
 
     #[Test]
-    public function longTag2()
+    public function longTag2(): void
     {
         $identifier = Identifier::fromDER(chr(0b00011111) . "\xff\x7f");
         static::assertSame((string) ((0x7F << 7) + 0x7F), $identifier->tag());
     }
 
     #[Test]
-    public function largeTag()
+    public function largeTag(): void
     {
         // eight continuation octets plus the terminating one, the widest tag a PHP integer can still hold
         $der = "\x1f" . str_repeat("\xff", 8) . "\x7f";
@@ -111,7 +111,7 @@ final class IdentifierDecodeTest extends TestCase
     }
 
     #[Test]
-    public function aTagTooLongToNameATypeIsRefused()
+    public function aTagTooLongToNameATypeIsRefused(): void
     {
         // The accumulator is a BigInteger rebuilt on every step, so an unbounded run of continuation octets costs
         // work quadratic in its length, spent before any signature is checked. Refusing the run also pre-empts the
@@ -124,7 +124,7 @@ final class IdentifierDecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidOffset()
+    public function invalidOffset(): void
     {
         $offset = 1;
         $this->expectException(DecodeException::class);
@@ -133,7 +133,7 @@ final class IdentifierDecodeTest extends TestCase
     }
 
     #[Test]
-    public function unexpectedTagEnd()
+    public function unexpectedTagEnd(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unexpected end of data while decoding long form identifier');

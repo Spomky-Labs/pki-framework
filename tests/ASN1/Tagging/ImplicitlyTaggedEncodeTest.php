@@ -17,21 +17,21 @@ use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
 final class ImplicitlyTaggedEncodeTest extends TestCase
 {
     #[Test]
-    public function null()
+    public function null(): void
     {
         $el = ImplicitlyTaggedType::create(0, NullType::create());
         static::assertSame("\x80\x0", $el->toDER());
     }
 
     #[Test]
-    public function longTag()
+    public function longTag(): void
     {
         $el = ImplicitlyTaggedType::create(255, NullType::create());
         static::assertSame("\x9f\x81\x7f\x0", $el->toDER());
     }
 
     #[Test]
-    public function recode()
+    public function recode(): void
     {
         $el = ImplicitlyTaggedType::create(0, Boolean::create(true));
         static::assertInstanceOf(Boolean::class, $el->implicit(Element::TYPE_BOOLEAN)->asBoolean());

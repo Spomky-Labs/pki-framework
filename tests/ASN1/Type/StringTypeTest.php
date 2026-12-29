@@ -17,14 +17,14 @@ use function strval;
 final class StringTypeTest extends TestCase
 {
     #[Test]
-    public function wrapped()
+    public function wrapped(): void
     {
         $wrap = UnspecifiedType::create(OctetString::create(''));
         static::assertInstanceOf(StringType::class, $wrap->asString());
     }
 
     #[Test]
-    public function stringable()
+    public function stringable(): void
     {
         $s = OctetString::create('test');
         static::assertSame('test', strval($s));

@@ -49,14 +49,14 @@ final class RSAPrivateKeyTest extends TestCase
 
     #[Test]
     #[Depends('toPEM')]
-    public function recodedPEM(PEM $pem)
+    public function recodedPEM(PEM $pem): void
     {
         $ref = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/rsa_private_key.pem');
         static::assertEquals($ref, $pem);
     }
 
     #[Test]
-    public function fromPKIPEM()
+    public function fromPKIPEM(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/private_key.pem');
         $pk = RSAPrivateKey::fromPEM($pem);
@@ -65,7 +65,7 @@ final class RSAPrivateKeyTest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function getPublicKey(RSAPrivateKey $pk)
+    public function getPublicKey(RSAPrivateKey $pk): void
     {
         $pub = $pk->publicKey();
         $ref = RSAPublicKey::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/rsa/rsa_public_key.pem'));
@@ -73,7 +73,7 @@ final class RSAPrivateKeyTest extends TestCase
     }
 
     #[Test]
-    public function invalidVersion()
+    public function invalidVersion(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/rsa_private_key.pem');
         $seq = Sequence::fromDER($pem->data());
@@ -83,7 +83,7 @@ final class RSAPrivateKeyTest extends TestCase
     }
 
     #[Test]
-    public function invalidPEMType()
+    public function invalidPEMType(): void
     {
         $pem = PEM::create('nope', '');
         $this->expectException(UnexpectedValueException::class);
@@ -91,7 +91,7 @@ final class RSAPrivateKeyTest extends TestCase
     }
 
     #[Test]
-    public function eCKeyFail()
+    public function eCKeyFail(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/ec/private_key.pem');
         $this->expectException(UnexpectedValueException::class);
@@ -100,63 +100,63 @@ final class RSAPrivateKeyTest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function modulus(RSAPrivateKey $pk)
+    public function modulus(RSAPrivateKey $pk): void
     {
         static::assertNotEmpty($pk->modulus());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function publicExponent(RSAPrivateKey $pk)
+    public function publicExponent(RSAPrivateKey $pk): void
     {
         static::assertNotEmpty($pk->publicExponent());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function privateExponent(RSAPrivateKey $pk)
+    public function privateExponent(RSAPrivateKey $pk): void
     {
         static::assertNotEmpty($pk->privateExponent());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function prime1(RSAPrivateKey $pk)
+    public function prime1(RSAPrivateKey $pk): void
     {
         static::assertNotEmpty($pk->prime1());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function prime2(RSAPrivateKey $pk)
+    public function prime2(RSAPrivateKey $pk): void
     {
         static::assertNotEmpty($pk->prime2());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function exponent1(RSAPrivateKey $pk)
+    public function exponent1(RSAPrivateKey $pk): void
     {
         static::assertNotEmpty($pk->exponent1());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function exponent2(RSAPrivateKey $pk)
+    public function exponent2(RSAPrivateKey $pk): void
     {
         static::assertNotEmpty($pk->exponent2());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function coefficient(RSAPrivateKey $pk)
+    public function coefficient(RSAPrivateKey $pk): void
     {
         static::assertNotEmpty($pk->coefficient());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function privateKeyInfo(RSAPrivateKey $pk)
+    public function privateKeyInfo(RSAPrivateKey $pk): void
     {
         $pki = $pk->privateKeyInfo();
         static::assertInstanceOf(PrivateKeyInfo::class, $pki);

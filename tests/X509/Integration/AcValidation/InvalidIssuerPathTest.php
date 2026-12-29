@@ -69,7 +69,7 @@ final class InvalidIssuerPathTest extends TestCase
      * as well: without its intermediate CA, the signature of the issuer PKC cannot be verified.
      */
     #[Test]
-    public function validate()
+    public function validate(): void
     {
         $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath)
             ->withEvaluationTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')));

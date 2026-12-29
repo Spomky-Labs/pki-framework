@@ -47,7 +47,7 @@ final class CertificatePoliciesTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('policyCPSQualifier')]
-    public function policyCPSQualifierURI(CPSQualifier $cps)
+    public function policyCPSQualifierURI(CPSQualifier $cps): void
     {
         static::assertSame('http://example.com/cps.html', $cps->uri());
     }
@@ -66,7 +66,7 @@ final class CertificatePoliciesTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('policyUserNoticeQualifier')]
-    public function policyUserNoticeQualifierText(UserNoticeQualifier $un)
+    public function policyUserNoticeQualifierText(UserNoticeQualifier $un): void
     {
         static::assertSame('All your base are belong to us!', $un->explicitText()->string());
     }
@@ -85,14 +85,14 @@ final class CertificatePoliciesTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('policyUserNoticeQualifierRef')]
-    public function policyUserNoticeQualifierOrganization(NoticeReference $ref)
+    public function policyUserNoticeQualifierOrganization(NoticeReference $ref): void
     {
         static::assertSame('Toaplan Co., Ltd.', $ref->organization()->string());
     }
 
     #[Test]
     #[Depends('policyUserNoticeQualifierRef')]
-    public function policyUserNoticeQualifierNumbers(NoticeReference $ref)
+    public function policyUserNoticeQualifierNumbers(NoticeReference $ref): void
     {
         static::assertSame([1, 2], $ref->numbers());
     }

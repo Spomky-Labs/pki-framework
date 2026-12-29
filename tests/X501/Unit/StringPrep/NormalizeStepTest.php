@@ -15,7 +15,7 @@ use SpomkyLabs\Pki\X501\StringPrep\NormalizeStep;
 final class NormalizeStepTest extends TestCase
 {
     #[Test]
-    public function apply()
+    public function apply(): void
     {
         $source = 'ฉันกินกระจกได้ แต่มันไม่ทำให้ฉันเจ็บ';
         $step = new NormalizeStep();

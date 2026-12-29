@@ -49,21 +49,21 @@ final class CPSQualifierTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(CPSQualifier $ref, CPSQualifier $new)
+    public function recoded(CPSQualifier $ref, CPSQualifier $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function uRI(CPSQualifier $qual)
+    public function uRI(CPSQualifier $qual): void
     {
         static::assertSame(self::URI, $qual->uri());
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(CPSQualifier $qual)
+    public function oID(CPSQualifier $qual): void
     {
         static::assertSame(CPSQualifier::OID_CPS, $qual->oid());
     }

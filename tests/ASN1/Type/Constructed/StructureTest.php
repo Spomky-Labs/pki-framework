@@ -24,7 +24,7 @@ final class StructureTest extends TestCase
 {
     #[Test]
     #[DataProvider('hasProvider')]
-    public function has(int $idx, bool $result)
+    public function has(int $idx, bool $result): void
     {
         $seq = Sequence::create(NullType::create(), Boolean::create(true), NullType::create());
         static::assertSame($seq->has($idx), $result);
@@ -40,7 +40,7 @@ final class StructureTest extends TestCase
 
     #[Test]
     #[DataProvider('hasTypeProvider')]
-    public function hasType(int $idx, int $type, bool $result)
+    public function hasType(int $idx, int $type, bool $result): void
     {
         $seq = Sequence::create(NullType::create(), Boolean::create(true));
         static::assertSame($seq->has($idx, $type), $result);
@@ -55,7 +55,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function explode()
+    public function explode(): void
     {
         $el = Sequence::create(NullType::create(), NullType::create(), NullType::create());
         $der = $el->toDER();
@@ -65,7 +65,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function explodePrimitiveFail()
+    public function explodePrimitiveFail(): void
     {
         $el = NullType::create();
         $der = $el->toDER();
@@ -75,7 +75,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function explodeIndefiniteFail()
+    public function explodeIndefiniteFail(): void
     {
         $el = Sequence::create(NullType::create());
         $el = $el->withIndefiniteLength();
@@ -86,7 +86,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function replace()
+    public function replace(): void
     {
         $seq = Sequence::create(NullType::create(), NullType::create());
         $seq = $seq->withReplaced(1, Boolean::create(true));
@@ -95,7 +95,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function replaceFail()
+    public function replaceFail(): void
     {
         $seq = Sequence::create(NullType::create(), NullType::create());
         $this->expectException(OutOfBoundsException::class);
@@ -104,7 +104,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function insertFirst()
+    public function insertFirst(): void
     {
         $seq = Sequence::create(NullType::create(), NullType::create());
         $seq = $seq->withInserted(0, Boolean::create(true));
@@ -113,7 +113,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function insertBetween()
+    public function insertBetween(): void
     {
         $seq = Sequence::create(NullType::create(), NullType::create());
         $seq = $seq->withInserted(1, Boolean::create(true));
@@ -122,7 +122,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function insertLast()
+    public function insertLast(): void
     {
         $seq = Sequence::create(NullType::create(), NullType::create());
         $seq = $seq->withInserted(2, Boolean::create(true));
@@ -131,7 +131,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function insertOOB()
+    public function insertOOB(): void
     {
         $seq = Sequence::create(NullType::create(), NullType::create());
         $this->expectException(OutOfBoundsException::class);
@@ -140,7 +140,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function append()
+    public function append(): void
     {
         $seq = Sequence::create(NullType::create());
         $seq = $seq->withAppended(Boolean::create(true));
@@ -149,7 +149,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function prepend()
+    public function prepend(): void
     {
         $seq = Sequence::create(NullType::create());
         $seq = $seq->withPrepended(Boolean::create(true));
@@ -158,7 +158,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function removeFirst()
+    public function removeFirst(): void
     {
         $seq = Sequence::create(NullType::create(), Boolean::create(true), NullType::create());
         $seq = $seq->withoutElement(0);
@@ -167,7 +167,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function removeLast()
+    public function removeLast(): void
     {
         $seq = Sequence::create(NullType::create(), Boolean::create(true), NullType::create());
         $seq = $seq->withoutElement(2);
@@ -176,7 +176,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function removeOnly()
+    public function removeOnly(): void
     {
         $seq = Sequence::create(NullType::create());
         $seq = $seq->withoutElement(0);
@@ -185,7 +185,7 @@ final class StructureTest extends TestCase
     }
 
     #[Test]
-    public function removeFail()
+    public function removeFail(): void
     {
         $seq = Sequence::create(NullType::create());
         $this->expectException(OutOfBoundsException::class);
@@ -197,7 +197,7 @@ final class StructureTest extends TestCase
      * Test that cached tagging lookup table is cleared on clone.
      */
     #[Test]
-    public function taggedAfterClone()
+    public function taggedAfterClone(): void
     {
         $seq = Sequence::create(ImplicitlyTaggedType::create(1, NullType::create()));
         $seq->hasTagged(1);

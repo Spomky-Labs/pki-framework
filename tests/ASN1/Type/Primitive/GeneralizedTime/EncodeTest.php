@@ -16,14 +16,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\GeneralizedTime;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function encode()
+    public function encode(): void
     {
         $el = GeneralizedTime::create(new DateTimeImmutable('Mon Jan 2 15:04:05 MST 2006'));
         static::assertSame("\x18\x0f" . '20060102220405Z', $el->toDER());
     }
 
     #[Test]
-    public function fractions()
+    public function fractions(): void
     {
         $ts = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $dt = DateTimeImmutable::createFromFormat('U.u', "{$ts}.5", new DateTimeZone('UTC'));
@@ -32,7 +32,7 @@ final class EncodeTest extends TestCase
     }
 
     #[Test]
-    public function multipleFractions()
+    public function multipleFractions(): void
     {
         $ts = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $dt = DateTimeImmutable::createFromFormat('U.u', "{$ts}.99999", new DateTimeZone('UTC'));
@@ -41,7 +41,7 @@ final class EncodeTest extends TestCase
     }
 
     #[Test]
-    public function smallFractions()
+    public function smallFractions(): void
     {
         $ts = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $dt = DateTimeImmutable::createFromFormat('U.u', "{$ts}.000001", new DateTimeZone('UTC'));
@@ -50,7 +50,7 @@ final class EncodeTest extends TestCase
     }
 
     #[Test]
-    public function multipleZeroFractions()
+    public function multipleZeroFractions(): void
     {
         $ts = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $dt = DateTimeImmutable::createFromFormat('U.u', "{$ts}.000000", new DateTimeZone('UTC'));
@@ -59,7 +59,7 @@ final class EncodeTest extends TestCase
     }
 
     #[Test]
-    public function trailingFractions()
+    public function trailingFractions(): void
     {
         $ts = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $dt = DateTimeImmutable::createFromFormat('U.u', "{$ts}.100000", new DateTimeZone('UTC'));

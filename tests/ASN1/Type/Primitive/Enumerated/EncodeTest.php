@@ -14,7 +14,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\Enumerated;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function encode()
+    public function encode(): void
     {
         $el = Enumerated::create(1);
         static::assertSame("\x0a\x1\x1", $el->toDER());

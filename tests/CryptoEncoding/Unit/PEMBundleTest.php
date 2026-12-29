@@ -29,14 +29,14 @@ final class PEMBundleTest extends TestCase
 
     #[Test]
     #[Depends('bundle')]
-    public function all(PEMBundle $bundle)
+    public function all(PEMBundle $bundle): void
     {
         static::assertContainsOnlyInstancesOf(PEM::class, $bundle->all());
     }
 
     #[Test]
     #[Depends('bundle')]
-    public function first(PEMBundle $bundle)
+    public function first(PEMBundle $bundle): void
     {
         static::assertInstanceOf(PEM::class, $bundle->first());
         static::assertEquals($bundle->all()[0], $bundle->first());
@@ -44,7 +44,7 @@ final class PEMBundleTest extends TestCase
 
     #[Test]
     #[Depends('bundle')]
-    public function last(PEMBundle $bundle)
+    public function last(PEMBundle $bundle): void
     {
         static::assertInstanceOf(PEM::class, $bundle->last());
         static::assertEquals($bundle->all()[149], $bundle->last());
@@ -52,14 +52,14 @@ final class PEMBundleTest extends TestCase
 
     #[Test]
     #[Depends('bundle')]
-    public function countMethod(PEMBundle $bundle)
+    public function countMethod(PEMBundle $bundle): void
     {
         static::assertCount(150, $bundle);
     }
 
     #[Test]
     #[Depends('bundle')]
-    public function iterator(PEMBundle $bundle)
+    public function iterator(PEMBundle $bundle): void
     {
         $values = [];
         foreach ($bundle as $pem) {
@@ -70,27 +70,27 @@ final class PEMBundleTest extends TestCase
 
     #[Test]
     #[Depends('bundle')]
-    public function string(PEMBundle $bundle)
+    public function string(PEMBundle $bundle): void
     {
         static::assertIsString($bundle->string());
     }
 
     #[Test]
     #[Depends('bundle')]
-    public function toStringMethod(PEMBundle $bundle)
+    public function toStringMethod(PEMBundle $bundle): void
     {
         static::assertIsString(strval($bundle));
     }
 
     #[Test]
-    public function invalidPEM()
+    public function invalidPEM(): void
     {
         $this->expectException(UnexpectedValueException::class);
         PEMBundle::fromString('invalid');
     }
 
     #[Test]
-    public function invalidPEMData()
+    public function invalidPEMData(): void
     {
         $str = <<<'CODE_SAMPLE'
 -----BEGIN TEST-----
@@ -102,14 +102,14 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function invalidFile()
+    public function invalidFile(): void
     {
         $this->expectException(RuntimeException::class);
         PEMBundle::fromFile(TEST_ASSETS_DIR . '/nonexistent');
     }
 
     #[Test]
-    public function firstEmptyFail()
+    public function firstEmptyFail(): void
     {
         $bundle = PEMBundle::create();
         $this->expectException(LogicException::class);
@@ -117,7 +117,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function lastEmptyFail()
+    public function lastEmptyFail(): void
     {
         $bundle = PEMBundle::create();
         $this->expectException(LogicException::class);
@@ -126,7 +126,7 @@ CODE_SAMPLE;
 
     #[Test]
     #[Depends('bundle')]
-    public function withPEMs(PEMBundle $bundle)
+    public function withPEMs(PEMBundle $bundle): void
     {
         $bundle = $bundle->withPEMs(PEM::create('TEST', 'data'));
         static::assertCount(151, $bundle);

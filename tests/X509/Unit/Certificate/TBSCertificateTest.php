@@ -111,84 +111,84 @@ final class TBSCertificateTest extends TestCase
     #[Test]
     #[Depends('createWithAll')]
     #[Depends('decodeWithAll')]
-    public function recoded(TBSCertificate $ref, TBSCertificate $new)
+    public function recoded(TBSCertificate $ref, TBSCertificate $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function version(TBSCertificate $tc)
+    public function version(TBSCertificate $tc): void
     {
         static::assertSame(TBSCertificate::VERSION_3, $tc->version());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function serialNumber(TBSCertificate $tc)
+    public function serialNumber(TBSCertificate $tc): void
     {
         static::assertSame('1', $tc->serialNumber());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function signature(TBSCertificate $tc)
+    public function signature(TBSCertificate $tc): void
     {
         static::assertEquals(SHA1WithRSAEncryptionAlgorithmIdentifier::create(), $tc->signature());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function issuer(TBSCertificate $tc)
+    public function issuer(TBSCertificate $tc): void
     {
         static::assertEquals(self::$_issuer, $tc->issuer());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function validity(TBSCertificate $tc)
+    public function validity(TBSCertificate $tc): void
     {
         static::assertEquals(self::$_validity, $tc->validity());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function subject(TBSCertificate $tc)
+    public function subject(TBSCertificate $tc): void
     {
         static::assertEquals(self::$_subject, $tc->subject());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function subjectPKI(TBSCertificate $tc)
+    public function subjectPKI(TBSCertificate $tc): void
     {
         static::assertEquals(self::$_privateKeyInfo->publicKeyInfo(), $tc->subjectPublicKeyInfo());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function issuerUniqueID(TBSCertificate $tc)
+    public function issuerUniqueID(TBSCertificate $tc): void
     {
         static::assertSame('issuer', $tc->issuerUniqueID()->string());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function subjectUniqueID(TBSCertificate $tc)
+    public function subjectUniqueID(TBSCertificate $tc): void
     {
         static::assertSame('subject', $tc->subjectUniqueID()->string());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function extensions(TBSCertificate $tc)
+    public function extensions(TBSCertificate $tc): void
     {
         static::assertInstanceOf(Extensions::class, $tc->extensions());
     }
 
     #[Test]
     #[Depends('create')]
-    public function withVersion(TBSCertificate $tc)
+    public function withVersion(TBSCertificate $tc): void
     {
         $tc = $tc->withVersion(TBSCertificate::VERSION_1);
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -196,7 +196,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withSerialNumber(TBSCertificate $tc)
+    public function withSerialNumber(TBSCertificate $tc): void
     {
         $tc = $tc->withSerialNumber(123);
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -204,7 +204,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withRandomSerialNumber(TBSCertificate $tc)
+    public function withRandomSerialNumber(TBSCertificate $tc): void
     {
         $tc = $tc->withRandomSerialNumber(16);
         $serial = BigInteger::of($tc->serialNumber());
@@ -214,7 +214,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withSignature(TBSCertificate $tc)
+    public function withSignature(TBSCertificate $tc): void
     {
         $tc = $tc->withSignature(SHA1WithRSAEncryptionAlgorithmIdentifier::create());
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -222,7 +222,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withIssuer(TBSCertificate $tc)
+    public function withIssuer(TBSCertificate $tc): void
     {
         $tc = $tc->withIssuer(self::$_issuer);
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -230,7 +230,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withValidity(TBSCertificate $tc)
+    public function withValidity(TBSCertificate $tc): void
     {
         $tc = $tc->withValidity(self::$_validity);
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -238,7 +238,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withSubject(TBSCertificate $tc)
+    public function withSubject(TBSCertificate $tc): void
     {
         $tc = $tc->withSubject(self::$_subject);
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -246,7 +246,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withSubjectPublicKeyInfo(TBSCertificate $tc)
+    public function withSubjectPublicKeyInfo(TBSCertificate $tc): void
     {
         $tc = $tc->withSubjectPublicKeyInfo(self::$_privateKeyInfo->publicKeyInfo());
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -254,7 +254,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withIssuerUniqueID(TBSCertificate $tc)
+    public function withIssuerUniqueID(TBSCertificate $tc): void
     {
         $tc = $tc->withIssuerUniqueID(UniqueIdentifier::fromString('uid'));
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -262,7 +262,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withSubjectUniqueID(TBSCertificate $tc)
+    public function withSubjectUniqueID(TBSCertificate $tc): void
     {
         $tc = $tc->withSubjectUniqueID(UniqueIdentifier::fromString('uid'));
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -270,7 +270,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withExtensions(TBSCertificate $tc)
+    public function withExtensions(TBSCertificate $tc): void
     {
         $tc = $tc->withExtensions(Extensions::create());
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -278,7 +278,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withAdditionalExtensions(TBSCertificate $tc)
+    public function withAdditionalExtensions(TBSCertificate $tc): void
     {
         $tc = $tc->withAdditionalExtensions(UnknownExtension::create('1.3.6.1.3', false, NullType::create()));
         static::assertInstanceOf(TBSCertificate::class, $tc);
@@ -286,7 +286,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function noVersionFail(TBSCertificate $tc)
+    public function noVersionFail(TBSCertificate $tc): void
     {
         $this->expectException(LogicException::class);
         $tc->version();
@@ -294,7 +294,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function noSerialFail(TBSCertificate $tc)
+    public function noSerialFail(TBSCertificate $tc): void
     {
         $this->expectException(LogicException::class);
         $tc->serialNumber();
@@ -302,7 +302,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function noSignatureFail(TBSCertificate $tc)
+    public function noSignatureFail(TBSCertificate $tc): void
     {
         $this->expectException(LogicException::class);
         $tc->signature();
@@ -310,7 +310,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function noIssuerUniqueIDFail(TBSCertificate $tc)
+    public function noIssuerUniqueIDFail(TBSCertificate $tc): void
     {
         $this->expectException(LogicException::class);
         $tc->issuerUniqueID();
@@ -318,7 +318,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function noSubjectUniqueIDFail(TBSCertificate $tc)
+    public function noSubjectUniqueIDFail(TBSCertificate $tc): void
     {
         $this->expectException(LogicException::class);
         $tc->subjectUniqueID();
@@ -326,7 +326,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function sign(TBSCertificate $tc)
+    public function sign(TBSCertificate $tc): void
     {
         $cert = $tc->sign(SHA1WithRSAEncryptionAlgorithmIdentifier::create(), self::$_privateKeyInfo);
         static::assertInstanceOf(Certificate::class, $cert);
@@ -334,7 +334,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function decodeVersion1(TBSCertificate $tc)
+    public function decodeVersion1(TBSCertificate $tc): void
     {
         $tc = $tc->withVersion(TBSCertificate::VERSION_1)
             ->withSerialNumber(1)
@@ -346,7 +346,7 @@ final class TBSCertificateTest extends TestCase
 
     #[Test]
     #[Depends('createWithAll')]
-    public function invalidAlgoFail(TBSCertificate $tc)
+    public function invalidAlgoFail(TBSCertificate $tc): void
     {
         $seq = $tc->toASN1();
         $algo = GenericAlgorithmIdentifier::create('1.3.6.1.3');

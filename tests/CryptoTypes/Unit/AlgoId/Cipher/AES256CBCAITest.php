@@ -39,14 +39,14 @@ final class AES256CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function iV(AES256CBCAlgorithmIdentifier $ai)
+    public function iV(AES256CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(self::IV, $ai->initializationVector());
     }
 
     #[Test]
     #[Depends('encode')]
-    public function decodeNoParamsFail(Sequence $seq)
+    public function decodeNoParamsFail(Sequence $seq): void
     {
         $seq = $seq->withoutElement(1);
         $this->expectException(UnexpectedValueException::class);
@@ -55,20 +55,20 @@ final class AES256CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function blockSize(AES256CBCAlgorithmIdentifier $ai)
+    public function blockSize(AES256CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(16, $ai->blockSize());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function keySize(AES256CBCAlgorithmIdentifier $ai)
+    public function keySize(AES256CBCAlgorithmIdentifier $ai): void
     {
         static::assertSame(32, $ai->keySize());
     }
 
     #[Test]
-    public function invalidIVSizeFail()
+    public function invalidIVSizeFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         AES256CBCAlgorithmIdentifier::create('1234');
@@ -76,7 +76,7 @@ final class AES256CBCAITest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function verifyName(?AlgorithmIdentifier $algo = null)
+    public function verifyName(?AlgorithmIdentifier $algo = null): void
     {
         static::assertIsString($algo->name());
     }

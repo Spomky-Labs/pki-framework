@@ -34,7 +34,7 @@ final class NameConstraintsTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('nameConstraintPermittedSubtrees')]
-    public function nameConstraintPermittedDomain(GeneralSubtrees $gs)
+    public function nameConstraintPermittedDomain(GeneralSubtrees $gs): void
     {
         static::assertSame('.example.com', $gs->all()[0]->base()->name());
     }

@@ -20,35 +20,35 @@ use SpomkyLabs\Pki\CryptoTypes\Asymmetric\EC\ECConversion;
 final class I2OSTest extends TestCase
 {
     #[Test]
-    public function oSType()
+    public function oSType(): void
     {
         $os = ECConversion::integerToOctetString(Integer::create(42));
         static::assertInstanceOf(OctetString::class, $os);
     }
 
     #[Test]
-    public function integerType()
+    public function integerType(): void
     {
         $num = ECConversion::octetStringToInteger(OctetString::create("\x42"));
         static::assertInstanceOf(Integer::class, $num);
     }
 
     #[Test]
-    public function length()
+    public function length(): void
     {
         $os = ECConversion::integerToOctetString(Integer::create(256), 2);
         static::assertSame(2, mb_strlen($os->string(), '8bit'));
     }
 
     #[Test]
-    public function pad()
+    public function pad(): void
     {
         $os = ECConversion::integerToOctetString(Integer::create(256), 3);
         static::assertSame(3, mb_strlen($os->string(), '8bit'));
     }
 
     #[Test]
-    public function tooLarge()
+    public function tooLarge(): void
     {
         $this->expectException(RangeException::class);
         ECConversion::integerToOctetString(Integer::create(256), 1);
@@ -56,7 +56,7 @@ final class I2OSTest extends TestCase
 
     #[Test]
     #[DataProvider('provideConvert')]
-    public function convert(Integer $num, $mlen, OctetString $os)
+    public function convert(Integer $num, $mlen, OctetString $os): void
     {
         $tmp = ECConversion::integerToOctetString($num, $mlen);
         static::assertEquals($os, $tmp);
@@ -75,14 +75,14 @@ final class I2OSTest extends TestCase
     }
 
     #[Test]
-    public function numberToOctets()
+    public function numberToOctets(): void
     {
         $octets = ECConversion::numberToOctets(0x42);
         static::assertSame("\x42", $octets);
     }
 
     #[Test]
-    public function octetsToNumber()
+    public function octetsToNumber(): void
     {
         $number = ECConversion::octetsToNumber("\x42");
         static::assertSame((string) 0x42, $number);

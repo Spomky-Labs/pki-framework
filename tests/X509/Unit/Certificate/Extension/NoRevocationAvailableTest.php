@@ -26,14 +26,14 @@ final class NoRevocationAvailableTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_NO_REV_AVAIL, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -62,7 +62,7 @@ final class NoRevocationAvailableTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }

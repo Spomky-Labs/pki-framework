@@ -32,7 +32,7 @@ final class GeneralizedTimeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Element $el)
+    public function tag(Element $el): void
     {
         static::assertSame(Element::TYPE_GENERALIZED_TIME, $el->tag());
     }
@@ -58,21 +58,21 @@ final class GeneralizedTimeTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(TimeType $ref, TimeType $el)
+    public function recoded(TimeType $ref, TimeType $el): void
     {
         static::assertSame($ref->dateTime()->getTimestamp(), $el->dateTime()->getTimestamp());
     }
 
     #[Test]
     #[Depends('create')]
-    public function wrapped(Element $el)
+    public function wrapped(Element $el): void
     {
         $wrap = UnspecifiedType::create($el);
         static::assertInstanceOf(GeneralizedTime::class, $wrap->asGeneralizedTime());
     }
 
     #[Test]
-    public function wrappedFail()
+    public function wrappedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -82,7 +82,7 @@ final class GeneralizedTimeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function clone(Element $el)
+    public function clone(Element $el): void
     {
         $clone = clone $el;
         static::assertInstanceOf(GeneralizedTime::class, $clone);
@@ -90,7 +90,7 @@ final class GeneralizedTimeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function stringable(TimeType $time)
+    public function stringable(TimeType $time): void
     {
         static::assertSame('20060102220405Z', $time->string());
         static::assertSame('20060102220405Z', strval($time));
@@ -100,7 +100,7 @@ final class GeneralizedTimeTest extends TestCase
      * Test bug where leading zeroes in fraction gets stripped, such that `.05` becomes `.5`.
      */
     #[Test]
-    public function leadingFractionZeroes()
+    public function leadingFractionZeroes(): void
     {
         $ts = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $dt = DateTimeImmutable::createFromFormat('U.u', "{$ts}.05", new DateTimeZone('UTC'));

@@ -59,7 +59,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('signatureAlgorithm')]
-    public function signatureAlgorithmValue(AlgorithmIdentifier $algo)
+    public function signatureAlgorithmValue(AlgorithmIdentifier $algo): void
     {
         static::assertSame(AlgorithmIdentifier::OID_SHA1_WITH_RSA_ENCRYPTION, $algo->oid());
     }
@@ -78,7 +78,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('signature')]
-    public function signatureValue(Signature $sig)
+    public function signatureValue(Signature $sig): void
     {
         $expected = hex2bin(trim(file_get_contents(TEST_ASSETS_DIR . '/certs/acme-rsa.pem.sig')));
         static::assertEquals($expected, $sig->bitString()->string());
@@ -86,21 +86,21 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('tBSCertificate')]
-    public function version(TBSCertificate $tbsCert)
+    public function version(TBSCertificate $tbsCert): void
     {
         static::assertSame(TBSCertificate::VERSION_3, $tbsCert->version());
     }
 
     #[Test]
     #[Depends('tBSCertificate')]
-    public function serial(TBSCertificate $tbsCert)
+    public function serial(TBSCertificate $tbsCert): void
     {
         static::assertSame('42', $tbsCert->serialNumber());
     }
 
     #[Test]
     #[Depends('tBSCertificate')]
-    public function signatureAlgo(TBSCertificate $tbsCert)
+    public function signatureAlgo(TBSCertificate $tbsCert): void
     {
         static::assertSame(AlgorithmIdentifier::OID_SHA1_WITH_RSA_ENCRYPTION, $tbsCert->signature()->oid());
     }
@@ -119,7 +119,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('issuer')]
-    public function issuerDN(Name $name)
+    public function issuerDN(Name $name): void
     {
         static::assertSame('o=ACME Ltd.,c=FI,cn=ACME Intermediate CA', $name->toString());
     }
@@ -138,7 +138,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('validity')]
-    public function notBefore(Validity $validity)
+    public function notBefore(Validity $validity): void
     {
         $str = $validity->notBefore()
             ->dateTime()
@@ -149,7 +149,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('validity')]
-    public function notAfter(Validity $validity)
+    public function notAfter(Validity $validity): void
     {
         $str = $validity->notAfter()
             ->dateTime()
@@ -172,7 +172,7 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('subject')]
-    public function subjectDN(Name $name)
+    public function subjectDN(Name $name): void
     {
         static::assertSame('o=ACME Ltd.,c=FI,cn=example.com', $name->toString());
     }
@@ -191,14 +191,14 @@ final class DecodeTest extends TestCase
 
     #[Test]
     #[Depends('subjectPublicKeyInfo')]
-    public function publicKeyAlgo(PublicKeyInfo $pki)
+    public function publicKeyAlgo(PublicKeyInfo $pki): void
     {
         static::assertSame(AlgorithmIdentifier::OID_RSA_ENCRYPTION, $pki->algorithmIdentifier()->oid());
     }
 
     #[Test]
     #[Depends('subjectPublicKeyInfo')]
-    public function publicKey(PublicKeyInfo $pki)
+    public function publicKey(PublicKeyInfo $pki): void
     {
         $pk = PrivateKey::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/keys/acme-rsa.pem'))->publicKey();
         static::assertEquals($pk, $pki->publicKey());

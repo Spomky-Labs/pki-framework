@@ -64,7 +64,7 @@ final class AttCertValidityPeriodTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttCertValidityPeriod $ref, AttCertValidityPeriod $new)
+    public function recoded(AttCertValidityPeriod $ref, AttCertValidityPeriod $new): void
     {
         static::assertSame($ref->notBeforeTime()->getTimestamp(), $new->notBeforeTime()->getTimestamp());
         static::assertSame($ref->notAfterTime()->getTimestamp(), $new->notAfterTime()->getTimestamp());
@@ -72,20 +72,20 @@ final class AttCertValidityPeriodTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function notBefore(AttCertValidityPeriod $validity)
+    public function notBefore(AttCertValidityPeriod $validity): void
     {
         static::assertEquals(self::$_nb, $validity->notBeforeTime());
     }
 
     #[Test]
     #[Depends('create')]
-    public function notAfter(AttCertValidityPeriod $validity)
+    public function notAfter(AttCertValidityPeriod $validity): void
     {
         static::assertEquals(self::$_na, $validity->notAfterTime());
     }
 
     #[Test]
-    public function fromStrings()
+    public function fromStrings(): void
     {
         $validity = AttCertValidityPeriod::fromStrings('now', 'now + 1 day', 'UTC');
         static::assertInstanceOf(AttCertValidityPeriod::class, $validity);

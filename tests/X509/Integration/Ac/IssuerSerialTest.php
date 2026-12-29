@@ -51,20 +51,20 @@ final class IssuerSerialTest extends TestCase
 
     #[Test]
     #[Depends('fromCertificate')]
-    public function issuer(IssuerSerial $is)
+    public function issuer(IssuerSerial $is): void
     {
         static::assertEquals(self::$_cert->tbsCertificate()->issuer(), $is->issuer()->firstDN());
     }
 
     #[Test]
     #[Depends('fromCertificate')]
-    public function serial(IssuerSerial $is)
+    public function serial(IssuerSerial $is): void
     {
         static::assertSame(self::$_cert->tbsCertificate()->serialNumber(), $is->serial());
     }
 
     #[Test]
-    public function identifiesPKCSerialMismatch()
+    public function identifiesPKCSerialMismatch(): void
     {
         $is = IssuerSerial::create(GeneralNames::create(
             DirectoryName::create(self::$_cert->tbsCertificate()->issuer())
@@ -73,7 +73,7 @@ final class IssuerSerialTest extends TestCase
     }
 
     #[Test]
-    public function identifiesPKCWithIssuerUID()
+    public function identifiesPKCWithIssuerUID(): void
     {
         $tbs = TBSCertificate::create(
             Name::fromString('cn=Sub'),
@@ -88,7 +88,7 @@ final class IssuerSerialTest extends TestCase
     }
 
     #[Test]
-    public function identifiesPKCIssuerUIDMismatch()
+    public function identifiesPKCIssuerUIDMismatch(): void
     {
         $issuer = Name::fromString('cn=Iss');
         $tbs = TBSCertificate::create(
@@ -109,7 +109,7 @@ final class IssuerSerialTest extends TestCase
     }
 
     #[Test]
-    public function identifiesPKCNoUID()
+    public function identifiesPKCNoUID(): void
     {
         $is = IssuerSerial::create(
             GeneralNames::create(DirectoryName::create(self::$_cert->tbsCertificate()->issuer())),

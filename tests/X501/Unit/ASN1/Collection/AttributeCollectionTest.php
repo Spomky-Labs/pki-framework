@@ -34,28 +34,28 @@ final class AttributeCollectionTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function has(AttributeCollection $c)
+    public function has(AttributeCollection $c): void
     {
         static::assertTrue($c->has('name'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function hasNot(AttributeCollection $c)
+    public function hasNot(AttributeCollection $c): void
     {
         static::assertFalse($c->has('commonName'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function firstOf(AttributeCollection $c)
+    public function firstOf(AttributeCollection $c): void
     {
         static::assertSame('n1', $c->firstOf('name')->first()->stringValue());
     }
 
     #[Test]
     #[Depends('create')]
-    public function firstOfFails(AttributeCollection $c)
+    public function firstOfFails(AttributeCollection $c): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('No commonName attribute');
@@ -64,7 +64,7 @@ final class AttributeCollectionTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function allOf(AttributeCollection $c)
+    public function allOf(AttributeCollection $c): void
     {
         $vals = array_map(fn (Attribute $attr) => $attr->first()->stringValue(), $c->allOf('name'));
         static::assertSame(['n1', 'n2'], $vals);
@@ -72,14 +72,14 @@ final class AttributeCollectionTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function allOfNone(AttributeCollection $c)
+    public function allOfNone(AttributeCollection $c): void
     {
         static::assertSame([], $c->allOf('commonName'));
     }
 
     #[Test]
     #[Depends('create')]
-    public function all(AttributeCollection $c)
+    public function all(AttributeCollection $c): void
     {
         $vals = array_map(fn (Attribute $attr) => $attr->first()->stringValue(), $c->all());
         static::assertSame(['n1', 'n2', 'd'], $vals);
@@ -87,7 +87,7 @@ final class AttributeCollectionTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withAdditional(AttributeCollection $c)
+    public function withAdditional(AttributeCollection $c): void
     {
         $c = $c->withAdditional(Attribute::fromAttributeValues(CommonNameValue::create('cn')));
         $vals = array_map(fn (Attribute $attr) => $attr->first()->stringValue(), $c->all());
@@ -96,7 +96,7 @@ final class AttributeCollectionTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withUnique(AttributeCollection $c)
+    public function withUnique(AttributeCollection $c): void
     {
         $c = $c->withUnique(Attribute::fromAttributeValues(NameValue::create('uniq')));
         $vals = array_map(fn (Attribute $attr) => $attr->first()->stringValue(), $c->all());
@@ -105,14 +105,14 @@ final class AttributeCollectionTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(AttributeCollection $c)
+    public function countMethod(AttributeCollection $c): void
     {
         static::assertCount(3, $c);
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(AttributeCollection $c)
+    public function iterator(AttributeCollection $c): void
     {
         $vals = [];
         foreach ($c as $attr) {

@@ -24,7 +24,7 @@ final class InhibitAnyPolicyTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('inhibitAnyPolicyExtension')]
-    public function skipCerts(InhibitAnyPolicyExtension $ext)
+    public function skipCerts(InhibitAnyPolicyExtension $ext): void
     {
         static::assertSame(2, $ext->skipCerts());
     }

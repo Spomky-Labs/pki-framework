@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\PrintableString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = PrintableString::fromDER("\x13\x0");
         static::assertInstanceOf(PrintableString::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = 'Hello World.';
         $el = PrintableString::fromDER("\x13\x0c{$str}");
@@ -30,7 +30,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidValue()
+    public function invalidValue(): void
     {
         $str = 'Hello World!';
         $this->expectException(DecodeException::class);

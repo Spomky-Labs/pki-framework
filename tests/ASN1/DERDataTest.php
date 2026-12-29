@@ -30,27 +30,27 @@ final class DERDataTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function class(DERData $el)
+    public function class(DERData $el): void
     {
         static::assertSame(Identifier::CLASS_UNIVERSAL, $el->typeClass());
     }
 
     #[Test]
     #[Depends('create')]
-    public function constructed(DERData $el)
+    public function constructed(DERData $el): void
     {
         static::assertFalse($el->isConstructed());
     }
 
     #[Test]
     #[Depends('create')]
-    public function encode(DERData $el)
+    public function encode(DERData $el): void
     {
         static::assertSame("\x5\x0", $el->toDER());
     }
 
     #[Test]
-    public function encodeIntoSequence()
+    public function encodeIntoSequence(): void
     {
         $el = DERData::create("\x5\x0");
         $seq = Sequence::create($el);
@@ -58,7 +58,7 @@ final class DERDataTest extends TestCase
     }
 
     #[Test]
-    public function encodeIntoSequenceWithOther()
+    public function encodeIntoSequenceWithOther(): void
     {
         $el = DERData::create("\x5\x0");
         $seq = Sequence::create($el, Boolean::create(true));
@@ -66,7 +66,7 @@ final class DERDataTest extends TestCase
     }
 
     #[Test]
-    public function encodedContentEmpty()
+    public function encodedContentEmpty(): void
     {
         $el = DERData::create("\x5\x0");
         $cls = new ReflectionClass($el);
@@ -76,7 +76,7 @@ final class DERDataTest extends TestCase
     }
 
     #[Test]
-    public function encodedContentValue()
+    public function encodedContentValue(): void
     {
         $el = DERData::create((OctetString::create('test'))->toDER());
         $cls = new ReflectionClass($el);

@@ -51,21 +51,21 @@ final class PolicyMappingTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(PolicyMapping $ref, PolicyMapping $new)
+    public function recoded(PolicyMapping $ref, PolicyMapping $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function issuerDomainPolicy(PolicyMapping $mapping)
+    public function issuerDomainPolicy(PolicyMapping $mapping): void
     {
         static::assertSame(self::ISSUER_POLICY, $mapping->issuerDomainPolicy());
     }
 
     #[Test]
     #[Depends('create')]
-    public function subjectDomainPolicy(PolicyMapping $mapping)
+    public function subjectDomainPolicy(PolicyMapping $mapping): void
     {
         static::assertSame(self::SUBJECT_POLICY, $mapping->subjectDomainPolicy());
     }

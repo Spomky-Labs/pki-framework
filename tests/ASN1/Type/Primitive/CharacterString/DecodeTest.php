@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\CharacterString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = CharacterString::fromDER("\x1d\x0");
         static::assertInstanceOf(CharacterString::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = 'Hello World!';
         $el = CharacterString::fromDER("\x1d\x0c{$str}");

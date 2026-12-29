@@ -29,14 +29,14 @@ final class IssuerTest extends TestCase
     }
 
     #[Test]
-    public function identifiesPKC()
+    public function identifiesPKC(): void
     {
         $iss = AttCertIssuer::fromPKC(self::$_pkc);
         static::assertTrue($iss->identifiesPKC(self::$_pkc));
     }
 
     #[Test]
-    public function identifiesPKCMismatch()
+    public function identifiesPKCMismatch(): void
     {
         $iss = AttCertIssuer::fromName(Name::fromString('cn=Fail'));
         static::assertFalse($iss->identifiesPKC(self::$_pkc));

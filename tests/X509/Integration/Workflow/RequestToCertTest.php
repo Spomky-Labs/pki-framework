@@ -113,7 +113,7 @@ final class RequestToCertTest extends TestCase
 
     #[Test]
     #[Depends('buildPath')]
-    public function validatePath(CertificationPath $path)
+    public function validatePath(CertificationPath $path): void
     {
         $config = PathValidationConfig::defaultConfig()->withDateTime(new DateTimeImmutable('2016-05-02 12:30:00', new DateTimeZone('UTC')));
         $result = $path->validate($config);

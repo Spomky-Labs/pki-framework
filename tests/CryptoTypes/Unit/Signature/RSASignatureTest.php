@@ -25,7 +25,7 @@ final class RSASignatureTest extends TestCase
 
     #[Test]
     #[Depends('fromSignatureString')]
-    public function bitString(RSASignature $sig)
+    public function bitString(RSASignature $sig): void
     {
         static::assertInstanceOf(BitString::class, $sig->bitString());
     }

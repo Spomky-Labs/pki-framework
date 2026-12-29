@@ -28,7 +28,7 @@ final class IetfAttrSyntaxTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noPolicyAuthorityFail(IetfAttrSyntax $val)
+    public function noPolicyAuthorityFail(IetfAttrSyntax $val): void
     {
         $this->expectException(LogicException::class);
         $val->policyAuthority();
@@ -36,7 +36,7 @@ final class IetfAttrSyntaxTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noValuesFirstFail(IetfAttrSyntax $val)
+    public function noValuesFirstFail(IetfAttrSyntax $val): void
     {
         $this->expectException(LogicException::class);
         $val->first();
@@ -44,28 +44,28 @@ final class IetfAttrSyntaxTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function stringValue(IetfAttrSyntax $val)
+    public function stringValue(IetfAttrSyntax $val): void
     {
         static::assertIsString($val->stringValue());
     }
 
     #[Test]
     #[Depends('createEmpty')]
-    public function equalityMatchingRule(IetfAttrSyntax $val)
+    public function equalityMatchingRule(IetfAttrSyntax $val): void
     {
         static::assertInstanceOf(MatchingRule::class, $val->equalityMatchingRule());
     }
 
     #[Test]
     #[Depends('createEmpty')]
-    public function rFC2253String(IetfAttrSyntax $val)
+    public function rFC2253String(IetfAttrSyntax $val): void
     {
         static::assertIsString($val->rfc2253String());
     }
 
     #[Test]
     #[Depends('createEmpty')]
-    public function toStringMethod(IetfAttrSyntax $val)
+    public function toStringMethod(IetfAttrSyntax $val): void
     {
         static::assertIsString(strval($val));
     }

@@ -15,28 +15,28 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\Boolean;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = Boolean::fromDER("\x1\x1\x00");
         static::assertInstanceOf(Boolean::class, $el);
     }
 
     #[Test]
-    public function true()
+    public function true(): void
     {
         $el = Boolean::fromDER("\x1\x1\xff");
         static::assertTrue($el->value());
     }
 
     #[Test]
-    public function false()
+    public function false(): void
     {
         $el = Boolean::fromDER("\x1\x1\x00");
         static::assertFalse($el->value());
     }
 
     #[Test]
-    public function invalidDER()
+    public function invalidDER(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('DER encoded boolean true must have all bits set to 1');
@@ -44,7 +44,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidLength()
+    public function invalidLength(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Expected length 1, got 2');

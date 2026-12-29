@@ -53,63 +53,63 @@ final class ReasonFlagsTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(ReasonFlags $ref, ReasonFlags $new)
+    public function recoded(ReasonFlags $ref, ReasonFlags $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function keyCompromise(ReasonFlags $reasons)
+    public function keyCompromise(ReasonFlags $reasons): void
     {
         static::assertTrue($reasons->isKeyCompromise());
     }
 
     #[Test]
     #[Depends('create')]
-    public function cACompromise(ReasonFlags $reasons)
+    public function cACompromise(ReasonFlags $reasons): void
     {
         static::assertFalse($reasons->isCACompromise());
     }
 
     #[Test]
     #[Depends('create')]
-    public function affiliationChanged(ReasonFlags $reasons)
+    public function affiliationChanged(ReasonFlags $reasons): void
     {
         static::assertTrue($reasons->isAffiliationChanged());
     }
 
     #[Test]
     #[Depends('create')]
-    public function superseded(ReasonFlags $reasons)
+    public function superseded(ReasonFlags $reasons): void
     {
         static::assertFalse($reasons->isSuperseded());
     }
 
     #[Test]
     #[Depends('create')]
-    public function cessationOfOperation(ReasonFlags $reasons)
+    public function cessationOfOperation(ReasonFlags $reasons): void
     {
         static::assertTrue($reasons->isCessationOfOperation());
     }
 
     #[Test]
     #[Depends('create')]
-    public function certificateHold(ReasonFlags $reasons)
+    public function certificateHold(ReasonFlags $reasons): void
     {
         static::assertFalse($reasons->isCertificateHold());
     }
 
     #[Test]
     #[Depends('create')]
-    public function priviligeWhitdrawn(ReasonFlags $reasons)
+    public function priviligeWhitdrawn(ReasonFlags $reasons): void
     {
         static::assertTrue($reasons->isPrivilegeWithdrawn());
     }
 
     #[Test]
     #[Depends('create')]
-    public function aACompromise(ReasonFlags $reasons)
+    public function aACompromise(ReasonFlags $reasons): void
     {
         static::assertFalse($reasons->isAACompromise());
     }

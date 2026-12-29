@@ -31,14 +31,14 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function identifiesPKCSimple()
+    public function identifiesPKCSimple(): void
     {
         $holder = Holder::fromPKC(self::$_pkc);
         static::assertTrue($holder->identifiesPKC(self::$_pkc));
     }
 
     #[Test]
-    public function identifiesPKCByEntityName()
+    public function identifiesPKCByEntityName(): void
     {
         $gn = GeneralNames::create(DirectoryName::create(self::$_pkc->tbsCertificate()->subject()));
         $holder = Holder::create(null, $gn);
@@ -46,7 +46,7 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function identifiesPKCByEntityNameSANDirectoryName()
+    public function identifiesPKCByEntityNameSANDirectoryName(): void
     {
         $gn = GeneralNames::create(DirectoryName::fromDNString('o=ACME Alternative Ltd., c=FI, cn=alt.example.com'));
         $holder = Holder::create(null, $gn);
@@ -54,14 +54,14 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function identifiesPKCNoIdentifiers()
+    public function identifiesPKCNoIdentifiers(): void
     {
         $holder = Holder::create();
         static::assertFalse($holder->identifiesPKC(self::$_pkc));
     }
 
     #[Test]
-    public function identifiesPKCNoCertIdMatch()
+    public function identifiesPKCNoCertIdMatch(): void
     {
         $is = IssuerSerial::create(GeneralNames::create(DirectoryName::fromDNString('cn=Fail')), '1');
         $holder = Holder::create($is);
@@ -69,7 +69,7 @@ final class HolderTest extends TestCase
     }
 
     #[Test]
-    public function identifiesPKCNoEntityNameMatch()
+    public function identifiesPKCNoEntityNameMatch(): void
     {
         $gn = GeneralNames::create(DirectoryName::fromDNString('cn=Fail'));
         $holder = Holder::create(null, $gn);

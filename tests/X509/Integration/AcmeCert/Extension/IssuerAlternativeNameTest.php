@@ -25,7 +25,7 @@ final class IssuerAlternativeNameTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('issuerAlternativeName')]
-    public function iANDirectoryName(IssuerAlternativeNameExtension $ian)
+    public function iANDirectoryName(IssuerAlternativeNameExtension $ian): void
     {
         $dn = $ian->names()
             ->firstOf(GeneralName::TAG_DIRECTORY_NAME)

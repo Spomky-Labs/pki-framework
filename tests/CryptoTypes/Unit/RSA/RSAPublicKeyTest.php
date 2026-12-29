@@ -45,14 +45,14 @@ final class RSAPublicKeyTest extends TestCase
 
     #[Test]
     #[Depends('toPEM')]
-    public function recodedPEM(PEM $pem)
+    public function recodedPEM(PEM $pem): void
     {
         $ref = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/rsa_public_key.pem');
         static::assertEquals($ref, $pem);
     }
 
     #[Test]
-    public function fromPKIPEM()
+    public function fromPKIPEM(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rsa/public_key.pem');
         $pk = RSAPublicKey::fromPEM($pem);
@@ -60,7 +60,7 @@ final class RSAPublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function invalidPEMType()
+    public function invalidPEMType(): void
     {
         $pem = PEM::create('nope', '');
         $this->expectException(UnexpectedValueException::class);
@@ -68,7 +68,7 @@ final class RSAPublicKeyTest extends TestCase
     }
 
     #[Test]
-    public function eCKeyFail()
+    public function eCKeyFail(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/ec/public_key.pem');
         $this->expectException(UnexpectedValueException::class);
@@ -77,14 +77,14 @@ final class RSAPublicKeyTest extends TestCase
 
     #[Test]
     #[Depends('decode')]
-    public function modulus(RSAPublicKey $pk)
+    public function modulus(RSAPublicKey $pk): void
     {
         static::assertNotEmpty($pk->modulus());
     }
 
     #[Test]
     #[Depends('decode')]
-    public function publicExponent(RSAPublicKey $pk)
+    public function publicExponent(RSAPublicKey $pk): void
     {
         static::assertNotEmpty($pk->publicExponent());
     }

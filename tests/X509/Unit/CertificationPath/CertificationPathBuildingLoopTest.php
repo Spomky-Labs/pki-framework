@@ -52,7 +52,7 @@ final class CertificationPathBuildingLoopTest extends TestCase
     }
 
     #[Test]
-    public function mutuallyIssuingCertificatesDoNotLoop()
+    public function mutuallyIssuingCertificatesDoNotLoop(): void
     {
         // A is issued by B and B is issued by A, neither is self-issued
         $a = self::createCertificate('cn=A', 'cn=B', 'a-key-id', 'b-key-id', 10);
@@ -64,7 +64,7 @@ final class CertificationPathBuildingLoopTest extends TestCase
     }
 
     #[Test]
-    public function pathIsBuiltThroughABundleHoldingALoop()
+    public function pathIsBuiltThroughABundleHoldingALoop(): void
     {
         // the same loop, but this time A is issued by the trust anchor as well
         $a = self::createCertificate('cn=A', 'cn=B', 'a-key-id', 'b-key-id', 10);
@@ -78,7 +78,7 @@ final class CertificationPathBuildingLoopTest extends TestCase
     }
 
     #[Test]
-    public function chainLongerThanTheMaximumLengthIsAbandoned()
+    public function chainLongerThanTheMaximumLengthIsAbandoned(): void
     {
         // a chain of 12 intermediate certificates leading to the trust anchor
         $intermediates = [];
@@ -102,7 +102,7 @@ final class CertificationPathBuildingLoopTest extends TestCase
     }
 
     #[Test]
-    public function combinatorialExplosionIsRejected()
+    public function combinatorialExplosionIsRejected(): void
     {
         // five levels of three interchangeable issuers each, that is 243 paths
         $intermediates = [];

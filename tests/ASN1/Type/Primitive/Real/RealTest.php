@@ -34,7 +34,7 @@ final class RealTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Real $el)
+    public function tag(Real $el): void
     {
         static::assertSame(Element::TYPE_REAL, $el->tag());
     }
@@ -60,21 +60,21 @@ final class RealTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Real $ref, Real $el)
+    public function recoded(Real $ref, Real $el): void
     {
         static::assertSame($ref->nr3Val(), $el->nr3Val());
     }
 
     #[Test]
     #[Depends('create')]
-    public function wrapped(Element $el)
+    public function wrapped(Element $el): void
     {
         $wrap = UnspecifiedType::create($el);
         static::assertInstanceOf(Real::class, $wrap->asReal());
     }
 
     #[Test]
-    public function wrappedFail()
+    public function wrappedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -84,35 +84,35 @@ final class RealTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function string(Real $el)
+    public function string(Real $el): void
     {
         static::assertIsString((string) $el);
     }
 
     #[Test]
     #[Depends('create')]
-    public function mantissa(Real $el)
+    public function mantissa(Real $el): void
     {
         static::assertSame(314, $el->mantissa()->toInt());
     }
 
     #[Test]
     #[Depends('create')]
-    public function exponent(Real $el)
+    public function exponent(Real $el): void
     {
         static::assertSame(-2, $el->exponent()->toInt());
     }
 
     #[Test]
     #[Depends('create')]
-    public function base(Real $el)
+    public function base(Real $el): void
     {
         static::assertSame(10, $el->base());
     }
 
     #[Test]
     #[DataProvider('provideFromFloat')]
-    public function fromFloat(float $number)
+    public function fromFloat(float $number): void
     {
         $real = Real::fromFloat($number);
         $recoded = Real::fromDER($real->toDER());
@@ -121,7 +121,7 @@ final class RealTest extends TestCase
 
     #[Test]
     #[DataProvider('provideFromFloat')]
-    public function fromFloatNonStrict(float $number)
+    public function fromFloatNonStrict(float $number): void
     {
         $real = Real::fromFloat($number)->withStrictDER(false);
         $recoded = Real::fromDER($real->toDER());
@@ -153,7 +153,7 @@ final class RealTest extends TestCase
     }
 
     #[Test]
-    public function fromFloatNAN()
+    public function fromFloatNAN(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('NaN values not supported');
@@ -161,7 +161,7 @@ final class RealTest extends TestCase
     }
 
     #[Test]
-    public function fromPartsInvalidBase()
+    public function fromPartsInvalidBase(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Base must be 2 or 10');
@@ -169,56 +169,56 @@ final class RealTest extends TestCase
     }
 
     #[Test]
-    public function fromNR3()
+    public function fromNR3(): void
     {
         $real = Real::fromString('-123,456E-3');
         static::assertSame(-0.123456, $real->floatVal());
     }
 
     #[Test]
-    public function fromNR3Zero()
+    public function fromNR3Zero(): void
     {
         $real = Real::fromString('0,0E1');
         static::assertSame(0.0, $real->floatVal());
     }
 
     #[Test]
-    public function fromNR2()
+    public function fromNR2(): void
     {
         $real = Real::fromString('-123,456');
         static::assertSame(-123.456, $real->floatVal());
     }
 
     #[Test]
-    public function fromNR2Zero()
+    public function fromNR2Zero(): void
     {
         $real = Real::fromString('0,0');
         static::assertSame(0.0, $real->floatVal());
     }
 
     #[Test]
-    public function fromNR1()
+    public function fromNR1(): void
     {
         $real = Real::fromString('-123');
         static::assertEqualsWithDelta(-123, $real->floatVal(), 0.0001);
     }
 
     #[Test]
-    public function fromNR1Zero()
+    public function fromNR1Zero(): void
     {
         $real = Real::fromString('0');
         static::assertSame(0.0, $real->floatVal());
     }
 
     #[Test]
-    public function parseNormalize()
+    public function parseNormalize(): void
     {
         $real = Real::fromString('100');
         static::assertSame(2, $real->exponent()->toInt());
     }
 
     #[Test]
-    public function parseFail()
+    public function parseFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('X could not be parsed to REAL');
@@ -226,21 +226,21 @@ final class RealTest extends TestCase
     }
 
     #[Test]
-    public function base2ToNR3()
+    public function base2ToNR3(): void
     {
         $real = Real::fromFloat(-123.456);
         static::assertSame('-123456.E-3', $real->nr3Val());
     }
 
     #[Test]
-    public function nr3ShiftZeroes()
+    public function nr3ShiftZeroes(): void
     {
         $real = Real::create(100, 0, 10);
         static::assertSame('1.E2', $real->nr3Val());
     }
 
     #[Test]
-    public function nr3ZeroExponent()
+    public function nr3ZeroExponent(): void
     {
         $real = Real::create(1, 0, 10);
         static::assertSame('1.E+0', $real->nr3Val());

@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\GeneralString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = GeneralString::fromDER("\x1b\x0");
         static::assertInstanceOf(GeneralString::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = 'Hello World!';
         $el = GeneralString::fromDER("\x1b\x0c{$str}");

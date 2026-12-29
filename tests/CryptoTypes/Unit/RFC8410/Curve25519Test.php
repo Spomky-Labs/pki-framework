@@ -36,7 +36,7 @@ final class Curve25519Test extends TestCase
 
     #[Test]
     #[Depends('decodeEd25519WithPub')]
-    public function recodeEd25519WithPub(Ed25519PrivateKey $pk)
+    public function recodeEd25519WithPub(Ed25519PrivateKey $pk): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed25519_private_public_key.pem');
         static::assertSame($pem->data(), $pk->toPEM()->data());
@@ -54,7 +54,7 @@ final class Curve25519Test extends TestCase
 
     #[Test]
     #[Depends('decodeEd25519')]
-    public function recodeEd25519(Ed25519PrivateKey $pk)
+    public function recodeEd25519(Ed25519PrivateKey $pk): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed25519_private_key.pem');
         static::assertSame($pem->data(), $pk->toPEM()->data());
@@ -62,7 +62,7 @@ final class Curve25519Test extends TestCase
 
     #[Test]
     #[Depends('decodeEd25519WithPub')]
-    public function ed25519PrivateKeyData(Ed25519PrivateKey $pk)
+    public function ed25519PrivateKeyData(Ed25519PrivateKey $pk): void
     {
         /** @see https://datatracker.ietf.org/doc/html/rfc8410#section-10.3 */
         $data = <<<'CODE_SAMPLE'
@@ -75,7 +75,7 @@ CODE_SAMPLE;
 
     #[Test]
     #[Depends('decodeEd25519WithPub')]
-    public function ed25519HasPublicKey(Ed25519PrivateKey $pk)
+    public function ed25519HasPublicKey(Ed25519PrivateKey $pk): void
     {
         static::assertTrue($pk->hasPublicKey());
     }
@@ -90,7 +90,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function ed25519PkInvalidPrivateKey()
+    public function ed25519PkInvalidPrivateKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/private key/');
@@ -98,7 +98,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function ed25519PkInvalidPublicKey()
+    public function ed25519PkInvalidPublicKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/public key/');
@@ -106,7 +106,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function ed25519PubInvalidPublicKey()
+    public function ed25519PubInvalidPublicKey(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessageMatches('/public key/');
@@ -114,7 +114,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function ed25519PkNoPublicKey()
+    public function ed25519PkNoPublicKey(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed25519_private_key.pem');
         $pk = Ed25519PrivateKey::fromPEM($pem);
@@ -128,7 +128,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function ed25519PubKeyInfo()
+    public function ed25519PubKeyInfo(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed25519_private_public_key.pem');
         $pki = PrivateKeyInfo::fromPEM($pem);
@@ -136,7 +136,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function ed25519PrivPubKeyData()
+    public function ed25519PrivPubKeyData(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed25519_private_public_key.pem');
         $pki = PrivateKeyInfo::fromPEM($pem);
@@ -144,7 +144,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function ed25519NoPrivPubKeyData()
+    public function ed25519NoPrivPubKeyData(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed25519_private_key.pem');
         $pki = PrivateKeyInfo::fromPEM($pem);
@@ -164,7 +164,7 @@ CODE_SAMPLE;
 
     #[Test]
     #[Depends('decodeEd25519Pub')]
-    public function recodeEd25519Pub(Ed25519PublicKey $pub)
+    public function recodeEd25519Pub(Ed25519PublicKey $pub): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/ed25519_public_key.pem');
         static::assertSame($pem->data(), $pub->publicKeyInfo()->toPEM()->data());
@@ -172,7 +172,7 @@ CODE_SAMPLE;
 
     #[Test]
     #[Depends('decodeEd25519Pub')]
-    public function ed25519PubNoDer(Ed25519PublicKey $pub)
+    public function ed25519PubNoDer(Ed25519PublicKey $pub): void
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessageMatches('/doesn\'t have a DER/');
@@ -181,7 +181,7 @@ CODE_SAMPLE;
 
     #[Test]
     #[Depends('decodeEd25519Pub')]
-    public function ed25519PubKeyData(Ed25519PublicKey $pub)
+    public function ed25519PubKeyData(Ed25519PublicKey $pub): void
     {
         static::assertInstanceOf(BitString::class, $pub->subjectPublicKey());
     }
@@ -198,7 +198,7 @@ CODE_SAMPLE;
 
     #[Test]
     #[Depends('decodeX25519')]
-    public function recodeX25519(X25519PrivateKey $pk)
+    public function recodeX25519(X25519PrivateKey $pk): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/x25519_private_key.pem');
         static::assertSame($pem->data(), $pk->toPEM()->data());
@@ -215,14 +215,14 @@ CODE_SAMPLE;
 
     #[Test]
     #[Depends('decodeX25519Pub')]
-    public function recodeX25519Pub(X25519PublicKey $pub)
+    public function recodeX25519Pub(X25519PublicKey $pub): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/x25519_public_key.pem');
         static::assertSame($pem->data(), $pub->publicKeyInfo()->toPEM()->data());
     }
 
     #[Test]
-    public function x25519PkNoPublicKey()
+    public function x25519PkNoPublicKey(): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/rfc8410/x25519_private_key.pem');
         $pk = X25519PrivateKey::fromPEM($pem);
@@ -236,7 +236,7 @@ CODE_SAMPLE;
     }
 
     #[Test]
-    public function x25519PkGetPub()
+    public function x25519PkGetPub(): void
     {
         $pk = X25519PrivateKey::create(str_repeat("\0", 32), str_repeat("\0", 32));
         static::assertInstanceOf(X25519PublicKey::class, $pk->publicKey());

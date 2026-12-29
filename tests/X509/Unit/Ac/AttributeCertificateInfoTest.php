@@ -121,77 +121,77 @@ final class AttributeCertificateInfoTest extends TestCase
     #[Test]
     #[Depends('createWithAll')]
     #[Depends('decode')]
-    public function recoded(AttributeCertificateInfo $ref, AttributeCertificateInfo $new)
+    public function recoded(AttributeCertificateInfo $ref, AttributeCertificateInfo $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function version(AttributeCertificateInfo $aci)
+    public function version(AttributeCertificateInfo $aci): void
     {
         static::assertSame(AttributeCertificateInfo::VERSION_2, $aci->version());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function holder(AttributeCertificateInfo $aci)
+    public function holder(AttributeCertificateInfo $aci): void
     {
         static::assertEquals(self::$_holder, $aci->holder());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function issuer(AttributeCertificateInfo $aci)
+    public function issuer(AttributeCertificateInfo $aci): void
     {
         static::assertEquals(self::$_issuer, $aci->issuer());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function signature(AttributeCertificateInfo $aci)
+    public function signature(AttributeCertificateInfo $aci): void
     {
         static::assertEquals(SHA256WithRSAEncryptionAlgorithmIdentifier::create(), $aci->signature());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function serialNumber(AttributeCertificateInfo $aci)
+    public function serialNumber(AttributeCertificateInfo $aci): void
     {
         static::assertSame('1', $aci->serialNumber());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function validityPeriod(AttributeCertificateInfo $aci)
+    public function validityPeriod(AttributeCertificateInfo $aci): void
     {
         static::assertEquals(self::$_validity, $aci->validityPeriod());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function attributes(AttributeCertificateInfo $aci)
+    public function attributes(AttributeCertificateInfo $aci): void
     {
         static::assertEquals(self::$_attribs, $aci->attributes());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function issuerUniqueID(AttributeCertificateInfo $aci)
+    public function issuerUniqueID(AttributeCertificateInfo $aci): void
     {
         static::assertSame('uid', $aci->issuerUniqueID()->string());
     }
 
     #[Test]
     #[Depends('createWithAll')]
-    public function extensions(AttributeCertificateInfo $aci)
+    public function extensions(AttributeCertificateInfo $aci): void
     {
         static::assertEquals(self::$_extensions, $aci->extensions());
     }
 
     #[Test]
     #[Depends('create')]
-    public function withHolder(AttributeCertificateInfo $aci)
+    public function withHolder(AttributeCertificateInfo $aci): void
     {
         $aci = $aci->withHolder(self::$_holder);
         static::assertInstanceOf(AttributeCertificateInfo::class, $aci);
@@ -199,7 +199,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withIssuer(AttributeCertificateInfo $aci)
+    public function withIssuer(AttributeCertificateInfo $aci): void
     {
         $aci = $aci->withIssuer(self::$_issuer);
         static::assertInstanceOf(AttributeCertificateInfo::class, $aci);
@@ -207,7 +207,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withSignature(AttributeCertificateInfo $aci)
+    public function withSignature(AttributeCertificateInfo $aci): void
     {
         $aci = $aci->withSignature(SHA1WithRSAEncryptionAlgorithmIdentifier::create());
         static::assertInstanceOf(AttributeCertificateInfo::class, $aci);
@@ -215,7 +215,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withSerial(AttributeCertificateInfo $aci)
+    public function withSerial(AttributeCertificateInfo $aci): void
     {
         $aci = $aci->withSerialNumber(123);
         static::assertInstanceOf(AttributeCertificateInfo::class, $aci);
@@ -223,7 +223,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withRandomSerial(AttributeCertificateInfo $aci)
+    public function withRandomSerial(AttributeCertificateInfo $aci): void
     {
         $aci = $aci->withRandomSerialNumber(16);
         $serial = BigInteger::of($aci->serialNumber());
@@ -233,7 +233,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withValidity(AttributeCertificateInfo $aci)
+    public function withValidity(AttributeCertificateInfo $aci): void
     {
         $aci = $aci->withValidity(self::$_validity);
         static::assertInstanceOf(AttributeCertificateInfo::class, $aci);
@@ -241,7 +241,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withAttributes(AttributeCertificateInfo $aci)
+    public function withAttributes(AttributeCertificateInfo $aci): void
     {
         $aci = $aci->withAttributes(self::$_attribs);
         static::assertInstanceOf(AttributeCertificateInfo::class, $aci);
@@ -276,7 +276,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('createWithAll')]
-    public function decodeInvalidVersion(AttributeCertificateInfo $aci)
+    public function decodeInvalidVersion(AttributeCertificateInfo $aci): void
     {
         $seq = $aci->toASN1();
         $seq = $seq->withReplaced(0, Integer::create(0));
@@ -286,7 +286,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function noSignatureFail(AttributeCertificateInfo $aci)
+    public function noSignatureFail(AttributeCertificateInfo $aci): void
     {
         $this->expectException(LogicException::class);
         $aci->signature();
@@ -294,7 +294,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function noSerialFail(AttributeCertificateInfo $aci)
+    public function noSerialFail(AttributeCertificateInfo $aci): void
     {
         $this->expectException(LogicException::class);
         $aci->serialNumber();
@@ -302,7 +302,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function noIssuerUniqueIdFail(AttributeCertificateInfo $aci)
+    public function noIssuerUniqueIdFail(AttributeCertificateInfo $aci): void
     {
         $this->expectException(LogicException::class);
         $aci->issuerUniqueID();
@@ -310,7 +310,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function sign(AttributeCertificateInfo $aci)
+    public function sign(AttributeCertificateInfo $aci): void
     {
         $ac = $aci->sign(SHA1WithRSAEncryptionAlgorithmIdentifier::create(), self::$_privKeyInfo);
         static::assertInstanceOf(AttributeCertificate::class, $ac);
@@ -318,7 +318,7 @@ final class AttributeCertificateInfoTest extends TestCase
 
     #[Test]
     #[Depends('createWithAll')]
-    public function invalidAlgoFail(AttributeCertificateInfo $aci)
+    public function invalidAlgoFail(AttributeCertificateInfo $aci): void
     {
         $seq = $aci->toASN1();
         $algo = GenericAlgorithmIdentifier::create('1.3.6.1.3');

@@ -28,14 +28,14 @@ final class PolicyConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_POLICY_CONSTRAINTS, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -64,21 +64,21 @@ final class PolicyConstraintsTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function requireExplicit(PolicyConstraintsExtension $ext)
+    public function requireExplicit(PolicyConstraintsExtension $ext): void
     {
         static::assertSame(2, $ext->requireExplicitPolicy());
     }
 
     #[Test]
     #[Depends('create')]
-    public function inhibitMapping(PolicyConstraintsExtension $ext)
+    public function inhibitMapping(PolicyConstraintsExtension $ext): void
     {
         static::assertSame(3, $ext->inhibitPolicyMapping());
     }
@@ -94,7 +94,7 @@ final class PolicyConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->policyConstraints();
         static::assertInstanceOf(PolicyConstraintsExtension::class, $ext);
@@ -132,14 +132,14 @@ final class PolicyConstraintsTest extends TestCase
     #[Test]
     #[Depends('createEmpty')]
     #[Depends('decodeEmpty')]
-    public function recodedEmpty(Extension $ref, Extension $new)
+    public function recodedEmpty(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noRequireExplicitFail(PolicyConstraintsExtension $ext)
+    public function noRequireExplicitFail(PolicyConstraintsExtension $ext): void
     {
         $this->expectException(LogicException::class);
         $ext->requireExplicitPolicy();
@@ -147,7 +147,7 @@ final class PolicyConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noInhibitMappingFail(PolicyConstraintsExtension $ext)
+    public function noInhibitMappingFail(PolicyConstraintsExtension $ext): void
     {
         $this->expectException(LogicException::class);
         $ext->inhibitPolicyMapping();

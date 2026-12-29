@@ -22,7 +22,7 @@ final class CaseExactMatchTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideMatch')]
-    public function match($assertion, $value, $expected)
+    public function match($assertion, $value, $expected): void
     {
         $rule = CaseExactMatch::create(Element::TYPE_UTF8_STRING);
         static::assertEquals($expected, $rule->compare($assertion, $value));

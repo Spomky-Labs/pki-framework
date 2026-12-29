@@ -41,7 +41,7 @@ final class OtherNameTest extends TestCase
      */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag($der): void
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_OTHER_NAME, $el->tag());
@@ -62,28 +62,28 @@ final class OtherNameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(OtherName $ref, OtherName $new)
+    public function recoded(OtherName $ref, OtherName $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(OtherName $name)
+    public function string(OtherName $name): void
     {
         static::assertIsString($name->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(OtherName $name)
+    public function oID(OtherName $name): void
     {
         static::assertSame('1.3.6.1.3.1', $name->type());
     }
 
     #[Test]
     #[Depends('create')]
-    public function value(OtherName $name)
+    public function value(OtherName $name): void
     {
         static::assertEquals(NullType::create(), $name->value());
     }

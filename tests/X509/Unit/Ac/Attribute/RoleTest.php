@@ -63,20 +63,20 @@ final class RoleTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttributeValue $ref, AttributeValue $new)
+    public function recoded(AttributeValue $ref, AttributeValue $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(AttributeValue $value)
+    public function oID(AttributeValue $value): void
     {
         static::assertSame(AttributeType::OID_ROLE, $value->oid());
     }
 
     #[Test]
-    public function fromString()
+    public function fromString(): void
     {
         $value = RoleAttributeValue::fromString(
             self::ROLE_URI,
@@ -87,14 +87,14 @@ final class RoleTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function roleName(RoleAttributeValue $value)
+    public function roleName(RoleAttributeValue $value): void
     {
         static::assertSame(self::ROLE_URI, $value->roleName()->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function roleAuthority(RoleAttributeValue $value)
+    public function roleAuthority(RoleAttributeValue $value): void
     {
         static::assertSame(self::AUTHORITY_DN, $value->roleAuthority()->firstDN()->toString());
     }
@@ -110,20 +110,20 @@ final class RoleTest extends TestCase
 
     #[Test]
     #[Depends('attributes')]
-    public function fromAttributes(Attributes $attribs)
+    public function fromAttributes(Attributes $attribs): void
     {
         static::assertInstanceOf(RoleAttributeValue::class, $attribs->role());
     }
 
     #[Test]
     #[Depends('attributes')]
-    public function allFromAttributes(Attributes $attribs)
+    public function allFromAttributes(Attributes $attribs): void
     {
         static::assertContainsOnlyInstancesOf(RoleAttributeValue::class, $attribs->roles());
     }
 
     #[Test]
-    public function allFromMultipleAttributes()
+    public function allFromMultipleAttributes(): void
     {
         $attribs = Attributes::fromAttributeValues(
             RoleAttributeValue::fromString('urn:role:1'),
@@ -164,14 +164,14 @@ final class RoleTest extends TestCase
     #[Test]
     #[Depends('createWithoutAuthority')]
     #[Depends('decodeWithoutAuthority')]
-    public function recodedWithoutAuthority(AttributeValue $ref, AttributeValue $new)
+    public function recodedWithoutAuthority(AttributeValue $ref, AttributeValue $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createWithoutAuthority')]
-    public function noRoleAuthorityFail(RoleAttributeValue $value)
+    public function noRoleAuthorityFail(RoleAttributeValue $value): void
     {
         $this->expectException(LogicException::class);
         $value->roleAuthority();
@@ -179,28 +179,28 @@ final class RoleTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function stringValue(AttributeValue $value)
+    public function stringValue(AttributeValue $value): void
     {
         static::assertIsString($value->stringValue());
     }
 
     #[Test]
     #[Depends('create')]
-    public function equalityMatchingRule(AttributeValue $value)
+    public function equalityMatchingRule(AttributeValue $value): void
     {
         static::assertInstanceOf(MatchingRule::class, $value->equalityMatchingRule());
     }
 
     #[Test]
     #[Depends('create')]
-    public function rFC2253String(AttributeValue $value)
+    public function rFC2253String(AttributeValue $value): void
     {
         static::assertIsString($value->rfc2253String());
     }
 
     #[Test]
     #[Depends('create')]
-    public function toStringMethod(AttributeValue $value)
+    public function toStringMethod(AttributeValue $value): void
     {
         static::assertIsString(strval($value));
     }

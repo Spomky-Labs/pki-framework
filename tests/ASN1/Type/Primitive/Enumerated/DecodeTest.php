@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\Enumerated;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = Enumerated::fromDER("\x0a\x1\x0");
         static::assertInstanceOf(Enumerated::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $el = Enumerated::fromDER("\x0a\x1\x1");
         static::assertSame('1', $el->number());

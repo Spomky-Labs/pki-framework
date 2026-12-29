@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Tagged\ContextSpecificType;
 final class ContextSpecificTypeTest extends TestCase
 {
     #[Test]
-    public function explicitType()
+    public function explicitType(): void
     {
         $el = Element::fromDER(hex2bin('a1020500'));
         static::assertInstanceOf(ContextSpecificType::class, $el);
     }
 
     #[Test]
-    public function implicitType()
+    public function implicitType(): void
     {
         $el = Element::fromDER(hex2bin('8100'));
         static::assertInstanceOf(ContextSpecificType::class, $el);

@@ -29,7 +29,7 @@ final class UTF8StringTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Element $el)
+    public function tag(Element $el): void
     {
         static::assertSame(Element::TYPE_UTF8_STRING, $el->tag());
     }
@@ -58,13 +58,13 @@ final class UTF8StringTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Element $ref, Element $el)
+    public function recoded(Element $ref, Element $el): void
     {
         static::assertEquals($ref, $el);
     }
 
     #[Test]
-    public function invalidString()
+    public function invalidString(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Not a valid UTF8String string');
@@ -73,14 +73,14 @@ final class UTF8StringTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function wrapped(Element $el)
+    public function wrapped(Element $el): void
     {
         $wrap = UnspecifiedType::create($el);
         static::assertInstanceOf(UTF8String::class, $wrap->asUTF8String());
     }
 
     #[Test]
-    public function wrappedFail()
+    public function wrappedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);

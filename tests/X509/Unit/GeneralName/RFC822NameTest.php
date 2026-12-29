@@ -40,7 +40,7 @@ final class RFC822NameTest extends TestCase
      */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag($der): void
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_RFC822_NAME, $el->tag());
@@ -61,21 +61,21 @@ final class RFC822NameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(RFC822Name $ref, RFC822Name $new)
+    public function recoded(RFC822Name $ref, RFC822Name $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(RFC822Name $name)
+    public function string(RFC822Name $name): void
     {
         static::assertIsString($name->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function email(RFC822Name $name)
+    public function email(RFC822Name $name): void
     {
         static::assertSame('test@example.com', $name->email());
     }

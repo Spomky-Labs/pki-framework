@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\UTCTime;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = UTCTime::fromDER("\x17\x0d" . '060102220405Z');
         static::assertInstanceOf(UTCTime::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $date = strtotime('Mon Jan 2 15:04:05 MST 2006');
         $el = UTCTime::fromDER("\x17\x0d" . '060102220405Z');
@@ -30,7 +30,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function withoutSeconds()
+    public function withoutSeconds(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid UTCTime format');
@@ -38,7 +38,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function withTimezone()
+    public function withTimezone(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid UTCTime format');
@@ -46,7 +46,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function empty()
+    public function empty(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid UTCTime format');
@@ -54,7 +54,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidFormat()
+    public function invalidFormat(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid UTCTime format');
@@ -62,7 +62,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function noTimezone()
+    public function noTimezone(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid UTCTime format');

@@ -52,14 +52,14 @@ final class CertificationPathValidationTest extends TestCase
 
     #[Test]
     #[Depends('validateDefault')]
-    public function verifyResult(?PathValidationResult $result = null)
+    public function verifyResult(?PathValidationResult $result = null): void
     {
         $expected_cert = Certificate::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/certs/acme-ecdsa.pem'));
         static::assertEquals($expected_cert, $result->certificate());
     }
 
     #[Test]
-    public function validateExpired()
+    public function validateExpired(): void
     {
         $config = PathValidationConfig::defaultConfig()->withDateTime(new DateTimeImmutable('2026-01-03', new DateTimeZone('UTC')));
         $this->expectException(PathValidationException::class);
@@ -67,7 +67,7 @@ final class CertificationPathValidationTest extends TestCase
     }
 
     #[Test]
-    public function validateNotBeforeFail()
+    public function validateNotBeforeFail(): void
     {
         $config = PathValidationConfig::defaultConfig()->withDateTime(new DateTimeImmutable('2015-12-31', new DateTimeZone('UTC')));
         $this->expectException(PathValidationException::class);
@@ -75,7 +75,7 @@ final class CertificationPathValidationTest extends TestCase
     }
 
     #[Test]
-    public function validatePathLengthFail()
+    public function validatePathLengthFail(): void
     {
         $config = PathValidationConfig::defaultConfig()
             ->withDateTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')))
@@ -86,14 +86,14 @@ final class CertificationPathValidationTest extends TestCase
     }
 
     #[Test]
-    public function noCertsFail()
+    public function noCertsFail(): void
     {
         $this->expectException(PathValidationException::class);
         PathValidator::create(Crypto::getDefault(), PathValidationConfig::defaultConfig());
     }
 
     #[Test]
-    public function explicitTrustAnchor()
+    public function explicitTrustAnchor(): void
     {
         $config = PathValidationConfig::defaultConfig()
             ->withTrustAnchor(self::$_path->certificates()[0])
@@ -103,7 +103,7 @@ final class CertificationPathValidationTest extends TestCase
     }
 
     #[Test]
-    public function explicitTrustAnchorWithIntermediateCA()
+    public function explicitTrustAnchorWithIntermediateCA(): void
     {
         $trustAnchor = self::$_path->certificates()[1];
         $certs = [self::$_path->certificates()[2]];

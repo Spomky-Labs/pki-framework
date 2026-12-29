@@ -29,7 +29,7 @@ final class ObjectIdentifierTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Element $el)
+    public function tag(Element $el): void
     {
         static::assertSame(Element::TYPE_OBJECT_IDENTIFIER, $el->tag());
     }
@@ -55,21 +55,21 @@ final class ObjectIdentifierTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Element $ref, Element $el)
+    public function recoded(Element $ref, Element $el): void
     {
         static::assertEquals($ref, $el);
     }
 
     #[Test]
     #[Depends('create')]
-    public function wrapped(Element $el)
+    public function wrapped(Element $el): void
     {
         $wrap = UnspecifiedType::create($el);
         static::assertInstanceOf(ObjectIdentifier::class, $wrap->asObjectIdentifier());
     }
 
     #[Test]
-    public function wrappedFail()
+    public function wrappedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -78,7 +78,7 @@ final class ObjectIdentifierTest extends TestCase
     }
 
     #[Test]
-    public function onlyRootArc()
+    public function onlyRootArc(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('OID must have at least two nodes');
@@ -86,7 +86,7 @@ final class ObjectIdentifierTest extends TestCase
     }
 
     #[Test]
-    public function invalidRootArc()
+    public function invalidRootArc(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Root arc must be in range of 0..2');
@@ -94,7 +94,7 @@ final class ObjectIdentifierTest extends TestCase
     }
 
     #[Test]
-    public function invalidSubarc()
+    public function invalidSubarc(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Second node must be in 0..39 range for root arcs 0 and 1');
@@ -102,7 +102,7 @@ final class ObjectIdentifierTest extends TestCase
     }
 
     #[Test]
-    public function invalidSubarc1()
+    public function invalidSubarc1(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Second node must be in 0..39 range for root arcs 0 and 1');
@@ -110,7 +110,7 @@ final class ObjectIdentifierTest extends TestCase
     }
 
     #[Test]
-    public function invalidNumber()
+    public function invalidNumber(): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('"x" is not a number.');
@@ -122,7 +122,7 @@ final class ObjectIdentifierTest extends TestCase
      */
     #[Test]
     #[DataProvider('oidProvider')]
-    public function oID($oid)
+    public function oID($oid): void
     {
         $x = ObjectIdentifier::create($oid);
         $der = $x->toDER();

@@ -19,14 +19,14 @@ use UnexpectedValueException;
 final class GeneralNameTest extends TestCase
 {
     #[Test]
-    public function invalidTagFail()
+    public function invalidTagFail(): void
     {
         $this->expectException(UnexpectedValueException::class);
         GeneralName::fromASN1(ImplicitlyTaggedType::create(9, NullType::create()));
     }
 
     #[Test]
-    public function equals()
+    public function equals(): void
     {
         $n1 = UniformResourceIdentifier::create('urn:1');
         $n2 = UniformResourceIdentifier::create('urn:1');
@@ -34,7 +34,7 @@ final class GeneralNameTest extends TestCase
     }
 
     #[Test]
-    public function notEquals()
+    public function notEquals(): void
     {
         $n1 = UniformResourceIdentifier::create('urn:1');
         $n2 = UniformResourceIdentifier::create('urn:2');
@@ -42,7 +42,7 @@ final class GeneralNameTest extends TestCase
     }
 
     #[Test]
-    public function notEqualsDifferentTypes()
+    public function notEqualsDifferentTypes(): void
     {
         $n1 = UniformResourceIdentifier::create('urn:1');
         $n2 = DNSName::create('test');

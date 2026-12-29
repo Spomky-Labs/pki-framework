@@ -60,35 +60,35 @@ final class AuthenticationInfoTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(AttributeValue $ref, AttributeValue $new)
+    public function recoded(AttributeValue $ref, AttributeValue $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function oID(AttributeValue $value)
+    public function oID(AttributeValue $value): void
     {
         static::assertSame(AuthenticationInfoAttributeValue::OID, $value->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function service(AuthenticationInfoAttributeValue $value)
+    public function service(AuthenticationInfoAttributeValue $value): void
     {
         static::assertSame(self::SERVICE_URI, $value->service()->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function ident(AuthenticationInfoAttributeValue $value)
+    public function ident(AuthenticationInfoAttributeValue $value): void
     {
         static::assertSame(self::IDENT_URI, $value->ident()->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function authInfo(AuthenticationInfoAttributeValue $value)
+    public function authInfo(AuthenticationInfoAttributeValue $value): void
     {
         static::assertSame(self::AUTH_INFO, $value->authInfo());
     }
@@ -104,7 +104,7 @@ final class AuthenticationInfoTest extends TestCase
 
     #[Test]
     #[Depends('attributes')]
-    public function fromAttributes(Attributes $attribs)
+    public function fromAttributes(Attributes $attribs): void
     {
         static::assertInstanceOf(AuthenticationInfoAttributeValue::class, $attribs->authenticationInformation());
     }

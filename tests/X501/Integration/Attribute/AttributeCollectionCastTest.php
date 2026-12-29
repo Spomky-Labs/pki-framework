@@ -18,7 +18,7 @@ final class AttributeCollectionCastTest extends TestCase
      * Test that AttributeCollection::_castAttributeValues() can be overridden.
      */
     #[Test]
-    public function cast()
+    public function cast(): void
     {
         $in = SequenceOfAttributes::fromAttributeValues(
             AttributeCollectionCastTestAttrValue::create('test'),

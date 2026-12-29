@@ -15,7 +15,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\Real;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function reservedBinaryEncodingFail()
+    public function reservedBinaryEncodingFail(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Reserved REAL binary encoding base not supported');
@@ -23,7 +23,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function binaryEncodingExponentLengthUnexpectedEnd()
+    public function binaryEncodingExponentLengthUnexpectedEnd(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unexpected end of data while decoding REAL exponent length');
@@ -31,7 +31,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function binaryEncodingExponentUnexpectedEnd()
+    public function binaryEncodingExponentUnexpectedEnd(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unexpected end of data while decoding REAL exponent');
@@ -39,7 +39,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function binaryEncodingMantissaUnexpectedEnd()
+    public function binaryEncodingMantissaUnexpectedEnd(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unexpected end of data while decoding REAL mantissa');
@@ -47,7 +47,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function decimalEncodingUnsupportedForm()
+    public function decimalEncodingUnsupportedForm(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Unsupported decimal encoding form');
@@ -55,7 +55,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function specialEncodingTooLong()
+    public function specialEncodingTooLong(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('SpecialRealValue must have one content octet');
@@ -63,7 +63,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function specialEncodingInvalid()
+    public function specialEncodingInvalid(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Invalid SpecialRealValue encoding');
@@ -71,7 +71,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function longExponent()
+    public function longExponent(): void
     {
         $real = Real::fromDER(hex2bin('090783044000000001'));
         static::assertSame('1073741824', $real->exponent()->base10());

@@ -15,14 +15,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\BMPString;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = BMPString::fromDER("\x1e\x0");
         static::assertInstanceOf(BMPString::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = "\0H\0e\0l\0l\0o\0 \0W\0o\0r\0l\0d\0!";
         $el = BMPString::fromDER("\x1e\x18{$str}");
@@ -30,7 +30,7 @@ final class DecodeTest extends TestCase
     }
 
     #[Test]
-    public function invalidValue()
+    public function invalidValue(): void
     {
         // last character is not 2 octets
         $str = "\0H\0e\0l\0l\0o\0 \0W\0o\0r\0l\0d!";

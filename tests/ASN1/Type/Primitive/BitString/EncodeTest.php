@@ -17,7 +17,7 @@ final class EncodeTest extends TestCase
 {
     #[Test]
     #[DataProvider('withoutTrailingZeroesProvider')]
-    public function withoutTrailingZeroes(string $bits, string $expected)
+    public function withoutTrailingZeroes(string $bits, string $expected): void
     {
         $bs = BitString::create($bits);
         static::assertSame($expected, $bs->withoutTrailingZeroes()->toDER());

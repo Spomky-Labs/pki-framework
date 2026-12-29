@@ -26,14 +26,14 @@ final class IndefiniteTaggedTest extends TestCase
 
     #[Test]
     #[Depends('decodeIndefinite')]
-    public function encodeIndefinite(TaggedType $el)
+    public function encodeIndefinite(TaggedType $el): void
     {
         $der = $el->toDER();
         static::assertEquals(hex2bin('a0800201010000'), $der);
     }
 
     #[Test]
-    public function primitiveFail()
+    public function primitiveFail(): void
     {
         $this->expectException(DecodeException::class);
         $this->expectExceptionMessage('Primitive type with indefinite length is not supported');

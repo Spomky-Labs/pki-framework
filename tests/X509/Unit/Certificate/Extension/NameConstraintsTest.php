@@ -61,14 +61,14 @@ final class NameConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_NAME_CONSTRAINTS, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -97,7 +97,7 @@ final class NameConstraintsTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
@@ -122,14 +122,14 @@ final class NameConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('permitted')]
-    public function countMethod(GeneralSubtrees $subtrees)
+    public function countMethod(GeneralSubtrees $subtrees): void
     {
         static::assertCount(2, $subtrees);
     }
 
     #[Test]
     #[Depends('permitted')]
-    public function iterator(GeneralSubtrees $subtrees)
+    public function iterator(GeneralSubtrees $subtrees): void
     {
         $values = [];
         foreach ($subtrees as $subtree) {
@@ -141,21 +141,21 @@ final class NameConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('permitted')]
-    public function permittedURI(GeneralSubtrees $subtrees)
+    public function permittedURI(GeneralSubtrees $subtrees): void
     {
         static::assertSame(self::PERMITTED_URI, $subtrees->all()[0]->base()->string());
     }
 
     #[Test]
     #[Depends('permitted')]
-    public function permittedDN(GeneralSubtrees $subtrees)
+    public function permittedDN(GeneralSubtrees $subtrees): void
     {
         static::assertSame(self::PERMITTED_DN, $subtrees->all()[1]->base()->string());
     }
 
     #[Test]
     #[Depends('excluded')]
-    public function excludedURI(GeneralSubtrees $subtrees)
+    public function excludedURI(GeneralSubtrees $subtrees): void
     {
         static::assertSame(self::EXCLUDED_URI, $subtrees->all()[0]->base()->string());
     }
@@ -171,7 +171,7 @@ final class NameConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->nameConstraints();
         static::assertInstanceOf(NameConstraintsExtension::class, $ext);
@@ -209,14 +209,14 @@ final class NameConstraintsTest extends TestCase
     #[Test]
     #[Depends('createEmpty')]
     #[Depends('decodeEmpty')]
-    public function recodedEmpty(Extension $ref, Extension $new)
+    public function recodedEmpty(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noPermittedSubtreesFail(NameConstraintsExtension $ext)
+    public function noPermittedSubtreesFail(NameConstraintsExtension $ext): void
     {
         $this->expectException(LogicException::class);
         $ext->permittedSubtrees();
@@ -224,7 +224,7 @@ final class NameConstraintsTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function noExcludedSubtreesFail(NameConstraintsExtension $ext)
+    public function noExcludedSubtreesFail(NameConstraintsExtension $ext): void
     {
         $this->expectException(LogicException::class);
         $ext->excludedSubtrees();

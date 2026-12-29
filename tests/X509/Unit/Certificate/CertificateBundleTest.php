@@ -64,21 +64,21 @@ final class CertificateBundleTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function countMethod(CertificateBundle $bundle)
+    public function countMethod(CertificateBundle $bundle): void
     {
         static::assertCount(2, $bundle);
     }
 
     #[Test]
     #[Depends('create')]
-    public function all(CertificateBundle $bundle)
+    public function all(CertificateBundle $bundle): void
     {
         static::assertCount(2, $bundle->all());
     }
 
     #[Test]
     #[Depends('create')]
-    public function iterator(CertificateBundle $bundle)
+    public function iterator(CertificateBundle $bundle): void
     {
         $values = [];
         foreach ($bundle as $cert) {
@@ -90,20 +90,20 @@ final class CertificateBundleTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function contains(CertificateBundle $bundle)
+    public function contains(CertificateBundle $bundle): void
     {
         static::assertTrue($bundle->contains(self::$_cert1));
     }
 
     #[Test]
-    public function doesNotContain()
+    public function doesNotContain(): void
     {
         $bundle = CertificateBundle::create(self::$_cert1, self::$_cert2);
         static::assertFalse($bundle->contains(self::$_cert3));
     }
 
     #[Test]
-    public function containsSubjectMismatch()
+    public function containsSubjectMismatch(): void
     {
         $priv_key_info = PrivateKeyInfo::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/rsa/private_key.pem'));
         $tc = TBSCertificate::create(
@@ -121,7 +121,7 @@ final class CertificateBundleTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function allBySubjectKeyID(CertificateBundle $bundle)
+    public function allBySubjectKeyID(CertificateBundle $bundle): void
     {
         $id = self::$_cert2->tbsCertificate()
             ->extensions()
@@ -133,7 +133,7 @@ final class CertificateBundleTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withPEM(CertificateBundle $bundle)
+    public function withPEM(CertificateBundle $bundle): void
     {
         $bundle = $bundle->withPEM(self::$_pem3);
         static::assertCount(3, $bundle);
@@ -141,7 +141,7 @@ final class CertificateBundleTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withPEMBundle(CertificateBundle $bundle)
+    public function withPEMBundle(CertificateBundle $bundle): void
     {
         $bundle = $bundle->withPEMBundle(PEMBundle::create(self::$_pem3));
         static::assertCount(3, $bundle);
@@ -149,28 +149,28 @@ final class CertificateBundleTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function withCertificates(CertificateBundle $bundle)
+    public function withCertificates(CertificateBundle $bundle): void
     {
         $bundle = $bundle->withCertificates(Certificate::fromPEM(self::$_pem3));
         static::assertCount(3, $bundle);
     }
 
     #[Test]
-    public function fromPEMBundle()
+    public function fromPEMBundle(): void
     {
         $bundle = CertificateBundle::fromPEMBundle(PEMBundle::create(self::$_pem1, self::$_pem2));
         static::assertInstanceOf(CertificateBundle::class, $bundle);
     }
 
     #[Test]
-    public function fromPEMs()
+    public function fromPEMs(): void
     {
         $bundle = CertificateBundle::fromPEMs(self::$_pem1, self::$_pem2);
         static::assertInstanceOf(CertificateBundle::class, $bundle);
     }
 
     #[Test]
-    public function searchBySubjectKeyHavingNoID()
+    public function searchBySubjectKeyHavingNoID(): void
     {
         $priv_key_info = PrivateKeyInfo::fromPEM(PEM::fromFile(TEST_ASSETS_DIR . '/rsa/private_key.pem'));
         $tc = TBSCertificate::create(

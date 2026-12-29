@@ -48,21 +48,21 @@ final class NoticeReferenceTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(NoticeReference $ref, NoticeReference $new)
+    public function recoded(NoticeReference $ref, NoticeReference $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function organization(NoticeReference $ref)
+    public function organization(NoticeReference $ref): void
     {
         static::assertSame('org', $ref->organization()->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function numbers(NoticeReference $ref)
+    public function numbers(NoticeReference $ref): void
     {
         static::assertSame([1, 2, 3], $ref->numbers());
     }

@@ -26,7 +26,7 @@ final class AuthorityKeyIdentifierTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('authorityKeyIdentifier')]
-    public function authorityKeyIdentifierKey(AuthorityKeyIdentifierExtension $aki)
+    public function authorityKeyIdentifierKey(AuthorityKeyIdentifierExtension $aki): void
     {
         $pem = PEM::fromFile(TEST_ASSETS_DIR . '/certs/keys/acme-interm-rsa.pem');
         $keyid = RSAPrivateKey::fromPEM($pem)->publicKey()
@@ -37,7 +37,7 @@ final class AuthorityKeyIdentifierTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('authorityKeyIdentifier')]
-    public function authorityKeyIdentifierIssuer(AuthorityKeyIdentifierExtension $aki)
+    public function authorityKeyIdentifierIssuer(AuthorityKeyIdentifierExtension $aki): void
     {
         $issuer_dn = $aki->issuer()
             ->firstOf(GeneralName::TAG_DIRECTORY_NAME)

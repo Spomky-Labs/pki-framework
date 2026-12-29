@@ -24,14 +24,14 @@ final class PolicyConstraintsTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('policyConstraintsExtension')]
-    public function requireExplicitPolicy(PolicyConstraintsExtension $pc)
+    public function requireExplicitPolicy(PolicyConstraintsExtension $pc): void
     {
         static::assertSame(3, $pc->requireExplicitPolicy());
     }
 
     #[Test]
     #[Depends('policyConstraintsExtension')]
-    public function inhibitPolicyMapping(PolicyConstraintsExtension $pc)
+    public function inhibitPolicyMapping(PolicyConstraintsExtension $pc): void
     {
         static::assertSame(1, $pc->inhibitPolicyMapping());
     }

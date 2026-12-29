@@ -61,28 +61,28 @@ final class DistributionPointTest extends TestCase
     #[Test]
     #[Depends('createWithFullName')]
     #[Depends('decodeWithFullName')]
-    public function recodedWithFullName(DistributionPoint $ref, DistributionPoint $new)
+    public function recodedWithFullName(DistributionPoint $ref, DistributionPoint $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createWithFullName')]
-    public function distributionPointName(DistributionPoint $dp)
+    public function distributionPointName(DistributionPoint $dp): void
     {
         static::assertInstanceOf(DistributionPointName::class, $dp->distributionPointName());
     }
 
     #[Test]
     #[Depends('createWithFullName')]
-    public function fullName(DistributionPoint $dp)
+    public function fullName(DistributionPoint $dp): void
     {
         static::assertInstanceOf(FullName::class, $dp->fullName());
     }
 
     #[Test]
     #[Depends('createWithFullName')]
-    public function relativeNameFail(DistributionPoint $dp)
+    public function relativeNameFail(DistributionPoint $dp): void
     {
         $this->expectException(LogicException::class);
         $dp->relativeName();
@@ -90,14 +90,14 @@ final class DistributionPointTest extends TestCase
 
     #[Test]
     #[Depends('createWithFullName')]
-    public function reasons(DistributionPoint $dp)
+    public function reasons(DistributionPoint $dp): void
     {
         static::assertInstanceOf(ReasonFlags::class, $dp->reasons());
     }
 
     #[Test]
     #[Depends('createWithFullName')]
-    public function cRLIssuer(DistributionPoint $dp)
+    public function cRLIssuer(DistributionPoint $dp): void
     {
         static::assertInstanceOf(GeneralNames::class, $dp->crlIssuer());
     }
@@ -138,21 +138,21 @@ final class DistributionPointTest extends TestCase
     #[Test]
     #[Depends('createWithRelativeName')]
     #[Depends('decodeWithRelativeName')]
-    public function recodedWithRelativeName(DistributionPoint $ref, DistributionPoint $new)
+    public function recodedWithRelativeName(DistributionPoint $ref, DistributionPoint $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('createWithRelativeName')]
-    public function relativeName(DistributionPoint $dp)
+    public function relativeName(DistributionPoint $dp): void
     {
         static::assertInstanceOf(RelativeName::class, $dp->relativeName());
     }
 
     #[Test]
     #[Depends('createWithRelativeName')]
-    public function fullNameFail(DistributionPoint $dp)
+    public function fullNameFail(DistributionPoint $dp): void
     {
         $this->expectException(LogicException::class);
         $dp->fullName();
@@ -168,7 +168,7 @@ final class DistributionPointTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function distributionPointNameFail(DistributionPoint $dp)
+    public function distributionPointNameFail(DistributionPoint $dp): void
     {
         $this->expectException(LogicException::class);
         $dp->distributionPointName();
@@ -176,7 +176,7 @@ final class DistributionPointTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function reasonsFail(DistributionPoint $dp)
+    public function reasonsFail(DistributionPoint $dp): void
     {
         $this->expectException(LogicException::class);
         $dp->reasons();
@@ -184,7 +184,7 @@ final class DistributionPointTest extends TestCase
 
     #[Test]
     #[Depends('createEmpty')]
-    public function cRLIssuerFail(DistributionPoint $dp)
+    public function cRLIssuerFail(DistributionPoint $dp): void
     {
         $this->expectException(LogicException::class);
         $dp->crlIssuer();

@@ -42,7 +42,7 @@ final class URINameTest extends TestCase
      */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag($der): void
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_URI, $el->tag());
@@ -63,21 +63,21 @@ final class URINameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(UniformResourceIdentifier $ref, UniformResourceIdentifier $new)
+    public function recoded(UniformResourceIdentifier $ref, UniformResourceIdentifier $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function string(UniformResourceIdentifier $uri)
+    public function string(UniformResourceIdentifier $uri): void
     {
         static::assertSame(self::URI, $uri->string());
     }
 
     #[Test]
     #[Depends('create')]
-    public function uRI(UniformResourceIdentifier $uri)
+    public function uRI(UniformResourceIdentifier $uri): void
     {
         static::assertSame(self::URI, $uri->uri());
     }

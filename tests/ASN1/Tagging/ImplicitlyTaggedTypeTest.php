@@ -30,14 +30,14 @@ final class ImplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function getImplicit(ImplicitTagging $el)
+    public function getImplicit(ImplicitTagging $el): void
     {
         static::assertSame(Element::TYPE_NULL, $el->implicit(Element::TYPE_NULL)->tag());
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectationFail(ImplicitTagging $el)
+    public function expectationFail(ImplicitTagging $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Type class PRIVATE expected, got UNIVERSAL');
@@ -46,14 +46,14 @@ final class ImplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function expectImplicit(TaggedType $el)
+    public function expectImplicit(TaggedType $el): void
     {
         static::assertInstanceOf(ImplicitTagging::class, $el->expectImplicit());
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectExplicitFail(TaggedType $el)
+    public function expectExplicitFail(TaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Element doesn\'t implement explicit tagging');
@@ -62,14 +62,14 @@ final class ImplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function expectImplicitWithTag(TaggedType $el)
+    public function expectImplicitWithTag(TaggedType $el): void
     {
         static::assertInstanceOf(ImplicitTagging::class, $el->expectImplicit(1));
     }
 
     #[Test]
     #[Depends('create')]
-    public function expectImplicitWithInvalidTagFail(TaggedType $el)
+    public function expectImplicitWithInvalidTagFail(TaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Tag 2 expected, got 1');
@@ -78,7 +78,7 @@ final class ImplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function expectTypeFails(TaggedType $el)
+    public function expectTypeFails(TaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('NULL expected, got CONTEXT SPECIFIC TAG 1');
@@ -87,14 +87,14 @@ final class ImplicitlyTaggedTypeTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function asImplicit(TaggedType $el)
+    public function asImplicit(TaggedType $el): void
     {
         static::assertInstanceOf(NullType::class, $el->asImplicit(Element::TYPE_NULL, 1)->asNull());
     }
 
     #[Test]
     #[Depends('create')]
-    public function asImplicitFail(TaggedType $el)
+    public function asImplicitFail(TaggedType $el): void
     {
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Tag 2 expected, got 1');

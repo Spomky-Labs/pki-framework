@@ -15,7 +15,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\UTCTime;
 final class EncodeTest extends TestCase
 {
     #[Test]
-    public function encode()
+    public function encode(): void
     {
         $el = UTCTime::create(new DateTimeImmutable('Mon Jan 2 15:04:05 MST 2006'));
         static::assertSame("\x17\x0d" . '060102220405Z', $el->toDER());

@@ -14,14 +14,14 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\T61String;
 final class DecodeTest extends TestCase
 {
     #[Test]
-    public function type()
+    public function type(): void
     {
         $el = T61String::fromDER("\x14\x0");
         static::assertInstanceOf(T61String::class, $el);
     }
 
     #[Test]
-    public function value()
+    public function value(): void
     {
         $str = 'Hello World!';
         $el = T61String::fromDER("\x14\x0c{$str}");

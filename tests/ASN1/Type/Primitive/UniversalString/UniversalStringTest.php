@@ -29,7 +29,7 @@ final class UniversalStringTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function tag(Element $el)
+    public function tag(Element $el): void
     {
         static::assertSame(Element::TYPE_UNIVERSAL_STRING, $el->tag());
     }
@@ -55,13 +55,13 @@ final class UniversalStringTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Element $ref, Element $el)
+    public function recoded(Element $ref, Element $el): void
     {
         static::assertEquals($ref, $el);
     }
 
     #[Test]
-    public function invalidString()
+    public function invalidString(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Not a valid UniversalString string');
@@ -70,14 +70,14 @@ final class UniversalStringTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function wrapped(Element $el)
+    public function wrapped(Element $el): void
     {
         $wrap = UnspecifiedType::create($el);
         static::assertInstanceOf(UniversalString::class, $wrap->asUniversalString());
     }
 
     #[Test]
-    public function wrappedFail()
+    public function wrappedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);

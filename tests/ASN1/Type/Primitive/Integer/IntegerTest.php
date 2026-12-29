@@ -43,7 +43,7 @@ final class IntegerTest extends TestCase
     }
 
     #[Test]
-    public function wrappedFail()
+    public function wrappedFail(): void
     {
         $wrap = UnspecifiedType::create(NullType::create());
         $this->expectException(UnexpectedValueException::class);
@@ -52,7 +52,7 @@ final class IntegerTest extends TestCase
     }
 
     #[Test]
-    public function intNumberOverflow()
+    public function intNumberOverflow(): void
     {
         $num = BigInteger::of(PHP_INT_MAX)->plus(1);
         $int = Integer::create($num);

@@ -46,7 +46,7 @@ final class SequenceOfAttributesTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(SequenceOfAttributes $original, SequenceOfAttributes $recoded)
+    public function recoded(SequenceOfAttributes $original, SequenceOfAttributes $recoded): void
     {
         static::assertEquals($original, $recoded);
     }

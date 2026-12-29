@@ -40,7 +40,7 @@ final class DNSNameTest extends TestCase
      */
     #[Test]
     #[Depends('encode')]
-    public function choiceTag($der)
+    public function choiceTag($der): void
     {
         $el = TaggedType::fromDER($der);
         static::assertSame(GeneralName::TAG_DNS_NAME, $el->tag());
@@ -61,14 +61,14 @@ final class DNSNameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(DNSName $ref, DNSName $new)
+    public function recoded(DNSName $ref, DNSName $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function dNS(DNSName $name)
+    public function dNS(DNSName $name): void
     {
         static::assertSame('test.example.com', $name->name());
     }

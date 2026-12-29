@@ -65,7 +65,7 @@ final class InvalidSignatureTest extends TestCase
     }
 
     #[Test]
-    public function validate()
+    public function validate(): void
     {
         $config = ACValidationConfig::create(self::$_holderPath, self::$_issuerPath)
             ->withEvaluationTime(new DateTimeImmutable('2025-01-01', new DateTimeZone('UTC')));

@@ -27,14 +27,14 @@ final class InhibitAnyPolicyTest extends TestCase
 
     #[Test]
     #[Depends('create')]
-    public function oID(Extension $ext)
+    public function oID(Extension $ext): void
     {
         static::assertSame(Extension::OID_INHIBIT_ANY_POLICY, $ext->oid());
     }
 
     #[Test]
     #[Depends('create')]
-    public function critical(Extension $ext)
+    public function critical(Extension $ext): void
     {
         static::assertTrue($ext->isCritical());
     }
@@ -63,14 +63,14 @@ final class InhibitAnyPolicyTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(Extension $ref, Extension $new)
+    public function recoded(Extension $ref, Extension $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function skipCerts(InhibitAnyPolicyExtension $ext)
+    public function skipCerts(InhibitAnyPolicyExtension $ext): void
     {
         static::assertSame(3, $ext->skipCerts());
     }
@@ -86,7 +86,7 @@ final class InhibitAnyPolicyTest extends TestCase
 
     #[Test]
     #[Depends('extensions')]
-    public function fromExtensions(Extensions $exts)
+    public function fromExtensions(Extensions $exts): void
     {
         $ext = $exts->inhibitAnyPolicy();
         static::assertInstanceOf(InhibitAnyPolicyExtension::class, $ext);

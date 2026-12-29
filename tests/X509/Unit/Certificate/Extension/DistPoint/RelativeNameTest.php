@@ -53,14 +53,14 @@ final class RelativeNameTest extends TestCase
     #[Test]
     #[Depends('create')]
     #[Depends('decode')]
-    public function recoded(RelativeName $ref, RelativeName $new)
+    public function recoded(RelativeName $ref, RelativeName $new): void
     {
         static::assertEquals($ref, $new);
     }
 
     #[Test]
     #[Depends('create')]
-    public function rDN(RelativeName $name)
+    public function rDN(RelativeName $name): void
     {
         $rdn = $name->rdn();
         static::assertInstanceOf(RDN::class, $rdn);

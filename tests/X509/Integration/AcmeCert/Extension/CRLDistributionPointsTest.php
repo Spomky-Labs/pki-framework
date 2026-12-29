@@ -51,7 +51,7 @@ final class CRLDistributionPointsTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('fullName')]
-    public function uRI(FullName $name)
+    public function uRI(FullName $name): void
     {
         $uri = $name->names()
             ->firstOf(GeneralName::TAG_URI)
@@ -73,7 +73,7 @@ final class CRLDistributionPointsTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('reasons')]
-    public function reasonFlags(ReasonFlags $reasons)
+    public function reasonFlags(ReasonFlags $reasons): void
     {
         static::assertTrue($reasons->isKeyCompromise());
         static::assertTrue($reasons->isCACompromise());
@@ -99,7 +99,7 @@ final class CRLDistributionPointsTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('issuer')]
-    public function issuerDirName(GeneralNames $gn)
+    public function issuerDirName(GeneralNames $gn): void
     {
         $dn = $gn->firstOf(GeneralName::TAG_DIRECTORY_NAME)->dn();
         static::assertSame('cn=ACME,o=ACME Ltd.', $dn->toString());

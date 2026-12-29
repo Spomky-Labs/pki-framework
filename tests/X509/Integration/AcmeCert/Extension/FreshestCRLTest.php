@@ -51,7 +51,7 @@ final class FreshestCRLTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('relativeName')]
-    public function rDN(RelativeName $name)
+    public function rDN(RelativeName $name): void
     {
         static::assertSame('cn=Delta Distribution Point', $name->rdn()->toString());
     }
@@ -70,7 +70,7 @@ final class FreshestCRLTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('reasons')]
-    public function reasonFlags(ReasonFlags $reasons)
+    public function reasonFlags(ReasonFlags $reasons): void
     {
         static::assertTrue($reasons->isKeyCompromise());
         static::assertTrue($reasons->isCACompromise());
@@ -96,7 +96,7 @@ final class FreshestCRLTest extends RefExtTestHelper
 
     #[Test]
     #[Depends('issuer')]
-    public function issuerDirName(GeneralNames $gn)
+    public function issuerDirName(GeneralNames $gn): void
     {
         $dn = $gn->firstOf(GeneralName::TAG_DIRECTORY_NAME)->dn();
         static::assertSame('cn=ACME,o=ACME Ltd.', $dn->toString());

@@ -14,7 +14,7 @@ use SpomkyLabs\Pki\X501\StringPrep\ProhibitStep;
 final class ProhibitStepTest extends TestCase
 {
     #[Test]
-    public function apply()
+    public function apply(): void
     {
         $str = 'Test';
         $step = new ProhibitStep();

@@ -14,7 +14,7 @@ use SpomkyLabs\Pki\CryptoBridge\Crypto;
 final class CryptoTest extends TestCase
 {
     #[Test]
-    public function default()
+    public function default(): void
     {
         $crypto = Crypto::getDefault();
         static::assertInstanceOf(Crypto::class, $crypto);
