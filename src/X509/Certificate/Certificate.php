@@ -24,8 +24,6 @@ final class Certificate implements Stringable
 {
     /**
      * @param TBSCertificate $tbsCertificate "To be signed" certificate information.
-     * @param SignatureAlgorithmIdentifier $signatureAlgorithm Signature algorithm.
-     * @param Signature $signatureValue Signature value.
      */
     private function __construct(
         private readonly TBSCertificate $tbsCertificate,

@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
-use SpomkyLabs\Pki\ASN1\Type\Primitive\NullType;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\ObjectIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\GenericAlgorithmIdentifier;
@@ -22,7 +21,7 @@ final class AlgorithmIdentifierTest extends TestCase
 
     public static function setUpBeforeClass(): void
     {
-        self::$_unknownASN1 = Sequence::create(ObjectIdentifier::create('1.3.6.1.3'/*, NullType::create()*/));
+        self::$_unknownASN1 = Sequence::create(ObjectIdentifier::create('1.3.6.1.3'/* , NullType::create() */));
     }
 
     public static function tearDownAfterClass(): void

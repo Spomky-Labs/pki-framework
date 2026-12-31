@@ -6,9 +6,9 @@ namespace SpomkyLabs\Pki\ASN1\Util;
 
 use Brick\Math\BigInteger;
 use InvalidArgumentException;
+use function mb_strlen;
 use Stringable;
 use Throwable;
-use function mb_strlen;
 
 /**
  * Class to wrap an integer of arbirtary length.
@@ -86,9 +86,7 @@ final class BigInt implements Stringable
      */
     public function base10(): string
     {
-        if ($this->number === null) {
-            $this->number = $this->value->toBase(10);
-        }
+        $this->number ??= $this->value->toBase(10);
         return $this->number;
     }
 
@@ -97,9 +95,7 @@ final class BigInt implements Stringable
      */
     public function toInt(): int
     {
-        if (! isset($this->_intNum)) {
-            $this->_intNum = $this->value->toInt();
-        }
+        $this->_intNum ??= $this->value->toInt();
         return $this->_intNum;
     }
 

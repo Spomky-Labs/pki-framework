@@ -1,11 +1,14 @@
 {
     "source": {
         "directories": [
-            "src"
+            "../src"
         ]
     },
+    "phpUnit": {
+        "configDir": "."
+    },
     "logs": {
-        "text": "infection.log"
+        "text": "../infection.txt"
     },
     "mutators": {
         "@default": true,
